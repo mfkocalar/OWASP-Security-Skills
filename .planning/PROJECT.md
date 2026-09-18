@@ -11,6 +11,16 @@ A pair of OWASP-focused security skills for Claude Code (and compatible AI codin
 
 A security engineer or developer can install the collection into Claude Code and get accurate, current, OWASP-grounded security review — with the reference content matching the *latest* published OWASP editions and the packaging matching the *official* skill spec so it installs cleanly and is worth sharing.
 
+## Current Milestone: v1.1 OWASP Edition Refresh
+
+**Goal:** Re-verify every OWASP standard the skills cite against its live official source and update any that have moved since the v1.0 refresh (2026-07-21/22), so the reference content keeps matching the *latest* published editions.
+
+**Target features:**
+- Refresh `references/llm.md` from LLM Top 10 2025 to the **2026 edition** (published 2026-08-03/04)
+- Refresh `references/kubernetes-top10.md` from the 2022 edition to the **2025 edition**, once confirmed Final rather than RC
+- Complete the previously-deferred ASVS **5.0.0 V-series remap** in `references/asvs.md`
+- Add a short mention of **MASWE v1.0.0** to `references/masvs.md` as a complementary resource
+
 ## Requirements
 
 ### Validated
@@ -30,9 +40,14 @@ A security engineer or developer can install the collection into Claude Code and
 
 ### Active
 
-<!-- No active requirements — all v1.0 requirements shipped and validated. Next milestone's requirements will be defined via /gsd-new-milestone. -->
+<!-- v1.1 milestone in progress — see REQUIREMENTS.md once defined. -->
 
-_All v1.0 requirements shipped and validated (16/16 verification must-haves; security 12/12 threats closed, `threats_open: 0`; Nyquist 7 automated + 2 manual-only, 0 gaps). Shipped 2026-07-29 via PR #4 (merged to `main`). A one-off post-merge Checkpoint-2 (true github-source install) remains as a confidence check, not a gate._
+- [ ] Refresh LLM Top 10 reference (2025 → 2026 edition)
+- [ ] Refresh Kubernetes Top Ten reference (2022 → 2025 edition, once confirmed Final)
+- [ ] Complete ASVS 5.0.0 V-series remap (previously deferred in v1.0)
+- [ ] Add MASWE v1.0.0 mention to the MASVS reference
+
+_v1.0 requirements shipped and validated (16/16 verification must-haves; security 12/12 threats closed, `threats_open: 0`; Nyquist 7 automated + 2 manual-only, 0 gaps). Shipped 2026-07-29 via PR #4 (merged to `main`). A one-off post-merge Checkpoint-2 (true github-source install) remains as a confidence check, not a gate._
 
 ### Out of Scope
 
@@ -96,4 +111,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context / Current State with shipped reality
 
 ---
-*Last updated: 2026-07-29 after v1.0 milestone completion (OWASP Security Skills Modernization — shipped as PR #4, merged to `main`)*
+*Last updated: 2026-09-18 after starting v1.1 milestone (OWASP Edition Refresh)*
