@@ -1,134 +1,146 @@
 # Stack Research
 
-**Domain:** OWASP-standards reference skill collection, packaged as Anthropic Agent Skills + a Claude Code plugin/marketplace
-**Researched:** 2026-07-19
-**Confidence:** MEDIUM-HIGH (all findings fetched live from official owasp.org / genai.owasp.org / github.com/OWASP / platform.claude.com / code.claude.com pages on the research date; the automated confidence-classifier seam caps generic `websearch`/`webfetch` fetches at MEDIUM even for primary-source pages, so MEDIUM below should be read as "verified against the official page directly," not "secondhand." Two items are explicitly flagged LOW/gap where the primary PDF/category list could not be extracted.)
+**Domain:** OWASP reference-content refresh (Markdown citation/taxonomy update, no runtime code)
+**Researched:** 2026-09-18
+**Confidence:** HIGH
 
-This is a refresh milestone on a mature repo (see `.planning/codebase/`). This document is the authoritative version matrix + packaging spec for that refresh — it does not re-derive the existing architecture.
+## Answer: No stack impact — but real script/data blast radius in `scripts/` and `owasp-urls.json`
 
-## Recommended Stack
+All four target updates (LLM 2025→2026, Kubernetes 2022→2025, ASVS V-series remap, MASWE mention)
+are **pure content edits** to Markdown reference files. None require a new dependency, package,
+runtime, script, or build step. The repo's "stdlib-only Python, no heavy runtime deps" constraint
+is unaffected.
 
-### OWASP Standards — Version Matrix (verify-before-roadmap deliverable)
+However, three of the four updates have a **blast radius beyond the named reference file** —
+into `skills/owasp-security-audit/scripts/quick_scan.py` (code) and
+`skills/owasp-security-audit/references/owasp-urls.json` (structured data). If a phase touches
+only the four named `.md` files, those dependents will silently go stale: they will keep emitting
+old-edition category codes/titles/URLs with no test or lint failure to catch it (no CI in this
+repo; `check_version_drift.py` and `lint_skill_md.py` do not check OWASP category IDs at all).
 
-| Standard | Repo currently claims | Newest verified edition | Status | Action needed | Official source |
-|----------|------------------------|--------------------------|--------|----------------|------------------|
-| OWASP Top 10 (web app) | 2021 | **Top 10:2025** (8th edition) | **FINAL** — GitHub README states "OWASP Top 10:2025 (Final)", superseding the RC1 published 6 Nov 2025 at Global AppSec Washington DC | **UPDATE — outdated.** Full category rewrite: A03 and A10 are new, A02 jumped from #5→#2, SSRF folded into Broken Access Control | https://owasp.org/Top10/2025/ , repo README https://github.com/OWASP/Top10 |
-| OWASP ASVS | 5.0 | **5.0.0** (30 May 2025) | FINAL/stable. A "bleeding edge" build regenerated continuously from `master` also exists but is explicitly marked unstable, not for production use | **No change** — repo claim is current. Watch for v5.0.1 patch | https://github.com/OWASP/ASVS/releases , https://owasp.org/www-project-application-security-verification-standard/ |
-| OWASP MASVS | 2.1.0 | **2.1.0** (18 Jan 2024) | FINAL/stable | **No change** — repo claim is current | https://github.com/OWASP/masvs/releases |
-| OWASP API Security Top 10 | 2023 | **2023** | FINAL/stable, no newer edition in progress found | **No change** — repo claim is current | https://owasp.org/API-Security/editions/2023/en/0x00-header/ |
-| OWASP Kubernetes Top 10 | 2022 | 2022 stable; **2025 draft exists** | 2022 = FINAL/stable. 2025 = explicitly labeled **DRAFT** ("2025 Top 10 Risks now available. Feedback welcome. Please open issues or PRs for changes") | **Decision point, not a bug.** Repo's 2022 claim is still the correct *stable* reference. Roadmap must decide: ship against 2022 (safe) or track the 2025 draft with a "draft" disclaimer (riskier, could shift under you) | Stable: https://owasp.org/www-project-kubernetes-top-ten/2022/en/src/ · Draft: https://owasp.org/www-project-kubernetes-top-ten/2025/en/src/ |
-| OWASP Top 10 for LLM Applications | 2025 | **2025 (v2.0)**, published 18 Nov 2024 | FINAL/stable, designations LLM01:2025–LLM10:2025 | **No change** — repo claim is current | https://genai.owasp.org/llm-top-10/ |
-| OWASP Top 10 for Agentic Applications | 2026 | **2026**, announced 9 Dec 2025 | Presented as final/GA ("globally peer-reviewed," no RC/draft label found), designations ASI01–ASI10 | **No change in edition** — repo claim is current. **Gap:** exact official ASI01–ASI10 category names could not be extracted from the summary page; only paraphrased category *themes* (planning, tool use, identity, supply chain, code execution, memory, inter-agent communication, cascading failures, human-agent trust, rogue agents) were found via secondary sources — **pull the exact names from the primary PDF before writing reference content** | https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/ , https://genai.owasp.org/initiatives/agentic-security-initiative/ |
-| OWASP Secure Coding Practices Quick Reference Guide | (unversioned checklist) | v2.0.1 (Nov 2012 reissue) — **but the project itself is ARCHIVED** | **Archived.** Official banner: "The OWASP Secure Coding Practices Quick-reference Guide project has now been archived." Content (overview, glossary, checklists) has been migrated into the **OWASP Developer Guide** (devguide.owasp.org), though the Developer Guide is a cross-reference hub rather than a single consolidated checklist replacement | **Biggest finding of this research.** The `secure-coding-practices` skill is built on a project OWASP itself no longer maintains. Roadmap must decide: (a) keep the SCP checklist as a frozen/historical reference with an explicit "archived, last v2.0.1" disclaimer, or (b) re-derive the 14-domain checklist against current equivalents — OWASP Developer Guide, [Cheat Sheet Series](https://cheatsheetseries.owasp.org/), and [Top 10 Proactive Controls](https://owasp.org/www-project-proactive-controls/) — and cite those as primary going forward | https://owasp.org/www-project-secure-coding-practices-quick-reference-guide/ , https://devguide.owasp.org/ |
+## Per-Update Impact
 
-**Net effect on the repo:** of 7 standards covered, only **OWASP Top 10** needs a hard version bump (2021→2025, full rewrite), and **Secure Coding Practices** needs a scoping decision because its source project is archived. ASVS, MASVS, API Security Top 10, LLM Top 10, and Agentic Applications 2026 are all already correctly labeled at their current editions — the milestone's job for those five is verification/citation-hardening, not renumbering.
+### 1. LLM Top 10: 2025 → 2026 edition
 
-### Anthropic Agent Skills — SKILL.md Spec
+**Stack impact:** None (no new tooling).
 
-Source: `platform.claude.com/docs/en/agents-and-tools/agent-skills/overview` and `.../best-practices` (fetched live).
+**Blast radius if categories/IDs change in the 2026 edition:**
 
-**Required YAML frontmatter (cross-product spec, applies everywhere Skills run):**
+| File | What's hardcoded | Risk if LLM0x codes/titles shift |
+|------|-------------------|-----------------------------------|
+| `skills/owasp-security-audit/scripts/quick_scan.py:171,176` | Pattern `"llm-prompt-fstring"` tagged `"LLM01"`; pattern `"llm-exec-on-output"` tagged `"LLM05"` | If 2026 renumbers Prompt Injection or Improper Output Handling away from LLM01/LLM05, `quick_scan.py` findings will cite the **wrong OWASP category** with no error raised — it's a bare string literal, not a lookup against `llm.md` |
+| `skills/owasp-security-audit/references/owasp-urls.json:51-60` | `LLM01:2025`…`LLM10:2025` keys, each with `"title"`, `"edition": "2025"`, `"url"` | `SKILL.md` resolves citation links through this file (SKILL.md:175-180). Stale entries render **2025 titles/URLs under a report that claims 2026 coverage** — a credibility bug the accuracy constraint explicitly warns against |
+| `skills/owasp-security-audit/references/agentic.md:29,254-263` | Crosswalk table maps `AG0x`/`ASI0x` agentic risks to `LLM01`–`LLM10` | If LLM category numbers move, this crosswalk becomes wrong (e.g. "AG03 Insecure Output Handling → LLM05" would misfire) |
+| `skills/owasp-security-audit/references/vulnerable-patterns.md:25` | Example-file row cites `LLM01/LLM05/LLM06/LLM10` for `prompt-injection.txt` | Same drift risk — a label row, easy to miss |
 
-| Field | Required | Constraints |
-|-------|----------|-------------|
-| `name` | Yes | Max 64 characters; lowercase letters, numbers, hyphens only; no XML tags; cannot contain reserved words `anthropic` or `claude` |
-| `description` | Yes (recommended) | Non-empty; max 1024 characters (cross-product spec); must state both **what** the skill does and **when** to use it; write in third person ("Processes X" not "I can help..."); no XML tags |
+**Action for the phase:** Before editing `llm.md`, first confirm from the 2026 source whether
+category *numbers* moved or only the *year label* changed (OWASP has renumbered before — LLM Top 10
+2025 itself renamed "Insecure Output Handling" to "Improper Output Handling" while keeping LLM05).
+If numbers move, `quick_scan.py` (2 pattern tags) and `owasp-urls.json` (10 entries) must be updated
+in the same phase, not deferred — otherwise the scanner and the citation-link map diverge from the
+prose reference the moment `llm.md` ships.
 
-**Claude Code extends this** (`code.claude.com/docs/en/skills`) with additional optional frontmatter fields — all optional, none required beyond the two above: `when_to_use`, `argument-hint`, `arguments`, `disable-model-invocation`, `user-invocable`, `allowed-tools`, `disallowed-tools`, `model`, `effort`, `context` (`fork` for subagent execution), `agent`, `hooks`, `paths` (glob-scoped auto-activation), `shell`. Note: Claude Code truncates the combined `description` + `when_to_use` text at **1,536 characters** in the skill listing (not the 1024-char spec limit) — front-load the key use case.
+### 2. Kubernetes Top Ten: 2022 → 2025 edition
 
-**Progressive disclosure (3 levels):**
+**Stack impact:** None (no new tooling).
 
-| Level | When loaded | Token cost | Content |
-|-------|-------------|------------|---------|
-| 1. Metadata | Always, at startup | ~100 tokens/skill | `name` + `description` from frontmatter |
-| 2. Instructions | When skill triggers | Keep under 5k tokens; **hard guidance: keep SKILL.md body under 500 lines** | SKILL.md body |
-| 3. Resources/code | On demand only | Zero until accessed | Bundled files (references, scripts, assets); scripts execute via bash, only output enters context |
+**Blast radius — this is the highest-risk update of the four.** `kubernetes-top10.md` itself
+already documents (Appendix, lines 587-600) that the 2022→2025 K-code mapping is **not a
+1:1 renumbering** — several 2022 categories merge or shift position:
 
-**Bundled directory conventions** (not enforced by schema, but the standard pattern used by Anthropic's own skills and matching the repo's existing layout): `references/` (lookup docs, checklists), `scripts/` (executable utilities, run not read), `assets/` (templates, examples, icons). This already matches the repo's `skills/*/references/`, `skills/*/scripts/`, `skills/*/assets/` layout — no restructuring needed at the directory level, only frontmatter/content-format compliance.
+- 2022 K06 Broken Authentication ≈ 2025 K09
+- 2022 K07 Network Segmentation ≈ 2025 K05
+- 2022 K08 Secrets Management ≈ 2025 K03
+- 2022 K09 Misconfigured Cluster Components ≈ 2025 K07 (merged with old K10)
+- 2022 K10 Vulnerable Components ≈ folded into 2025 K07
 
-**Best-practice rules directly applicable to this repo's refresh:**
-- Keep file references **one level deep** from SKILL.md (don't nest `advanced.md → details.md`) — the repo's existing `references/*.md` files are already flat, good.
-- Reference files over 100 lines should carry a table of contents at the top (the repo's `owasp-comprehensive-security-skills.md` at ~2,500 lines and the 14-domain `scp-checklist.md` both need this).
-- Avoid time-sensitive phrasing ("as of 2021…") — put superseded material in a collapsed "old patterns" section instead of deleting it, since edition history has value here.
-- Naming convention: gerund or noun-phrase preferred (`auditing-owasp-standards` or `owasp-security-audit`), avoid vague names (`helper`, `tools`) — repo's existing `owasp-security-audit` / `secure-coding-practices` names already conform.
+`quick_scan.py` hardcodes the **2022** numbering directly in its pattern table (no indirection
+through `kubernetes-top10.md` or `owasp-urls.json`):
 
-### Claude Code Plugin & Marketplace Packaging
+| Line(s) | Pattern id(s) | Hardcoded code | 2022 meaning | Known 2025 mapping |
+|---------|---------------|-----------------|---------------|----------------------|
+| `quick_scan.py:144,147,150,153` | `k8s-privileged-true`, `k8s-runasroot`, `k8s-hostpath`, `k8s-hostnetwork` | `"K8s:K01"` | Insecure Workload Configurations | **Not listed in the file's own appendix** — must be re-verified against the 2025 index, don't assume K01 is stable |
+| `quick_scan.py:159` | `k8s-wildcard-rbac` | `"K8s:K03"` | Overly Permissive RBAC | 2025 K03 = **Secrets Management** (per appendix) — if left unchanged this pattern's citation would point to the *wrong* category after the remap |
+| `quick_scan.py:162` | `k8s-automount-sa-true` | `"K8s:K06"` | Broken Authentication | 2025 K06 is unmapped in the appendix; 2022 K06 maps to 2025 **K09** — leaving `"K8s:K06"` in place is very likely wrong post-remap |
+| `quick_scan.py:165` | `k8s-secret-plaintext` | `"K8s:K08"` | Secrets Management | 2025 K08 is unmapped; 2022 K08 maps to 2025 **K03** — same failure mode |
 
-Source: `code.claude.com/docs/en/plugins`, `.../plugins-reference`, `.../plugin-marketplaces` (fetched live).
+`owasp-urls.json:40-49` hardcodes all ten `K01`–`K10` entries with `"edition": "2022"` and 2022-path
+URLs (`.../2022/en/src/K0x-...`). These feed `SKILL.md`'s citation-link renderer (SKILL.md:175-180,
+which uses `K08` as its own worked example). A 2025 remap that changes numbering but leaves this
+JSON untouched will render **2022 URLs and titles as if they were the cited 2025 codes**.
 
-**Plugin manifest** — `<plugin-root>/.claude-plugin/plugin.json`:
-- Manifest itself is **optional** (Claude Code auto-discovers `skills/`, `agents/`, etc. by convention if omitted) — but for a public-marketplace-quality collection, ship one explicitly.
-- Only required field if present: `name` (kebab-case, no spaces — this becomes the skill-invocation namespace, e.g. `/owasp-security-skills:owasp-security-audit`).
-- Common optional fields: `displayName`, `version`, `description`, `author {name, email, url}`, `homepage`, `repository`, `license` (SPDX id, e.g. `MIT`), `keywords`, and component-path overrides (`skills`, `commands`, `agents`, `hooks`, `mcpServers`, `outputStyles`, `lspServers`, `experimental`, `dependencies`).
-- **Critical structural rule:** only `plugin.json` goes inside `.claude-plugin/`. Directories like `skills/`, `commands/`, `agents/`, `hooks/` must live at the **plugin root**, sibling to `.claude-plugin/`, not inside it. This is called out explicitly in the docs as "common mistake."
-- Skills are auto-discovered from a plugin-root `skills/<name>/SKILL.md` directory layout; a plugin shipping exactly one skill may instead place `SKILL.md` directly at plugin root.
+**Action for the phase:** Treat the K8s update as "remap + re-verify 4 quick_scan.py tags + rewrite
+10 owasp-urls.json K-entries + re-check the agentic/vulnerable-patterns crosswalk rows that cite
+K01/K03/K08" — not a single-file edit. Confirm every new K0x code against the 2025 per-item pages
+individually (the current file's own footnote already flags K01/K02/K04/K05/K10 as unconfirmed by
+the appendix — do not guess).
 
-**Marketplace catalog** — `<repo-root>/.claude-plugin/marketplace.json`:
-- Required top-level: `name` (kebab-case, public-facing, e.g. `/plugin install owasp-security-audit@owasp-security-skills`), `owner {name, email?}`, `plugins[]`.
-- Each `plugins[]` entry requires `name` + `source`. `source` may be a relative path (`"./"` or `"./plugins/x"`, must start with `./`, resolved against the marketplace root), or an object: `{source:"github", repo, ref?, sha?}`, `{source:"url", url, ref?, sha?}`, `{source:"git-subdir", url, path, ref?, sha?}`, or `{source:"npm", package, version?, registry?}`.
-- Optional per-plugin fields mirror `plugin.json` (`description`, `version`, `author`, `homepage`, `repository`, `license`, `keywords`) plus marketplace-only fields (`category`, `tags`, `strict`, `relevance`, `defaultEnabled`).
-- **Reserved marketplace names** (cannot be used): `claude-code-marketplace`, `claude-code-plugins`, `claude-plugins-official`, `claude-plugins-community`, `claude-community`, `anthropic-marketplace`, `anthropic-plugins`, `agent-skills`, `anthropic-agent-skills`, and several vertical-specific reserved names — irrelevant to this project's naming but confirms `owasp-security-skills` (or similar) is safe to use.
-- Validate before publishing: `claude plugin validate .` (add `--strict` to fail on unrecognized-field warnings, useful in CI).
-- Distribution path for this repo: host `marketplace.json` + plugin(s) in this same GitHub repo, users add via `/plugin marketplace add <owner>/<repo>` then `/plugin install <plugin-name>@<marketplace-name>`. For public-marketplace visibility beyond direct installs, the repo can also be submitted to Anthropic's community marketplace (`claude-plugins-community`) via the in-app submission form — optional stretch goal, not required for "installable."
+### 3. ASVS 5.0.0 V-series remap
 
-**One-plugin-vs-two-plugins decision for the roadmap:** the repo currently ships two conceptually separate skills (`owasp-security-audit`, `secure-coding-practices`) plus 15 other cyber-domain skills. The plugin/marketplace schema supports either "one marketplace, one plugin with many skills/" or "one marketplace, many plugins" — recommend **one plugin** (e.g. `owasp-security-skills`) bundling all `skills/*/SKILL.md` directories, since they share one install/versioning lifecycle and the namespacing (`owasp-security-skills:owasp-security-audit`) reads cleanly.
+**Stack impact:** None (no new tooling, no script touches ASVS content).
 
-## Installation / Validation Commands
+**Blast radius:** Minimal and self-contained. `grep` across the repo found **zero** references to
+ASVS chapter numbers or `V`-series requirement IDs outside `asvs.md` itself (its own worked example
+at line 250, `V2.1.5`, is illustrative prose, not a machine-read value). `quick_scan.py` has no ASVS
+patterns at all. `owasp-urls.json:73` only stores one coarse `"ASVS"` entry (title/edition/URL, no
+per-requirement IDs) — a V-series remap doesn't require changing it unless the milestone also wants
+per-chapter URLs added (not requested). `check_version_drift.py`'s docstring explicitly cites
+`ASVS 5.0.0` as an example of a non-plugin version string its regex must **never** flag
+(`check_version_drift.py:17-18`) — this is a comment/design note, not a functional dependency, and
+is unaffected by a taxonomy remap (the string `5.0.0` itself doesn't change, only the internal
+chapter/V-series mapping inside `asvs.md`'s prose).
 
-```bash
-# Local test before publishing
-claude --plugin-dir ./owasp-security-skills   # loads plugin without install
-/reload-plugins                                # picks up edits without restart
+**Action for the phase:** This is the safest of the four updates — a self-contained content rewrite
+of `asvs.md`'s chapter headers/detection tables into the 5.0.0 V-series, with no other file to
+touch for consistency.
 
-# Validate manifest + all skill/agent frontmatter
-claude plugin validate ./owasp-security-skills --strict
+### 4. MASWE v1.0.0 mention
 
-# Publish path
-/plugin marketplace add <owner>/<repo>
-/plugin install owasp-security-skills@<marketplace-name>
-```
+**Stack impact:** None.
 
-## Alternatives Considered
+**Blast radius:** None found. `grep` for `MASVS|MASWE` outside `masvs.md` only matches
+`check_version_drift.py`'s docstring (same non-functional comment pattern as ASVS above — MASVS
+`2.1.0` cited as an example of a legitimate non-plugin version string). `quick_scan.py` has no
+MASVS/MASWE patterns. `owasp-urls.json:74-82` stores MASVS/MASVS-* entries only; adding a short
+MASWE mention inside `masvs.md`'s prose doesn't require a new JSON entry unless the phase wants
+MASWE to be independently citable as a code (not requested by the milestone scope — it's "a short
+mention," not a new checklist section).
 
-| Recommended | Alternative | When to Use Alternative |
-|-------------|-------------|--------------------------|
-| One plugin bundling all skills | One plugin per skill (17 separate plugins) | Only if skills need fully independent versioning/release cadence — adds marketplace-entry overhead for no real benefit here since all skills ship together today |
-| Keep `owasp-css.instructions.md`/`skill.json` retired, replaced by `SKILL.md` frontmatter | Keep both formats side-by-side for Copilot compatibility | Only if Copilot/other-assistant support is still a stated goal — PROJECT.md's Active requirements say the legacy files should be "retired or replaced," so full retirement is the cleaner target |
-| Cite OWASP Developer Guide + Cheat Sheet Series + Proactive Controls for secure-coding content going forward | Keep citing only the archived SCP Quick Reference Guide | Only acceptable if the roadmap explicitly treats SCP as a frozen historical checklist and says so in the skill's docs — silently citing an archived project as if current would fail the "no unverified/stale claims" constraint in PROJECT.md |
-| Track Kubernetes Top 10 2022 as primary, footnote the 2025 draft | Adopt the 2025 draft as primary now | Only if the roadmap is willing to accept churn risk — OWASP explicitly says the 2025 doc is still accepting PRs/issues, i.e., not stable |
+**Action for the phase:** Lowest-risk update — append prose to `masvs.md`, no dependent files.
 
-## What NOT to Use
+## Existing Script Assumptions Worth Flagging to the Roadmapper
 
-| Avoid | Why | Use Instead |
-|-------|-----|--------------|
-| Custom `skill.json` manifest format (current repo pattern) as the skill descriptor | Not the official Agent Skills format; Claude Code doesn't read it for skill discovery — YAML frontmatter in `SKILL.md` is the actual discovery mechanism | `SKILL.md` YAML frontmatter (`name`, `description`, optional Claude-Code-specific fields) |
-| `owasp-css.instructions.md` as the activation/routing layer | Copilot-instructions-style file, not part of the Agent Skills or plugin spec; Claude Code doesn't consume it | Rely on each skill's own `description` field for auto-activation; Claude Code's model-driven skill selection replaces manual keyword routing |
-| ASVS/MASVS "bleeding edge" / master-branch builds as a citation source | Explicitly marked unstable, continuously regenerated, "cannot be relied upon for stability" | Pin to the tagged stable release (ASVS v5.0.0, MASVS v2.1.0) |
-| Citing OWASP Kubernetes Top 10 2025 as if it were the stable edition | It is an open, still-being-edited draft accepting PRs/issues | Cite 2022 as stable; mention 2025 only as "upcoming, in draft" if referenced at all |
-| Presenting the archived SCP Quick Reference Guide as an actively maintained OWASP standard | The project page itself says "archived"; OWASP has moved this content into the Developer Guide | Either explicitly label SCP content as a frozen historical checklist, or re-source the equivalent guidance from Developer Guide / Cheat Sheet Series / Proactive Controls |
+| Script | Assumption found | Citation | Breaks when |
+|--------|-------------------|----------|-------------|
+| `scripts/owasp-security-audit/scripts/quick_scan.py` (path: `skills/owasp-security-audit/scripts/quick_scan.py`) | 8 pattern tuples hardcode OWASP category codes as bare string literals (`"K8s:K01"`, `"K8s:K03"`, `"K8s:K06"`, `"K8s:K08"`, `"K8s:K10"`, `"LLM01"`, `"LLM05"`, plus 5 `Top10:*` tags already out of this milestone's scope) — no lookup against the reference `.md` files or `owasp-urls.json`, so nothing keeps them in sync | `quick_scan.py:144-176` | Kubernetes 2022→2025 remap (4 of the K-tags are provably wrong post-remap per the file's own appendix) and, conditionally, LLM 2026 renumbering |
+| `references/owasp-urls.json` | Per-category title/edition/URL triples hardcoded per K0x and LLM0x:2025 code; consumed by `SKILL.md`'s citation-link renderer | `owasp-urls.json:40-60` | Same two updates — stale entries render wrong titles/URLs even if `kubernetes-top10.md`/`llm.md` prose is correctly updated |
+| `references/agentic.md` | Crosswalk table (`AG0x`/`ASI0x` → `LLM0x`) assumes current LLM 2025 numbering | `agentic.md:254-263` | LLM 2026 renumbering, if any |
+| `references/vulnerable-patterns.md` | Example-file label row cites `LLM01/LLM05/LLM06/LLM10` | `vulnerable-patterns.md:25` and `K01/K03/K08` at line 24 | Either K8s or LLM renumbering |
+| `scripts/check_version_drift.py` | Docstring cites `MASVS 2.1.0` / `ASVS 5.0.0` as examples of non-plugin version strings its regex must ignore — **not a functional risk**, included here only to rule it out explicitly | `check_version_drift.py:17-18` | Nothing in this milestone — the regex is scoped to plugin-version-shaped tokens only (badge/`Version:` label), confirmed safe by design comment |
+| `scripts/lint_skill_md.py` | No OWASP-content awareness at all — only checks frontmatter/structure | n/a | Nothing in this milestone |
 
-## Version Compatibility
+## What NOT to Do
 
-| Standard/Doc | Compatible With | Notes |
-|--------------|------------------|-------|
-| OWASP Top 10:2025 | ASVS 5.0.0, MASVS 2.1.0 | All three are independently versioned OWASP projects; no cross-dependency, but Top 10:2025's new A03 (Software Supply Chain Failures) overlaps conceptually with ASVS V14 (dependency/build-chain controls) — cross-reference when rewriting `top10.md` |
-| OWASP LLM Top 10 (2025) | OWASP Agentic Applications Top 10 (2026) | Explicitly non-overlapping by design: LLM Top 10 excludes "autonomous-agent-specific risks," which the Agentic Top 10 owns. Keep these as two distinct reference files, not merged |
-| SKILL.md frontmatter spec | Claude Code v2.1.x (skills-as-plugin-components) | The `skills` field pointing at custom paths, `disable-model-invocation`, and several other fields carry `min-version` notes in the docs (e.g. `displayName` requires v2.1.143+, `renames` requires v2.1.193+) — if the plugin targets a broad Claude Code install base, avoid depending on very recent (>v2.1.190) fields for core functionality |
+| Avoid | Why | Do Instead |
+|-------|-----|------------|
+| Editing `kubernetes-top10.md` or `llm.md` in isolation and calling the update done | The file's own appendix (K8s) and the crosswalk tables (LLM) prove other files carry the same codes | Bundle the reference-file edit with the matching `quick_scan.py` tag fix and `owasp-urls.json` entries in the *same* phase/commit |
+| Assuming a "2022→2025" or "2025→2026" edition bump is a pure year-label swap | OWASP K8s Top Ten's 2022→2025 mapping is documented as non-1:1 (merges, reordering) | Verify each new code against the live per-item page before reusing an old code number |
+| Adding new stdlib scripts or a YAML/ASVS-CSV parser to "solve" the ASVS remap | Not needed — `asvs.md` is prose-only, no code consumes ASVS chapter/V-IDs | Do the remap as a content edit only |
+| Introducing a dependency (e.g. `requests`, `pyyaml`) to fetch/validate OWASP pages automatically | Violates the repo's stdlib-only / no-heavy-deps constraint; not needed for a one-time content refresh | Verify manually against the official source URLs, as `asvs.md`/`llm.md`/`kubernetes-top10.md` already do via retrieval-dated citations |
 
 ## Sources
 
-- https://owasp.org/Top10/2025/ — OWASP Top 10:2025 official page (confirmed FINAL via GitHub README cross-check) — MEDIUM/direct-primary
-- https://github.com/OWASP/Top10 — README confirms "OWASP Top 10:2025 (Final)" — MEDIUM/direct-primary
-- https://github.com/OWASP/ASVS/releases , https://owasp.org/www-project-application-security-verification-standard/ — ASVS 5.0.0 stable confirmation — MEDIUM/direct-primary
-- https://github.com/OWASP/masvs/releases — MASVS 2.1.0 confirmation — MEDIUM/direct-primary
-- https://owasp.org/API-Security/editions/2023/en/0x00-header/ — API Security Top 10 2023 confirmation — MEDIUM/direct-primary
-- https://owasp.org/www-project-kubernetes-top-ten/ , .../2025/en/src/ , .../2022/en/src/ — Kubernetes Top 10 stable-vs-draft confirmation — MEDIUM/direct-primary
-- https://genai.owasp.org/llm-top-10/ — LLM Top 10 2025 confirmation — MEDIUM/direct-primary
-- https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/ , https://genai.owasp.org/initiatives/agentic-security-initiative/ — Agentic Applications 2026 confirmation — MEDIUM/direct-primary; **category-name list is LOW confidence (gap, see table above)**
-- https://owasp.org/www-project-secure-coding-practices-quick-reference-guide/ , https://devguide.owasp.org/ — SCP archived-status confirmation — MEDIUM/direct-primary
-- https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview , .../best-practices — Agent Skills spec (frontmatter, progressive disclosure) — MEDIUM/direct-primary
-- https://code.claude.com/docs/en/skills , .../plugins , .../plugins-reference , .../plugin-marketplaces — Claude Code skill/plugin/marketplace schema — MEDIUM/direct-primary
+- Direct repo inspection (HIGH confidence — primary source, not inferred):
+  `skills/owasp-security-audit/scripts/quick_scan.py`,
+  `scripts/check_version_drift.py`, `scripts/lint_skill_md.py`,
+  `skills/owasp-security-audit/references/{llm,kubernetes-top10,asvs,masvs,agentic,vulnerable-patterns}.md`,
+  `skills/owasp-security-audit/references/owasp-urls.json`,
+  `skills/owasp-security-audit/SKILL.md`, `.planning/PROJECT.md`.
+- `kubernetes-top10.md`'s own "Appendix: 2022 → 2025 cross-reference" (lines 587-600) — cited as the
+  in-repo source of the non-1:1 K-code mapping risk; itself marked `[?]` (unverified) by the prior
+  research phase, so the roadmapper should treat the *existence* of drift risk as HIGH confidence
+  but the *exact* new K0x mapping as unverified until the phase re-checks OWASP's live 2025 pages.
 
 ---
-*Stack research for: OWASP Security Skills modernization milestone*
-*Researched: 2026-07-19*
+*Stack research for: OWASP Security Skills v1.1 (Edition Refresh)*
+*Researched: 2026-09-18*
