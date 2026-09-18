@@ -3,10 +3,10 @@ gsd_state_version: "1.0"
 milestone: v1.1
 milestone_name: OWASP Edition Refresh
 status: planning
-last_updated: "2026-09-18T10:34:59.083Z"
+last_updated: "2026-09-18"
 last_activity: 2026-09-18
 progress:
-  total_phases: 0
+  total_phases: 5
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
@@ -17,105 +17,66 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-07-29)
+See: .planning/PROJECT.md (updated 2026-09-18)
 
 **Core value:** A security engineer or developer can install the collection into Claude Code and get accurate, current, OWASP-grounded security review — reference content matching the latest published OWASP editions, packaging matching the official skill spec.
-**Current focus:** v1.0 shipped (PR #4 merged) — planning next milestone (run /gsd-new-milestone)
+**Current focus:** Phase 6 — Kubernetes 2025 Crosswalk & Label Correction
 
 ## Current Position
 
-Phase: Not started (defining requirements)
-Plan: —
-Status: Defining requirements
-Last activity: 2026-09-18 — Milestone v1.1 started
+Phase: 6 of 10 (Kubernetes 2025 Crosswalk & Label Correction) — 1st of 5 phases in milestone v1.1
+Plan: — (no plans yet)
+Status: Ready to plan
+Last activity: 2026-09-18 — v1.1 roadmap created (Phases 6–10, 13/13 requirements mapped)
+
+Progress: [░░░░░░░░░░] 0% (v1.1)
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 20
-- Average duration: - min
-- Total execution time: 0 hours
+- Total plans completed: 20 (all v1.0)
+- Average duration: ~7 min/plan
+- Total execution time: ~2.3 hours (v1.0)
 
 **By Phase:**
 
-| Phase | Plans | Total | Avg/Plan |
-|-------|-------|-------|----------|
-| 01 | 3 | - | - |
-| 02 | 2 | - | - |
-| 3 | 4 | - | - |
-| 04 | 5 | - | - |
-| 05 | 6 | - | - |
+| Phase | Milestone | Plans | Status |
+|-------|-----------|-------|--------|
+| 1 | v1.0 | 3 | Complete |
+| 2 | v1.0 | 2 | Complete |
+| 3 | v1.0 | 4 | Complete |
+| 4 | v1.0 | 5 | Complete |
+| 5 | v1.0 | 6 | Complete |
+| 6 | v1.1 | TBD | Not started |
+| 7 | v1.1 | TBD | Not started |
+| 8 | v1.1 | TBD | Not started |
+| 9 | v1.1 | TBD | Not started |
+| 10 | v1.1 | TBD | Not started |
 
 **Recent Trend:**
 
-- Last 5 plans: -
-- Trend: -
+- Last 5 plans (v1.0 Phase 5): 15min, 6min, 25min, 1min, 3min, 1min
+- Trend: Stable — per-plan v1.0 timing detail archived in milestones/v1.0-phases/
 
 *Updated after each plan completion*
-| Phase 01-plugin-marketplace-foundation P01 | 5min | 2 tasks | 2 files |
-| Phase 01 P02 | 4min | 2 tasks | 1 files |
-| Phase 01 P03 | 1min | 3 tasks | 3 files |
-| Phase 02 P01 | 1min | 2 tasks | 2 files |
-| Phase 02 P02 | 14min | 3 tasks | 6 files |
-| Phase 03 P01 | 6min | 2 tasks | 4 files |
-| Phase 03 P02 | 6 | 2 tasks | 2 files |
-| Phase 03 P03 | 8min | 3 tasks | 3 files |
-| Phase 03 P04 | 2min | 2 tasks | 1 files |
-| Phase 04 P01 | 6min | 2 tasks | 1 files |
-| Phase 04 P02 | 12min | 3 tasks | 4 files |
-| Phase 04 P03 | 8min | 2 tasks | 3 files |
-| Phase 04 P04 | 20min | 3 tasks | 9 files |
-| Phase 04 P05 | 5min | 2 tasks | 4 files |
-| Phase 05 P01 | 15min | 3 tasks | 4 files |
-| Phase 05 P02 | 6min | 2 tasks | 5 files |
-| Phase 05 P03 | 25min | 3 tasks | 2 files |
-| Phase 05 P04 | 1min | 2 tasks | 3 files |
-| Phase 05 P05 | 3min | 2 tasks | 3 files |
-| Phase 05 P06 | 1min | 1 tasks | 1 files |
 
 ## Accumulated Context
 
 ### Decisions
 
 Decisions are logged in PROJECT.md Key Decisions table.
-Recent decisions affecting current work:
+Decisions carried into v1.1 that constrain current work:
 
-- Scoping: only the 2 in-repo skills (owasp-security-audit, secure-coding-practices) are in scope; the 15 global cyber-domain skills are explicitly out of scope
-- OWASP Top 10 is the only standard needing a hard version bump (2021 → 2025 Final); all others (ASVS, MASVS, API, LLM, Agentic Apps) are citation-hardening only
-- Kubernetes Top 10: cite 2022 stable as primary, footnote the 2025 draft — never present the draft as final
-- secure-coding-practices re-derived against the living OWASP Developer Guide / Cheat Sheet Series / Proactive Controls, since the SCP Quick Reference Guide is officially archived
-- [Phase 01]: plugin.json version reset to 0.1.0 (D-02), intentionally breaking legacy 1.1.0 lineage; contains only official closed-schema fields, no legacy skill.json custom fields ported (D-03)
-- [Phase 01]: marketplace.json lists a single plugin entry via a github source object (mfkocalar/OWASP-Security-Skills, D-04), no version key on the entry so plugin.json 0.1.0 stays authoritative
-- [Phase 01]: docs/SKILL-STRUCTURE.md locked as the single canonical skill-directory convention doc (not folded into CONTRIBUTING or a repo-root CONVENTIONS.md) — Avoids collision with .planning/codebase/CONVENTIONS.md; gives phases 2-4 a fixed reference to file content into (D-07)
-- [Phase 01]: PKG-03 structural compliance (no symlinks, skills at plugin root, per-skill canonical assets/examples/) verified and recorded inline in docs/SKILL-STRUCTURE.md — Makes the invariant auditable in later phases without re-deriving the checks
-- [Phase 01]: install.sh and README.md patched to per-skill canonical paths before root skill.json/examples/ removal (D-05, D-08); DEPLOYMENT.md/TESTING.md staleness tracked for Phase 5
-- [Phase 02]: top10.md rewritten topic-first against OWASP's official 2025 mapping (no numeric find-and-replace); 6 of 10 categories changed number and/or topic — Prevents mis-attributing 2021 content to the wrong 2025 category ID
-- [Phase 02]: SSRF folded into A01 as a labeled CWE-918 sub-section; A03 Software Supply Chain Failures and A10 Mishandling of Exceptional Conditions written fresh from verified OWASP source text — SSRF technical content unchanged, only home category moved; A03/A10 have no 2021 equivalent content to adapt
-- [Phase 02]: edition recorded as 2025 (Final) with source URL https://owasp.org/Top10/2025/ and retrieval date 2026-07-21 in both top10.md and owasp-urls.json — Satisfies D-04/D-05 sourcing gate; avoids presenting a draft as final
-- [Phase 02]: Renumbered vulnerable-patterns.md and quick_scan.py Top 10 labels by topic (not literal number substitution) to avoid mislabeling categories that swap numbers across the 2021->2025 edition change — Old-A05 Misconfig moves to new-A02 while old-A03 Injection moves to new-A05; converting the non-colliding mapping first avoided double-converting an already-renumbered label
-- [Phase 02]: Added __pycache__/ and *.pyc to .gitignore after the plan's own py_compile verification step left an untracked build artifact — Rule 3 blocking/untracked-file cleanup per task_commit_protocol; prevents recurring untracked pollution on every future verification run
-- [Phase 03]: Mirrored Phase 2's top10.md edition-note convention verbatim for ASVS/MASVS/API/LLM/Agentic edition notes (per D-03)
-- [Phase 03]: Agentic Apps 2026 note quotes the primary 2025-12-09 OWASP announcement verbatim and confirms Final status, resolving the STATE.md ASI-name paraphrase gap (per D-04)
-- [Phase 03]: Kubernetes 2025 edition kept as footnote only (D-05/D-06); no formal 2025 release found, so halt-and-flag did not fire
-- [Phase 03]: owasp-urls.json: all remaining CONT-03 codes (ASVS/MASVS/API1-10/LLM01-10/ASI01-10) upgraded to verified provenance with retrieval_date 2026-07-22; K01-10 dated only, no 2025 K0x added
-- [Phase 03]: QRG framed as archived historical origin (not removed/replaced); 14-row Living-Source Crosswalk added to scp-checklist.md + scp_domain_crosswalk mirrored into SCP's owasp-urls.json, satisfying CONT-05 without touching the 100+-item checklist body (D-01, D-02)
-- [Phase 03]: File Management and Memory Management crosswalk anchors explicitly flagged weak/ASSUMED (cited-weak / assumed confidence) rather than silently upgraded to verified, per 03-RESEARCH.md Assumptions A2/A3
-- [Phase 03 gap 03-04]: Reframed asvs.md edition note + reporting exemplar to disclose 4.0.3 body numbering vs. verified 5.0.0 current edition (locked source-free reframe, not a re-anchor to the 5.0.0 V-series) — Closes CONT-03/CR-01 verifier gap without inventing unverified 5.0.0 requirement IDs
-- [Phase 04]: Placed lint script at repo-root scripts/ (not per-skill scripts/) so it lints both skills from one place and is never shipped as either skill's installed payload
-- [Phase 04]: Every SKILL.md lint check implemented as a soft LintResult append rather than a hard assert, so one failing check does not abort the run against the other file
-- [Phase 04]: LLM/Agentic reference split into llm.md + agentic.md; SKILL.md routing table split into two specific rows rather than one combined row
-- [Phase 04]: D-06 ASVS description fix worded as 'ASVS (4.0.3-numbered verification requirements; 5.0.0 is the current edition)' to name both facts without inventing unverified 5.0.0 content; extended same fix to the ASVS reference-file-index bullet beyond what the plan strictly required
-- [Phase 04]: Reworded SKILL.md body intro paragraph in addition to the frontmatter description, avoiding a stale QRG-as-current claim contradicting the reworded description in the same file (04-03)
-- [Phase 04]: Added explicit pointers from both SCP human docs' reference sections to the scp-checklist.md Living-Source Crosswalk, not just relabeling the QRG line (04-03)
-- [Phase 04]: Example files relabeled by TOPIC against top10.md/agentic.md, not literal number substitution (security-misconfiguration.py old-A05->A02, cryptographic-failures.js old-A02->A04, injection.js gained missing A05 label); prompt-injection.txt's four invented AG codes individually remapped to real LLM01/05/06/10 items per agentic.md's mapping table, not a blanket substitution (04-04)
-- [Phase 04]: Deleted owasp-css.instructions.md, owasp-comprehensive-security-skills.md, and the in-skill owasp-security-audit.md duplicate in the same commit as a minimal install.sh sentinel/required_files patch (repointed to .claude-plugin/plugin.json) — FMT-04: legacy routing/manifest files fully superseded by SKILL.md descriptions and the per-skill references/ tree; installer must stay functional at every commit boundary
-- [Phase 05]: plugin.json bumped 0.1.0 -> 1.0.0 as the single canonical version source; marketplace.json's plugin entry gained category/keywords/tags discoverability metadata with source/no-version-key unchanged; scripts/check_version_drift.py added to enforce no future version-string drift while ignoring OWASP edition numbers (MASVS 2.1.0, ASVS 5.0.0)
-- [Phase 05]: Extended secret normalization to password-like literals (Pitfall #5 scope), including admin123 in SCP-skill's adminCredentials example; JWT_SECRET left untouched as already self-labeling and outside the offender table
-- [Phase 05]: [Phase 05-03]: README refreshed with static badges, honest 7-standard/2-skill coverage matrix (citations verbatim from owasp-urls.json), and a 'What this is NOT' disclosure naming the A03/A04/A06/A08/A10 example-coverage gaps; docs/SKILL-STRUCTURE.md worked-example tree corrected to llm.md+agentic.md, closing Phase 4's split-file drift — Public trust surface must match the actual on-disk layout and cited OWASP editions before shipping v1.0.0
-- [Phase 05-04]: CONTRIBUTING refreshed with Maintenance & versioning + Release & discoverability sections (plugin.json single-source version rule, release checklist, gh repo edit --add-topic command list for manual maintainer use, D-10 placeholder convention); DEPLOYMENT.md and TESTING.md retired after confirming all accurate content was salvaged into README (05-03) and CONTRIBUTING (this plan)
-- [Phase 05]: [Phase 05-05]: Checkpoint 2 (true github-source install) deliberately deferred to the ship step after Phase 5 is pushed; the v2.1.201 0-skills regression did not reproduce
-- [Phase 05]: [Phase 05-06]: Re-synced docs/SKILL-STRUCTURE.md's two worked-example SKILL.md quote blocks to the live descriptions byte-for-byte (no paraphrasing) and added a one-sentence in-doc sole-authoritative-source pointer, closing QUAL-01's confirmed verification gap without touching 05-03's directory-tree fix
+- **Kubernetes 2025: footnote upgrade only** (human decision 2026-09-18) — 2022 stays the primary/anchor citation. OWASP's project still reads "feedback welcome" and has no release-tag mechanism, so the repo's own "cite stable, footnote drafts" constraint holds. Phase 6 fills in the 2025 data; it does not promote it.
+- **Topic-based remapping, never numeric substitution** (established v1.0 Phase 2/4) — none of v1.1's three renumbering transitions is 1:1. Six of ten LLM categories change rank and one is renamed; Kubernetes 2025 adds two and merges two; ASVS 5.0.0 goes 14→17 chapters with splits, merges, and one removal.
+- **ASVS remap was deliberately deferred in v1.0 Phase 3 (gap 03-04)**, not forgotten — a source-free reframe disclosed 4.0.3 body numbering rather than invent unverified 5.0.0 requirement IDs. Phase 8 closes it, and the fabrication risk is the same one that caused the original deferral.
+- **Confidence labels must match what was actually fetched** (v1.0 review finding WR-01) — entries marked "verified" must resolve to a per-item source, not an index. Phase 7 therefore re-fetches each 2026 per-category source rather than relabeling 2025 bodies.
+- **Two sync chains per edition edit** (v1.1 research, ARCHITECTURE.md) — value-citing files (`owasp-urls.json`, `quick_scan.py`, `k8s-rbac.yaml`, `agentic.md` crosswalk, `prompt-injection.txt`) and prose-restating files (`SKILL.md` frontmatter → `docs/SKILL-STRUCTURE.md` mirror → reference index → `README.md` matrix). `check_version_drift.py` ignores OWASP edition strings by design and catches none of this.
+- Scope stays the 2 in-repo skills (`owasp-security-audit`, `secure-coding-practices`); the 15 globally-installed cyber-domain skills remain out of scope.
+- Public release carries product only — GSD `.planning/` and `.claude/` are gitignored on the release branch. Local `main` is intentionally divergent from public `origin/main` (v1.0 shipped via a squashed content-only branch); never push local `main`.
+
+Full v1.0 decision history (20 plans, Phases 1–5): see milestones/v1.0-ROADMAP.md and milestones/v1.0-phases/.
 
 ### Pending Todos
 
@@ -123,29 +84,34 @@ None yet.
 
 ### Blockers/Concerns
 
-- RESOLVED [03-01]: Agentic Applications Top 10 (2026) ASI01–ASI10 category names confirmed verbatim against the primary 2025-12-09 OWASP announcement (zero discrepancy); llm-agentic.md provenance note upgraded accordingly.
-- RESOLVED [Phase 3]: SCP scoping decided as D-01 light re-anchor (keep the 100+-item checklist body frozen; add a living-source crosswalk) — shipped in 03-03 and verified.
-- Phase 5 should re-check current Claude Code version status for documented packaging regressions (symlink-to-cache, Windows path collapse, marketplace "0 skills" bug) before assuming they still apply.
-- [Phase 01]: DEPLOYMENT.md and TESTING.md still reference the now-removed root `skill.json` and root `examples/` (DEPLOYMENT.md: 4 mentions; TESTING.md: 7+ mentions including a "Test 7.2: skill.json Completeness" section) — documentation-only staleness, deferred to Phase 5 doc-polish per 01-RESEARCH.md Open Question #1.
+- **Phase 6 — crosswalk is inferred, not OWASP-sourced.** No official 2022→2025 Kubernetes crosswalk document exists upstream. Two rows are explicitly ambiguous and need spot-checking against the 2025 per-category source text during execution: the 2022 K02 Supply Chain fold-in target (likely K07) and the K06/K08 net-new boundary.
+- **Phase 7 — per-category content not yet gathered.** The 2026 ranked list/names are confirmed, but per-item detection/mitigation narrative requires fetching each `genai.owasp.org/llmrisk/llm0X2026-...` source individually. Flagged as in-phase work.
+- **Phase 8 — requirement-ID precision unverified.** Only chapter-level ASVS 4.0.3↔5.0.0 mapping is confirmed. Any inline requirement ID must be checked against the raw `mapping_v5.0.0_to_v4.0.3.yml`, or marked unverified.
+- **Phase 10 — no automated drift detection exists.** Nothing in the repo catches stale cross-references; the final sweep is the only backstop. It must also resist renumbering K-codes to 2025.
+- **Carried from v1.0:** a one-off post-merge Checkpoint-2 (true github-source install) remains an open confidence check, not a gate.
+- **Known tooling quirk (this repo):** `gsd state.planned-phase` silently no-ops against this prose-shaped STATE.md — reconcile STATE.md by hand after plan/execute. Sequential `gsd-execute-phase` runs here have also marked phases complete before verification; reconcile tracking when gaps are found.
 
 ## Deferred Items
 
-Items acknowledged and carried forward from previous milestone close:
+Items acknowledged and deferred at milestone close, most recent first:
 
-| Category | Item | Status | Deferred At |
-|----------|------|--------|-------------|
-| v2 | EVAL-01: evals/ folder for skill activation/finding accuracy | Deferred | Requirements definition |
-| v2 | EVAL-02: OpenSSF Best Practices badge | Deferred | Requirements definition |
-| v2 | EVAL-03: Awesome-list / community marketplace submissions | Deferred | Requirements definition |
-| v2 | EXP-01: Import/modernize the 15 global cyber-domain skills | Deferred | Requirements definition |
-| v2 | EXP-02: Adopt Kubernetes Top 10 2025 once final/stable | Deferred | Requirements definition |
+| Category | Item | Status | Deferred At | Milestone |
+|----------|------|--------|-------------|-----------|
+| v1.1 out-of-scope | Promote Kubernetes Top Ten 2025 to primary citation | Deferred (explicit decision) | Requirements definition | v1.1 |
+| v1.1 out-of-scope | Deep per-item CWE/incident-data mapping for LLM 2026 categories | Deferred | Requirements definition | v1.1 |
+| v2 | EVAL-01: evals/ folder for skill activation/finding accuracy | Deferred | Requirements definition | v1.0 |
+| v2 | EVAL-02: OpenSSF Best Practices badge | Deferred | Requirements definition | v1.0 |
+| v2 | EVAL-03: Awesome-list / community marketplace submissions | Deferred | Requirements definition | v1.0 |
+| v2 | EXP-01: Import/modernize the 15 global cyber-domain skills | Deferred | Requirements definition | v1.0 |
+| v2 | EXP-02: Adopt Kubernetes Top 10 2025 once final/stable | Deferred (re-affirmed in v1.1) | Requirements definition | v1.0 |
 
 ## Session Continuity
 
-Last session: 2026-07-28T11:00:04.985Z
-Stopped at: Completed 05-06-PLAN.md (QUAL-01 gap closure) — Phase 05 complete
+Last session: 2026-09-18
+Stopped at: v1.1 ROADMAP.md created — Phases 6–10 defined, 13/13 requirements mapped, REQUIREMENTS.md traceability filled in
 Resume file: None
 
 ## Operator Next Steps
 
-- Start the next milestone with /gsd-new-milestone
+- Plan the first v1.1 phase: `/gsd-plan-phase 6`
+- Phase 9 (MASWE) is independent and may be pulled earlier or run in parallel

@@ -52,25 +52,27 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| K8S-01 | TBD | Pending |
-| K8S-02 | TBD | Pending |
-| LLM-01 | TBD | Pending |
-| LLM-02 | TBD | Pending |
-| LLM-03 | TBD | Pending |
-| LLM-04 | TBD | Pending |
-| ASVS-01 | TBD | Pending |
-| ASVS-02 | TBD | Pending |
-| ASVS-03 | TBD | Pending |
-| MASVS-01 | TBD | Pending |
-| MASVS-02 | TBD | Pending |
-| SWEEP-01 | TBD | Pending |
-| SWEEP-02 | TBD | Pending |
+| K8S-01 | Phase 6 | Pending |
+| K8S-02 | Phase 6 | Pending |
+| LLM-01 | Phase 7 | Pending |
+| LLM-02 | Phase 7 | Pending |
+| LLM-03 | Phase 7 | Pending |
+| LLM-04 | Phase 7 | Pending |
+| ASVS-01 | Phase 8 | Pending |
+| ASVS-02 | Phase 8 | Pending |
+| ASVS-03 | Phase 8 | Pending |
+| MASVS-01 | Phase 9 | Pending |
+| MASVS-02 | Phase 9 | Pending |
+| SWEEP-01 | Phase 10 | Pending |
+| SWEEP-02 | Phase 10 | Pending |
 
 **Coverage:**
 - v1 requirements: 13 total
-- Mapped to phases: 0 (pending roadmap creation)
-- Unmapped: 13 ⚠️ (expected — roadmapper fills this in next)
+- Mapped to phases: 13 ✓ (each to exactly one phase)
+- Unmapped: 0
+
+**Phase distribution:** Phase 6 (2) · Phase 7 (4) · Phase 8 (3) · Phase 9 (2) · Phase 10 (2). Phase numbering continues from v1.0, which ended at Phase 5. See ROADMAP.md for phase goals and success criteria.
 
 ---
 *Requirements defined: 2026-09-18*
-*Last updated: 2026-09-18 after initial definition*
+*Last updated: 2026-09-18 after roadmap creation (traceability mapped to Phases 6–10)*

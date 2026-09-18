@@ -1,14 +1,21 @@
-# Roadmap: OWASP Security Skills Modernization
+# Roadmap: OWASP Security Skills
 
 ## Overview
 
-This milestone takes a mature, working repo of two OWASP-grounded skills — `owasp-security-audit` and `secure-coding-practices` — and turns it into a credible, publicly distributable Claude Code plugin. The work runs in horizontal layers because each layer gates the next: the plugin/marketplace skeleton and locked directory convention must exist before content can be filed into its final home; the hard 2021→2025 Top 10 rewrite is isolated first because it's the single highest credibility risk; the remaining standards (ASVS, MASVS, API, LLM, Agentic Apps, Kubernetes, secure-coding-practices) are citation-hardening work that can proceed in parallel once the convention is set; both skills then convert to spec-compliant `SKILL.md` frontmatter and retire their legacy routing/manifest files now that the content they'll point to is final; and packaging validation plus public-release polish comes last.
+v1.0 turned this repo into a credible, publicly distributable Claude Code plugin. v1.1 keeps the promise that made it credible: the reference content matches the *latest published* OWASP editions. Two months after v1.0's verification pass, four standards have moved — the LLM Top 10 published a 2026 edition, the Kubernetes Top Ten's 2025 list became data-complete (but still not formally final), ASVS 5.0.0's V-series chapter mapping is now confirmed enough to close v1.0's deliberately-deferred remap, and MASWE reached v1.0.0 as the MASVS➡MASTG bridge. Every phase here is a content/citation edit — no new dependency, script, or runtime. The work is sequenced by *risk*, not by file size: Kubernetes first because it carries the only judgment call (already resolved: footnote upgrade only, 2022 stays the anchor) plus a pre-existing mislabeling bug; LLM second as the cleanest confirmed win; ASVS third because requirement-ID fabrication is a risk this project has already hit once and deferred; MASWE is fully independent and can float; and a final cross-cutting sweep is the only backstop, since nothing in this repo catches stale cross-references automatically.
 
 ## Milestones
 
 - ✅ **v1.0 — OWASP Security Skills Modernization** — Phases 1–5 (shipped 2026-07-29, PR #4)
+- 🔄 **v1.1 — OWASP Edition Refresh** — Phases 6–10 (in progress)
 
 ## Phases
+
+**Phase Numbering:**
+- Integer phases (6, 7, 8): Planned milestone work
+- Decimal phases (7.1, 7.2): Urgent insertions (marked with INSERTED)
+
+Decimal phases appear between their surrounding integers in numeric order.
 
 <details>
 <summary>✅ v1.0 — OWASP Security Skills Modernization (Phases 1–5) — SHIPPED 2026-07-29</summary>
@@ -23,9 +30,74 @@ Full phase detail archived: [milestones/v1.0-ROADMAP.md](milestones/v1.0-ROADMAP
 
 </details>
 
-_No next milestone planned yet. Run `/gsd-new-milestone` to start v1.1+._
+### v1.1 — OWASP Edition Refresh
+
+- [ ] **Phase 6: Kubernetes 2025 Crosswalk & Label Correction** - Fill the 2022→2025 appendix with the confirmed K01–K10 list (2022 stays the anchor) and fix the pre-existing `k8s-rbac.yaml` mislabeling
+- [ ] **Phase 7: LLM Top 10 2026 Refresh** - Re-anchor `llm.md` to LLM01:2026–LLM10:2026 with re-fetched per-item content, sweeping all seven files that cite LLM0x by value
+- [ ] **Phase 8: ASVS 5.0.0 V-Series Remap** - Close v1.0's deferred remap: 4.0.3 chapter numbering → the confirmed 17-chapter 5.0.0 V-series, with requirement IDs checked against the official mapping YAML
+- [ ] **Phase 9: MASWE Companion Addition** - Add a proper MASWE v1.0.0 section to `masvs.md` naming the MASVS➡MASWE➡MASTG pipeline, with MASVS itself staying at 2.1.0
+- [ ] **Phase 10: Cross-Cutting Consistency Sweep** - Prove one consistent edition story repo-wide: zero stale IDs, and the SKILL.md/SKILL-STRUCTURE.md/README trio re-synced
+
+## Phase Details
+
+### Phase 6: Kubernetes 2025 Crosswalk & Label Correction
+**Goal**: An auditor reading the Kubernetes reference sees a complete, honestly-labeled 2022→2025 crosswalk instead of `[?]` placeholders — and the RBAC example's category labels finally agree with the scanner's
+**Depends on**: Nothing (first phase of v1.1; builds on shipped v1.0 content)
+**Requirements**: K8S-01, K8S-02
+**Success Criteria** (what must be TRUE):
+  1. `grep -n '\[?\]' skills/owasp-security-audit/references/kubernetes-top10.md` returns zero hits — all five placeholders (lines 17, 321, 514, 589, 598 at roadmap time) are replaced with resolved content
+  2. The 2022→2025 appendix names all ten 2025 categories including the two net-new ones (K06 Overly Exposed Kubernetes Components, K08 Cluster To Cloud Lateral Movement), and every crosswalk row is explicitly labeled repo-inferred rather than OWASP-sourced — with the two ambiguous rows (2022 K02 Supply Chain fold-in target, the K06/K08 net-new boundary) called out as spot-checked against the 2025 per-category source text
+  3. 2022 remains the primary citation: the file's category headers and edition-verification banner still carry 2022 numbering, and every 2025 K-code appears only inside the labeled appendix — a reader cannot mistake the 2025 list for this skill's active taxonomy
+  4. A grep of `assets/examples/k8s-rbac.yaml` and `scripts/quick_scan.py` for K0x labels shows both agreeing on the same two topics: wildcard RBAC → K03, plaintext secrets → K08 (2022 numbering), fixing the example's pre-existing K02/K03 mislabels
+**Plans**: TBD
+
+### Phase 7: LLM Top 10 2026 Refresh
+**Goal**: A prompt/LLM audit produced by this skill cites the 2026 edition end-to-end, with no 2025 code surviving anywhere in the loaded skill path
+**Depends on**: Nothing hard — sequenced after Phase 6 so the Kubernetes finality call is already settled before other edition wording is touched
+**Requirements**: LLM-01, LLM-02, LLM-03, LLM-04
+**Success Criteria** (what must be TRUE):
+  1. `llm.md`'s ten category headers read LLM01:2026–LLM10:2026 with the confirmed 2026 names and rank order — Excessive Agency at #3, Supply Chain at #4, Unbounded Consumption at #6, Improper Output Handling dropped to #10 — including the LLM08 rename from "System Prompt Leakage" to "Hidden Context Exposure"
+  2. Each of the ten 2026 entries carries detection-signal and mitigation content re-fetched from its own official per-category source (not the 2025 body relabeled with a new number), matching the per-item structure the 2025 file already used
+  3. `grep -rn 'LLM0[0-9]:2025\|LLM10:2025' skills/` returns zero hits, and every LLM0x citation in `quick_scan.py`, `owasp-urls.json`, `agentic.md`'s AG##→LLM0x crosswalk, `vulnerable-patterns.md`, and `assets/examples/prompt-injection.txt` resolves to its **topic-correct** 2026 code (remapped by topic, never by index shift)
+  4. `llm.md`'s edition-verification banner names the 2026 edition, its publish date, the official genai.owasp.org URL, a retrieval date, and the 2026 hybrid scoring methodology (75% practitioner vote / 25% real-incident data)
+**Plans**: TBD
+
+### Phase 8: ASVS 5.0.0 V-Series Remap
+**Goal**: An auditor reading `asvs.md` gets real 5.0.0 chapter structure — v1.0's "5.0.0 banner over a 4.0.3 body" disclosure is gone because the contradiction is gone, not because it was reworded
+**Depends on**: Nothing hard — sequenced after Phase 7 so the "check the official source, never infer an ID" discipline is re-established on two lower-risk refreshes first
+**Requirements**: ASVS-01, ASVS-02, ASVS-03
+**Success Criteria** (what must be TRUE):
+  1. `grep -n '^## Chapter [0-9]' skills/owasp-security-audit/references/asvs.md` returns zero hits — every chapter header is a 5.0.0 V-series chapter, with Authentication→V6, Session Management→V7, Access Control→Authorization→V8, Cryptography→V11, Configuration→V13, old V5 split into new V1/V2, and V1 Architecture no longer present as a standalone chapter
+  2. The file describes the 5.0.0 17-chapter structure and no longer carries the v1.0 "4.0.3-numbered body / V-series remap deferred" disclosure anywhere
+  3. Every specific requirement ID the file cites inline (including whatever replaces the current `V2.1.5` exemplar) is traceable to the official raw `mapping_v5.0.0_to_v4.0.3.yml`, which is named as the source — and any ID the mapping cannot confirm is either dropped or explicitly marked unverified rather than inferred from a secondary source
+  4. `SKILL.md`'s frontmatter description, its reference-file index, `docs/SKILL-STRUCTURE.md`'s mirror, and `README.md`'s coverage matrix all describe ASVS as 5.0.0-numbered; a grep for "4.0.3" across those four files hits only historical/changelog context, never a live claim about current numbering
+**Plans**: TBD
+
+### Phase 9: MASWE Companion Addition
+**Goal**: A mobile-app auditor using the skill learns that MASWE exists, what it contains, and how it bridges MASVS requirements to MASTG tests
+**Depends on**: Nothing (fully independent — may run in parallel with Phases 6–8)
+**Requirements**: MASVS-01, MASVS-02
+**Success Criteria** (what must be TRUE):
+  1. `masvs.md` carries a "Related: MASWE" section naming the MASVS➡MASWE➡MASTG pipeline, MASWE v1.0.0's release date, and its 78-weakness / 8-domain structure, cited with the official `mas.owasp.org/MASWE/` URL and a retrieval date in the file's existing edition-verification style
+  2. 1–2 concrete `MASWE-00NN` IDs are cross-linked to the MASVS groups they belong under, rendered in the same table shape as the file's existing MASVS-group table (so the addition reads native, not bolted on)
+  3. MASVS itself still reads `v2.1.0` (published 2024-01-18) as the cited edition — grep confirms no MASWE version string has displaced or blurred the MASVS edition banner, and all eight `MASVS-*` group headers are unchanged
+**Plans**: TBD
+
+### Phase 10: Cross-Cutting Consistency Sweep
+**Goal**: The repo tells one consistent edition story — a reader comparing the skill description, the structure doc, the README, and the reference files finds no contradiction and no stale ID
+**Depends on**: Phases 6, 7, 8, 9 (all content edits must exist before they can be swept)
+**Requirements**: SWEEP-01, SWEEP-02
+**Success Criteria** (what must be TRUE):
+  1. A recorded repo-wide grep shows zero hits for stale `LLM0x:2025` codes and zero live 4.0.3 ASVS chapter references outside `.planning/` history and intentionally-labeled historical context — with the exact grep commands and their zero-hit output captured as verification evidence
+  2. Every K0x label across `quick_scan.py`, `vulnerable-patterns.md`, `k8s-rbac.yaml`, `owasp-urls.json`, and `SKILL.md` is consistent with the 2022 anchor, and 2025 K-codes appear only inside `kubernetes-top10.md`'s labeled appendix — this sweep must **not** renumber K-codes to 2025 (that promotion is explicitly out of scope)
+  3. `SKILL.md`'s frontmatter description, `docs/SKILL-STRUCTURE.md`'s verbatim quote blocks, and `README.md`'s coverage matrix all name the same set of editions with matching retrieval dates — LLM 2026, ASVS 5.0.0, Kubernetes 2022 (2025 footnoted), MASVS 2.1.0 with MASWE v1.0.0 as companion, Top 10 2025, API 2023, Agentic 2026 — and `scripts/lint_skill_md.py` still passes
+  4. `docs/SKILL-STRUCTURE.md`'s SKILL.md quote blocks are byte-identical to the live SKILL.md descriptions, proving v1.0's QUAL-01 drift (a "verbatim" mirror that had silently gone stale) has not recurred
+**Plans**: TBD
 
 ## Progress
+
+**Execution Order:**
+Phases execute in numeric order: 6 → 7 → 8 → 9 → 10 (Phase 9 is independent and may be pulled earlier)
 
 | Phase | Milestone | Plans | Status | Completed |
 |-------|-----------|-------|--------|-----------|
@@ -34,3 +106,36 @@ _No next milestone planned yet. Run `/gsd-new-milestone` to start v1.1+._
 | 3. Remaining Standards Verification & Refresh | v1.0 | 4/4 | Complete | 2026-07-23 |
 | 4. SKILL.md Conversion & Legacy Retirement | v1.0 | 5/5 | Complete | 2026-07-24 |
 | 5. Packaging Validation & Credibility Polish | v1.0 | 6/6 | Complete | 2026-07-28 |
+| 6. Kubernetes 2025 Crosswalk & Label Correction | v1.1 | 0/TBD | Not started | - |
+| 7. LLM Top 10 2026 Refresh | v1.1 | 0/TBD | Not started | - |
+| 8. ASVS 5.0.0 V-Series Remap | v1.1 | 0/TBD | Not started | - |
+| 9. MASWE Companion Addition | v1.1 | 0/TBD | Not started | - |
+| 10. Cross-Cutting Consistency Sweep | v1.1 | 0/TBD | Not started | - |
+
+## Requirement Coverage (v1.1)
+
+| Requirement | Phase |
+|-------------|-------|
+| K8S-01 | Phase 6 |
+| K8S-02 | Phase 6 |
+| LLM-01 | Phase 7 |
+| LLM-02 | Phase 7 |
+| LLM-03 | Phase 7 |
+| LLM-04 | Phase 7 |
+| ASVS-01 | Phase 8 |
+| ASVS-02 | Phase 8 |
+| ASVS-03 | Phase 8 |
+| MASVS-01 | Phase 9 |
+| MASVS-02 | Phase 9 |
+| SWEEP-01 | Phase 10 |
+| SWEEP-02 | Phase 10 |
+
+**Coverage:** 13/13 v1.1 requirements mapped, each to exactly one phase. No orphans, no duplicates.
+
+## Roadmap Notes
+
+- **Kubernetes promotion is decided, not open.** The human decision (2026-09-18) is *footnote upgrade only* — 2022 stays the anchor citation. Phase 6 fills in the 2025 data; it does not promote it. Phase 10 guards against a well-meaning sweep renumbering K-codes to 2025.
+- **Topic-based remapping, never numeric substitution.** None of the three renumbering transitions is 1:1 (LLM 2026 re-ranks six categories and renames one; Kubernetes 2025 adds two and merges two; ASVS 5.0.0 goes 14→17 chapters with splits, merges, and one removal). This is the same landmine the v1.0 Top 10 refresh navigated.
+- **Two sync chains per edit, not one.** Value-citing files (`owasp-urls.json`, `quick_scan.py`, `k8s-rbac.yaml`, `agentic.md`'s crosswalk, `prompt-injection.txt`) and prose-restating files (`SKILL.md` frontmatter → `docs/SKILL-STRUCTURE.md` mirror → `SKILL.md` reference index → `README.md` matrix) both go stale silently. `check_version_drift.py` ignores OWASP edition strings by design and will not catch any of it.
+- **Phase 9 may float.** MASWE is additive and independent; pull it earlier or run it in parallel if convenient. Only Phase 10's position is structurally fixed.
+- **Research flags for planning:** Phase 6 (inferred crosswalk, two ambiguous rows), Phase 7 (per-category source fetches not done in research), and Phase 8 (requirement-ID-level precision unverified) all warrant a research pass. Phase 9 does not — its facts are HIGH-confidence primary-source.
