@@ -49,7 +49,9 @@ Full phase detail archived: [milestones/v1.0-ROADMAP.md](milestones/v1.0-ROADMAP
   2. The 2022→2025 appendix names all ten 2025 categories including the two net-new ones (K06 Overly Exposed Kubernetes Components, K08 Cluster To Cloud Lateral Movement), and every crosswalk row is explicitly labeled repo-inferred rather than OWASP-sourced — with the two ambiguous rows (2022 K02 Supply Chain fold-in target, the K06/K08 net-new boundary) called out as spot-checked against the 2025 per-category source text
   3. 2022 remains the primary citation: the file's category headers and edition-verification banner still carry 2022 numbering, and every 2025 K-code appears only inside the labeled appendix — a reader cannot mistake the 2025 list for this skill's active taxonomy
   4. A grep of `assets/examples/k8s-rbac.yaml` and `scripts/quick_scan.py` for K0x labels shows both agreeing on the same two topics: wildcard RBAC → K03, plaintext secrets → K08 (2022 numbering), fixing the example's pre-existing K02/K03 mislabels
-**Plans**: TBD
+**Plans**: 2 plans
+- [ ] 06-01-PLAN.md — Fill in the 2022→2025 crosswalk Appendix (3 tables + provenance intro) and resolve all five uncertainty markers in `kubernetes-top10.md`, with 2022 kept as the anchor edition (K8S-01)
+- [ ] 06-02-PLAN.md — Correct the four stale K-code labels in `k8s-rbac.yaml` so the example agrees with `quick_scan.py`: wildcard RBAC → K03, plaintext secrets → K08 (K8S-02)
 
 ### Phase 7: LLM Top 10 2026 Refresh
 **Goal**: A prompt/LLM audit produced by this skill cites the 2026 edition end-to-end, with no 2025 code surviving anywhere in the loaded skill path
