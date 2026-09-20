@@ -13,8 +13,9 @@ at `/2022/en/src/`). Retrieved 2026-07-22.
 README states only "2025 Top 10 Risks now available — Feedback welcome,"
 with no version tag and no formal GitHub release published as of
 2026-07-22 — this is **in progress, not final**. Do not cite 2025 K0x
-codes as authoritative; if reviewing against 2025 draft content, verify
-each mapping against the 2025 per-item pages first [?].
+codes as authoritative; if reviewing against 2025 draft content, use
+the crosswalk in the Appendix below — each mapping has been
+spot-checked against the 2025 per-item source pages (see Sources).
 
 ## How to use
 
@@ -317,8 +318,9 @@ cluster, hit internal databases, and reach the cloud metadata endpoint.
 **Detection signals**
 - `kubectl get networkpolicies --all-namespaces` returns nothing (or
   only a handful on a multi-tenant cluster).
-- CNI in use doesn't enforce NetworkPolicy (plain Flannel without a
-  policy plugin) [?] — verify against the CNI's docs.
+- Some CNIs (such as flannel) don't support NetworkPolicy; clusters
+  using those CNIs silently ignore NetworkPolicies, allowing
+  unintended traffic.
 - Namespaces with databases or secrets operators have no ingress
   restrictions.
 - Pods can `curl http://169.254.169.254/` with no legitimate need.
@@ -510,8 +512,11 @@ Restrict API server exposure and enable audit:
 
 Keep the load balancer private; expose the API only via bastion / VPN
 / cloud-private endpoint. Enforce Pod Security Standards per
-namespace (see K04). Run CIS benchmarks (kube-bench CronJob pattern
-[?]) on a schedule and gate infra PRs on the result.
+namespace (see K04). Run CIS benchmarks on a schedule — kube-bench
+ships one-shot `Job` manifests per distribution (`job.yaml`,
+`job-eks.yaml`, `job-gke.yaml`, etc.; no official CronJob manifest is
+bundled); wrap the relevant Job in a Kubernetes `CronJob` to automate
+periodic runs, and gate infra PRs on the result.
 
 **Checklist**
 - [ ] kube-bench runs in CI against control-plane nodes.
