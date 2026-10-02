@@ -62,7 +62,15 @@ Full phase detail archived: [milestones/v1.0-ROADMAP.md](milestones/v1.0-ROADMAP
   2. Each of the ten 2026 entries carries detection-signal and mitigation content re-fetched from its own official per-category source (not the 2025 body relabeled with a new number), matching the per-item structure the 2025 file already used
   3. `grep -rn 'LLM0[0-9]:2025\|LLM10:2025' skills/` returns zero hits, and every LLM0x citation in `quick_scan.py`, `owasp-urls.json`, `agentic.md`'s AG##→LLM0x crosswalk, `vulnerable-patterns.md`, and `assets/examples/prompt-injection.txt` resolves to its **topic-correct** 2026 code (remapped by topic, never by index shift)
   4. `llm.md`'s edition-verification banner names the 2026 edition, its publish date, the official genai.owasp.org URL, a retrieval date, and the 2026 hybrid scoring methodology (75% practitioner vote / 25% real-incident data)
-**Plans**: TBD
+**Plans**: 3 plans
+**Wave 1**
+
+- [ ] 07-01-PLAN.md — Re-anchor `llm.md` to the 2026 edition: banner (publish date, resource page, pinned OWASP source, 75/25 methodology), ten LLM01:2026–LLM10:2026 headers in rank order, LLM01–LLM05 rewritten from pinned per-item files (LLM-01, LLM-02, LLM-04)
+- [ ] 07-02-PLAN.md — Sweep the six other citing files to topic-correct 2026 codes: `quick_scan.py`, `owasp-urls.json` (ten 2026 keys + 2026 index), the SKILL.md example, `agentic.md` AG table, `vulnerable-patterns.md`, `prompt-injection.txt` (LLM-03)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
+- [ ] 07-03-PLAN.md — Rewrite LLM06–LLM10 (LLM08 Hidden Context Exposure broadened), add the 2025→2026 crosswalk appendix, and run the full Phase 7 gate suite across all seven files (LLM-01–LLM-04)
 
 ### Phase 8: ASVS 5.0.0 V-Series Remap
 **Goal**: An auditor reading `asvs.md` gets real 5.0.0 chapter structure — v1.0's "5.0.0 banner over a 4.0.3 body" disclosure is gone because the contradiction is gone, not because it was reworded
