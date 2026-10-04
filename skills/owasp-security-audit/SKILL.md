@@ -172,7 +172,7 @@ without naming the precondition lets a real exposure slip.
 
 ### Link every code you cite
 
-When you reference a standard code — `A01`, `API2:2023`, `LLM05:2025`,
+When you reference a standard code — `A01`, `API2:2023`, `LLM10:2026`,
 `K08`, `ASI03`, and so on — emit it as a markdown link to the canonical
 OWASP page. The URL map lives at `references/owasp-urls.json`. Read it
 once at the start of a review; for each code you use, resolve the
