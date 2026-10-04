@@ -256,6 +256,105 @@ Source: <https://github.com/OWASP/ASVS/blob/2b300716ebbef654788d0a14d6c878cecc70
 
 Sections: 3.1 Web Frontend Security Documentation; 3.2 Unintended Content Interpretation; 3.3 Cookie Setup; 3.4 Browser Security Mechanism Headers; 3.5 Browser Origin Separation; 3.6 External Resource Integrity; 3.7 Other Browser Security Considerations
 
+**L1**
+- `v5.0.0-3.2.1` Controls stop browsers from rendering a response in the wrong
+  context, for example when an API response or user-uploaded file is requested
+  directly. Options include serving only when `Sec-Fetch-*` request headers show
+  the right context, a CSP `sandbox` directive, or a `Content-Disposition:
+  attachment` disposition.
+- `v5.0.0-3.2.2` Content meant to appear as text is inserted with safe
+  rendering functions such as `createTextNode` or `textContent`, so HTML or
+  script inside it never executes.
+- `v5.0.0-3.3.1` Every cookie sets the `Secure` attribute; a cookie that does
+  not use the `__Host-` name prefix uses the `__Secure-` prefix instead.
+- `v5.0.0-3.4.1` All responses carry a `Strict-Transport-Security` header with
+  a max-age of at least one year; from L2 upward the policy also covers all
+  subdomains.
+- `v5.0.0-3.4.2` The CORS `Access-Control-Allow-Origin` value is either fixed by
+  the application or, when taken from the `Origin` request header, checked
+  against an allowlist of trusted origins. A wildcard value is acceptable only
+  when the response holds nothing sensitive.
+- `v5.0.0-3.5.1` An application that does not depend on CORS preflight to block
+  cross-origin calls to sensitive functions confirms that such requests come
+  from the application itself, using anti-forgery tokens or an extra header
+  that is not CORS-safelisted (the CSRF defense).
+- `v5.0.0-3.5.2` An application that does depend on CORS preflight to block
+  cross-origin use of sensitive functions has no way to reach them with a
+  request that skips the preflight; this can require checking `Origin` and
+  `Content-Type` or demanding an extra non-safelisted header.
+- `v5.0.0-3.5.3` Sensitive functions are reached with POST, PUT, PATCH or
+  DELETE, never with the HTTP-safe methods GET, HEAD or OPTIONS; strict
+  `Sec-Fetch-*` validation can stand in, to reject cross-origin calls,
+  navigations and resource loads that are not expected.
+
+**L2**
+- `v5.0.0-3.3.2` Each cookie's `SameSite` value matches the cookie's purpose,
+  limiting UI redress (clickjacking) and CSRF exposure.
+- `v5.0.0-3.3.3` Cookies use the `__Host-` name prefix unless they are
+  deliberately shared with other hosts.
+- `v5.0.0-3.3.4` A cookie whose value scripts must not read, such as a session
+  token, sets `HttpOnly`, and that value reaches the client only through the
+  `Set-Cookie` header.
+- `v5.0.0-3.4.3` Responses include a `Content-Security-Policy` header limiting
+  what the browser loads and runs. The minimum is a global policy with
+  `object-src 'none'` and `base-uri 'none'` plus either an allowlist or nonces
+  or hashes. An L3 application needs a per-response policy using nonces or
+  hashes.
+- `v5.0.0-3.4.4` Every response sends `X-Content-Type-Options: nosniff`, so the
+  browser trusts the declared `Content-Type` instead of guessing (a stylesheet
+  request accepts only `text/css`); this also enables Cross-Origin Read
+  Blocking.
+- `v5.0.0-3.4.5` A referrer policy (the `Referrer-Policy` header or HTML element
+  attributes) keeps sensitive URL path or query data, and for internal apps the
+  hostname, from leaking to third parties through the `Referer` header.
+- `v5.0.0-3.4.6` Every response uses the CSP `frame-ancestors` directive so
+  embedding is off by default and allowed only where needed; `X-Frame-Options`
+  is obsolete and not to be relied on.
+- `v5.0.0-3.5.4` Separate applications live on different hostnames, gaining
+  same-origin policy isolation and hostname-scoped cookie restrictions.
+- `v5.0.0-3.5.5` A `postMessage` message is dropped when its origin is not
+  trusted or its syntax is invalid.
+- `v5.0.0-3.7.1` Only client-side technologies that are still supported and
+  considered secure are used; NSAPI plugins, Flash, Shockwave, ActiveX,
+  Silverlight, NACL and Java applets are examples that fail.
+- `v5.0.0-3.7.2` An automatic redirect to a hostname or domain outside the
+  application's control happens only when the destination is on an allowlist.
+
+**L3**
+- `v5.0.0-3.1.1` Documentation lists the security features browsers must
+  support to use the application (HTTPS, HSTS, CSP and other HTTP security
+  mechanisms) and defines what happens when one is missing, such as warning
+  the user or blocking access (a documentation check).
+- `v5.0.0-3.2.3` Client-side JavaScript avoids DOM clobbering through explicit
+  variable declarations, strict type checks, no globals stored on the
+  `document` object, and namespace isolation.
+- `v5.0.0-3.3.5` A cookie's name and value together stay within 4096 bytes,
+  because browsers silently drop larger cookies and the feature depending on
+  them breaks.
+- `v5.0.0-3.4.7` The CSP names a location where violations are reported.
+- `v5.0.0-3.4.8` Responses that start rendering a document (such as `text/html`)
+  carry `Cross-Origin-Opener-Policy` set to `same-origin` or, where required,
+  `same-origin-allow-popups`, defeating tabnabbing and frame counting.
+- `v5.0.0-3.5.6` JSONP is not enabled anywhere, avoiding cross-site script
+  inclusion (XSSI).
+- `v5.0.0-3.5.7` Script resources such as JavaScript files never contain data
+  that needs authorization, again to prevent XSSI.
+- `v5.0.0-3.5.8` Authenticated resources (images, video, scripts, documents)
+  load or embed on a user's behalf only when intended, through strict
+  `Sec-Fetch-*` validation or a restrictive `Cross-Origin-Resource-Policy`
+  response header.
+- `v5.0.0-3.6.1` Scripts, stylesheets and fonts served from an outside host
+  (for example a CDN) must be static and versioned and be checked with
+  Subresource Integrity; where that is impossible, each exception has a
+  documented security decision.
+- `v5.0.0-3.7.3` Before redirecting a user to a URL the application does not
+  control, a notice appears with an option to cancel the navigation.
+- `v5.0.0-3.7.4` The application's top-level domain is on the HSTS preload
+  list, building TLS enforcement into major browsers instead of relying only on
+  the header.
+- `v5.0.0-3.7.5` When the browser lacks the expected security features, the
+  application behaves as documented, by warning the user or blocking access.
+
 ---
 
 ## V4: API and Web Service
