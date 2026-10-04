@@ -399,11 +399,11 @@ the diff.
   goal hijack, tool misuse, cascading failures, and the old
   `AG##`-to-real-OWASP-code mapping table for agent loops,
   tool-calling, and multi-agent systems.
-- `references/asvs.md` — OWASP ASVS: L1/L2/L3 verification
-  requirements across authentication, access control, cryptography,
-  input validation, session management. ASVS 5.0.0 is the current
-  edition; this summary follows 4.0.3 chapter/requirement numbering
-  (see the file's numbering-disclosure note before citing exact IDs).
+- `references/asvs.md` — OWASP ASVS 5.0.0: L1/L2/L3 verification
+  requirements in the official V1-V17 chapter numbering
+  (authentication V6, session management V7, authorization V8,
+  cryptography V11, configuration V13, and twelve more chapters),
+  each cited in OWASP's versioned form `v5.0.0-X.Y.Z`.
 - `references/vulnerable-patterns.md` — paired vulnerable/secure
   snippets by language (Python, JavaScript, YAML, Swift, Kotlin) and
   category.
