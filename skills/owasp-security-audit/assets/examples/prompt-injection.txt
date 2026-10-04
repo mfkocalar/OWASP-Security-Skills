@@ -78,7 +78,7 @@ response = conversation.predict(user_input=user_message)
 ```
 
 ---
-## LLM10:2026 Improper Output Handling - Data Leakage
+## LLM02:2026 Sensitive Information Disclosure - Data Leakage
 
 ### VULNERABLE: Raw LLM Output Displayed
 LLM trained on sensitive data outputs PII, API keys, or internal information.
