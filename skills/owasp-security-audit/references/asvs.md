@@ -942,6 +942,73 @@ Source: <https://github.com/OWASP/ASVS/blob/2b300716ebbef654788d0a14d6c878cecc70
 
 Sections: 13.1 Configuration Documentation; 13.2 Backend Communication Configuration; 13.3 Secret Management; 13.4 Unintended Information Leakage
 
+**L1**
+- `v5.0.0-13.4.1` The application is deployed without source control metadata
+  such as `.git` or `.svn` folders, or those folders cannot be reached from
+  outside nor by the application itself.
+
+**L2**
+- `v5.0.0-13.1.1` Every communication the application needs is documented,
+  covering the external services it depends on and any case where an end user
+  can supply an external location the application then connects to (a
+  documentation check).
+- `v5.0.0-13.2.1` Backend components that cannot use the standard user session
+  mechanism (APIs, middleware, data layers) authenticate each other with
+  individual service accounts, short-term tokens or certificates, not
+  unchanging credentials such as passwords, API keys or shared privileged
+  accounts.
+- `v5.0.0-13.2.2` Backend components talk to each other (local and OS services,
+  APIs, middleware, data layers) through accounts granted only the privileges
+  they need.
+- `v5.0.0-13.2.3` A credential a consumer must use to authenticate to a service
+  is never a default one such as root/root or admin/admin.
+- `v5.0.0-13.2.4` An allowlist defines the external resources or systems the
+  application may contact (outbound requests, data loads, file access); it can
+  sit in the application layer, web server, firewall, or a mix.
+- `v5.0.0-13.2.5` The web or application server itself is configured with an
+  allowlist of the systems and resources it may send requests to or load data
+  and files from.
+- `v5.0.0-13.3.1` A secrets management solution such as a key vault creates,
+  stores, controls access to and destroys backend secrets (passwords, key
+  material, database and third-party integrations, seeds for time-based tokens,
+  other internal secrets, API keys); none sit in source code or build
+  artifacts. At L3 the solution must be hardware-backed, such as an HSM.
+- `v5.0.0-13.3.2` Access to secret assets follows least privilege.
+- `v5.0.0-13.4.2` Debug modes are off in every component in production.
+- `v5.0.0-13.4.3` Web servers do not show directory listings unless that is
+  explicitly intended.
+- `v5.0.0-13.4.4` The HTTP TRACE method is unsupported in production.
+- `v5.0.0-13.4.5` API documentation (for internal APIs, say) and monitoring
+  endpoints stay unexposed unless exposure is deliberate.
+
+**L3**
+- `v5.0.0-13.1.2` For each service used, documentation sets the maximum number
+  of concurrent connections (such as pool limits) and what the application does
+  once that limit is hit, including fallback and recovery, to prevent denial of
+  service (a documentation check).
+- `v5.0.0-13.1.3` Documentation sets resource-management strategies for each
+  external system or service (databases, file handles, threads, HTTP
+  connections): release procedures, timeouts, failure handling, and where retry
+  logic lives with its limits, delays and back-off. Synchronous HTTP
+  request-response calls should use short timeouts and either no retries or
+  strictly limited ones, to avoid cascading delay and resource exhaustion (a
+  documentation check).
+- `v5.0.0-13.1.4` Documentation names the secrets critical to the application's
+  security and a rotation schedule based on the organization's threat model and
+  business needs (a documentation check).
+- `v5.0.0-13.2.6` Connections to separate services follow each connection's
+  documented configuration: maximum parallel connections, what happens at that
+  maximum, timeouts and retry strategy.
+- `v5.0.0-13.3.3` All cryptographic operations run inside an isolated security
+  module, such as a vault or HSM, so key material is never exposed outside it.
+- `v5.0.0-13.3.4` Secrets are configured to expire and are rotated according to
+  the application's documentation.
+- `v5.0.0-13.4.6` Detailed version information about backend components is not
+  exposed.
+- `v5.0.0-13.4.7` The web tier serves only files with specific allowed
+  extensions, so information, configuration and source code do not leak by
+  accident.
+
 ---
 
 ## V14: Data Protection
@@ -952,6 +1019,52 @@ client stores or caches.
 Source: <https://github.com/OWASP/ASVS/blob/2b300716ebbef654788d0a14d6c878cecc70c2e9/5.0/en/0x23-V14-Data-Protection.md>
 
 Sections: 14.1 Data Protection Documentation; 14.2 General Data Protection; 14.3 Client-side Data Protection
+
+**L1**
+- `v5.0.0-14.2.1` Sensitive data reaches the server only in the HTTP message
+  body or headers; URLs and query strings never carry things like an API key or
+  session token.
+- `v5.0.0-14.3.1` Once the client or session ends, data obtained while
+  authenticated is wiped from client storage such as the browser DOM. The `Clear-Site-Data` response
+  header can help, but the client side must also clean up on its own when the
+  server connection is unavailable at that moment.
+
+**L2**
+- `v5.0.0-14.1.1` All sensitive data the application creates or processes is
+  identified and sorted into protection levels, counting data that is merely
+  encoded and so easily decoded (Base64 strings, the plaintext payload of a
+  JWT), with levels that account for applicable privacy regulations and
+  standards (a documentation check).
+- `v5.0.0-14.1.2` Each protection level has documented protection requirements,
+  at least covering encryption, integrity verification, retention, how the data
+  is logged, access controls on sensitive log data, database-level encryption,
+  privacy and privacy-enhancing technologies, and other confidentiality needs (a
+  documentation check).
+- `v5.0.0-14.2.2` Sensitive data is kept out of server-side caches such as load
+  balancers and application caches, or is securely purged after use.
+- `v5.0.0-14.2.3` Defined sensitive data is not sent to untrusted parties such
+  as user trackers, avoiding collection outside the application's control.
+- `v5.0.0-14.2.4` The controls documented for each protection level (encryption,
+  integrity checks, retention, logging, log access, privacy technologies) are
+  actually implemented as defined.
+- `v5.0.0-14.3.2` Sufficient anti-caching response headers (for example
+  `Cache-Control: no-store`) keep sensitive data out of browser caches.
+- `v5.0.0-14.3.3` Browser storage (`localStorage`, `sessionStorage`, IndexedDB,
+  cookies) holds no sensitive data apart from session tokens.
+
+**L3**
+- `v5.0.0-14.2.5` Caches store only responses of the expected content type for
+  the resource and nothing sensitive or dynamic; a request for a non-existent
+  file gets a 404 or 302 rather than some other valid file, preventing Web
+  Cache Deception.
+- `v5.0.0-14.2.6` Only the minimum sensitive data the function needs is
+  returned (for example part of a card number, not all of it); when the full
+  value is needed it is masked in the UI unless the user deliberately views it.
+- `v5.0.0-14.2.7` Sensitive information carries a retention classification, so
+  stale or unneeded data is removed automatically, on a fixed schedule or when
+  circumstances call for it.
+- `v5.0.0-14.2.8` Sensitive information is stripped from the metadata of
+  user-submitted files unless the user consented to storing it.
 
 ---
 
@@ -964,6 +1077,76 @@ Source: <https://github.com/OWASP/ASVS/blob/2b300716ebbef654788d0a14d6c878cecc70
 
 Sections: 15.1 Secure Coding and Architecture Documentation; 15.2 Security Architecture and Dependencies; 15.3 Defensive Coding; 15.4 Safe Concurrency
 
+**L1**
+- `v5.0.0-15.1.1` Documentation sets risk-based remediation time frames for
+  vulnerable third-party component versions and for updating libraries
+  generally, limiting the risk those components carry (a documentation check).
+- `v5.0.0-15.2.1` The application contains only components that have not
+  overrun the documented update and remediation time frames.
+- `v5.0.0-15.3.1` Only the required subset of fields in a data object is
+  returned, rather than the whole object, because some fields must not reach
+  users.
+
+**L2**
+- `v5.0.0-15.1.2` An inventory catalog such as an SBOM lists every third-party
+  library in use, and components are verified to come from pre-defined, trusted
+  and continually maintained repositories (a documentation check).
+- `v5.0.0-15.1.3` Documentation identifies time-consuming or resource-demanding
+  functionality and how to avoid losing availability by overuse or building a
+  response slower than the consumer's timeout; defenses can include asynchronous
+  processing, queues and per-user and per-application limits on parallel
+  processes (a documentation check).
+- `v5.0.0-15.2.2` The application carries defenses against availability loss
+  from time-consuming or resource-demanding functionality, following the
+  documented security decisions and strategies.
+- `v5.0.0-15.2.3` Production includes only the functionality the application
+  needs, with no extraneous test code, sample snippets or development
+  functionality exposed.
+- `v5.0.0-15.3.2` Backend calls to external URLs do not follow redirects unless
+  that is intended.
+- `v5.0.0-15.3.3` Mass assignment is countered by limiting the fields each
+  controller and action accepts, so no field can be set or updated unless it was
+  meant to be part of that action.
+- `v5.0.0-15.3.4` Proxies and middleware pass the user's original IP address on
+  through trusted fields the end user cannot manipulate, and the application and
+  web server use that value for logging and decisions such as rate limiting,
+  remembering that even the original address can be unreliable (dynamic IPs,
+  VPNs, corporate firewalls).
+- `v5.0.0-15.3.5` Variables are explicitly checked for the right type and
+  compared with strict equality, avoiding type juggling or type confusion from
+  assumptions about a variable's type.
+- `v5.0.0-15.3.6` JavaScript code is written so prototype pollution cannot
+  occur; preferring `Set()` or `Map()` over plain object literals is one way.
+- `v5.0.0-15.3.7` Defenses exist against HTTP parameter pollution, especially
+  when the framework does not distinguish where a parameter came from (query
+  string, body, cookies, headers).
+
+**L3**
+- `v5.0.0-15.1.4` Documentation flags third-party libraries considered "risky
+  components" (a documentation check).
+- `v5.0.0-15.1.5` Documentation flags the parts of the application that use
+  "dangerous functionality" (a documentation check).
+- `v5.0.0-15.2.4` Third-party components and all their transitive dependencies
+  come from the expected repository, internal or external, with no dependency
+  confusion risk.
+- `v5.0.0-15.2.5` Extra protection surrounds parts documented as "dangerous
+  functionality" or built on "risky components", such as sandboxing,
+  encapsulation, containerization or network isolation, to slow an attacker who
+  compromises one part from pivoting to others.
+- `v5.0.0-15.4.1` Multi-threaded code touches shared objects (caches, files,
+  in-memory objects) safely, with thread-safe types and synchronization such as
+  locks or semaphores, avoiding race conditions and data corruption.
+- `v5.0.0-15.4.2` A check on a resource's state (existence, permissions) and the
+  action depending on it happen as one atomic operation, preventing TOCTOU
+  races, such as testing that a file exists before opening it or verifying
+  access before granting it.
+- `v5.0.0-15.4.3` Locks are used consistently so threads do not get stuck
+  waiting on each other or retrying forever, and locking logic stays inside the
+  code that manages the resource, where outside classes cannot alter it.
+- `v5.0.0-15.4.4` Resource allocation policies prevent thread starvation through
+  fair access, for example thread pools that let lower-priority threads proceed
+  in reasonable time.
+
 ---
 
 ## V16: Security Logging and Error Handling
@@ -974,6 +1157,57 @@ matter, protecting the logs, and handling errors without leaking details.
 Source: <https://github.com/OWASP/ASVS/blob/2b300716ebbef654788d0a14d6c878cecc70c2e9/5.0/en/0x25-V16-Security-Logging-and-Error-Handling.md>
 
 Sections: 16.1 Security Logging Documentation; 16.2 General Logging; 16.3 Security Events; 16.4 Log Protection; 16.5 Error Handling
+
+**L2**
+- `v5.0.0-16.1.1` An inventory documents the logging at each layer of the
+  technology stack: which events are logged, the formats, where logs are
+  stored, how they are used, how access is controlled and how long they are
+  kept (a documentation check).
+- `v5.0.0-16.2.1` Each log entry has the metadata (when, where, who, what)
+  needed to reconstruct the timeline of an event in detail.
+- `v5.0.0-16.2.2` Time sources of all logging components are synchronized, and
+  timestamps in security event metadata use UTC or carry an explicit time zone
+  offset; UTC is recommended for consistency across distributed systems and
+  daylight saving changes.
+- `v5.0.0-16.2.3` The application writes or broadcasts logs only to the files
+  and services listed in the log inventory.
+- `v5.0.0-16.2.4` The log processor in use can read and correlate the logs,
+  preferably through a common logging format.
+- `v5.0.0-16.2.5` Logging of sensitive data follows the data's protection level:
+  some data (credentials, payment details) may not be logged at all, while
+  other data such as session tokens may be logged only hashed or masked, fully
+  or partly.
+- `v5.0.0-16.3.1` Every authentication operation is logged, successful or not,
+  with extra metadata such as the authentication type or factors used.
+- `v5.0.0-16.3.2` Failed authorization attempts are logged. At L3 this extends
+  to every authorization decision, including access to sensitive data, without
+  writing the sensitive data itself to the log.
+- `v5.0.0-16.3.3` The security events defined in the documentation are logged,
+  together with attempts to bypass security controls such as input validation,
+  business logic and anti-automation.
+- `v5.0.0-16.3.4` Unexpected errors and security control failures, such as
+  backend TLS failures, are logged.
+- `v5.0.0-16.4.1` All logging components encode data appropriately to prevent
+  log injection.
+- `v5.0.0-16.4.2` Logs are shielded from unauthorized access and cannot be
+  modified.
+- `v5.0.0-16.4.3` Logs travel securely to a logically separate system for
+  analysis, detection, alerting and escalation, so a breach of the application
+  does not compromise them.
+- `v5.0.0-16.5.1` When an unexpected or security-sensitive error occurs, the
+  consumer receives a generic message, exposing no internal data such as stack
+  traces, queries, secret keys or tokens.
+- `v5.0.0-16.5.2` The application keeps operating securely when access to an
+  external resource fails, using patterns such as circuit breakers or graceful
+  degradation.
+- `v5.0.0-16.5.3` The application fails gracefully and securely, exceptions
+  included, and never fails open, for instance by processing a transaction
+  despite errors in validation logic.
+
+**L3**
+- `v5.0.0-16.5.4` A "last resort" error handler catches all unhandled
+  exceptions, so error details bound for the logs are not lost and an error
+  cannot take down the whole process and cause a loss of availability.
 
 ---
 
