@@ -129,17 +129,35 @@ def strip_invisible(text: str) -> str:
 
 ## LLM02:2026 — Sensitive Information Disclosure
 
-Source: <https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/>
+Source: <https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/9253e38ade58e959b531c0c5c9a4842272c9cd0e/2026/final/LLM02_SensitiveInformationDisclosure.md>
 
-Outputs (or memorized weights) expose PII, credentials, health
-records, business secrets, or system internals to parties who should
-not see them.
+Confidential, regulated, or proprietary data leaves the system through a
+channel nobody authorized. The channel is no longer just the final
+answer: tool-call arguments, reasoning traces, retrieved chunks, logs
+and telemetry, embeddings, and side channels (response timing, token
+length, logprobs, confidence scores, cache hits) are all disclosure
+surfaces and deserve the same classification and redaction as the reply
+itself. OWASP frames the exposure across four lifecycle phases —
+training, inference, pipeline, and observation — and tiers its controls
+from foundational to advanced. Two structural causes recur: oversharing
+upstream (RAG fed from over-permissioned drives and knowledge bases) and
+persistence (data that has shaped weights or embeddings stays
+extractable after the source is deleted). Embedding-inversion mechanics
+live in `LLM09:2026`.
 
 **Detection signals**
 - Fine-tuning dataset contains PII with no scrubbing pipeline.
 - Chat histories stored without per-user segmentation.
 - Model responses logged in plaintext to shared observability tools.
-- No DLP/regex scan on model outputs before return to client.
+- No DLP scan or classifier pass on model outputs before they return to
+  the client.
+- Reasoning traces or tool-call arguments logged verbatim to a shared
+  APM project.
+- Secrets, credentials, or regulated data embedded in system prompts.
+- Logprobs or confidence scores exposed on production endpoints.
+- Automatic full-record context appends (for example a "customer 360"
+  blob) added to every prompt.
+- No per-user or per-session query budget on sensitive endpoints.
 
 **Mitigations**
 ```python
@@ -148,20 +166,38 @@ SECRET_RE = re.compile(r"(sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16})")
 def redact(text: str) -> str:
     return SECRET_RE.sub("[REDACTED]", text)
 ```
-- Scrub training data with a deterministic PII pipeline before
-  fine-tuning.
-- Per-tenant isolation in RAG stores; never cross-index tenants.
-- Redact before logging; redact again before returning.
+- Treat the regex above as a floor only. OWASP's guidance is to sanitize
+  with trained classifiers plus NER, because pattern matching alone
+  misses encoded and cross-lingual output.
+- Redact before logging and again before returning.
+- Authorize before retrieval: apply per-document and per-chunk access
+  checks within the index query itself, since filtering after
+  generation cannot recall a chunk the model already saw. Isolate
+  tenants per index for high-sensitivity workloads.
+- Send only task-required fields to external providers, and disable
+  automatic context appends unless justified per template.
+- Gate logprobs and confidence output; classify and redact reasoning
+  traces as first-class output; budget queries per user.
+- For regulated or high-target deployments, OWASP adds Tier 2 and 3
+  controls (differentially private training, side-channel padding and
+  cache partitioning, verifiable erasure across data, embeddings, and
+  adapters) that this skill only names.
 
 ---
 
 ## LLM03:2026 — Excessive Agency
 
-Source: <https://genai.owasp.org/llm-top-10/>
+Source: <https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/9253e38ade58e959b531c0c5c9a4842272c9cd0e/2026/final/LLM03_ExcessiveAgency.md>
 
-The LLM is granted more functionality, permissions, or autonomy than
-it needs, so a single prompt-injection or misstep produces outsized
-damage.
+The model is given more functionality, permission, or autonomy than the
+task needs, so a hallucination, an injection, or a compromised peer
+agent can trigger damaging actions. The three root causes are unchanged
+from 2025: excessive functionality, excessive permissions, and excessive
+autonomy. The 2026 text maps the risk to the agentic items `ASI02`
+(tool misuse), `ASI03` (identity and privilege abuse), and `ASI08`
+(cascading failures). Scope boundary: sanitizing inputs and outputs is
+not a root control here; that belongs to `LLM01:2026` for inputs and
+`LLM10:2026` for outputs.
 
 **Detection signals**
 - Agent holds a long-lived admin / service-account token covering
@@ -171,6 +207,15 @@ damage.
 - No per-tool allowlist of arguments or destinations.
 - No human-approval step on destructive actions (delete, transfer,
   send).
+- Tools run under one generic privileged identity instead of the end
+  user's own authorization context (for example an OAuth scope), across
+  multi-agent or delegated chains.
+- Development or trial tools left registered after a better one
+  replaced them.
+- Authorization decided by the LLM rather than by a policy decision
+  point outside the model.
+- No per-tool invocation thresholds or circuit breakers.
+- No logging or monitoring of tool use.
 
 **Mitigations**
 ```python
@@ -182,50 +227,109 @@ def dispatch(tool: str, args: dict):
 - Scope credentials to the minimum API set the agent actually calls.
 - Require explicit user confirmation for irreversible side effects.
 - Prefer typed, narrow tools over broad primitives.
+- Execute tools in the user's context, preserving the original
+  authorization scope across chained tool and agent calls.
+- Apply complete mediation: validate every downstream request in code or
+  at an independent policy decision point, with graduated enforcement
+  (audit, warn, block, escalate) so reversible actions auto-approve and
+  irreversible ones go to a human.
+- Set a circuit breaker per tool that halts or escalates once an
+  invocation or cumulative-value threshold is crossed, and monitor tool
+  use. These limit damage but do not remove the root causes.
 
 ---
 
 ## LLM04:2026 — Supply Chain
 
-Source: <https://genai.owasp.org/llm-top-10/>
+Source: <https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/9253e38ade58e959b531c0c5c9a4842272c9cd0e/2026/final/LLM04_SupplyChain.md>
 
-Third-party models, datasets, plugins, and infrastructure introduce
-compromise paths: tampered weights, typosquatted model cards,
-poisoned datasets, malicious adapters.
+Models, datasets, adapters, conversion pipelines, and serving platforms
+can all be tampered with before they reach production. The 2026 text
+treats artifact provenance and the conversion, merge, and quantization
+workflows as first-class attack surfaces, extends the scope to on-device
+models, and adds coding-assistant "slopsquatting": hallucinated package
+names that attackers register in advance. A valid signature proves that
+an artifact is intact and who published it, not that it is safe. Overlap
+with poisoning is covered in `LLM05:2026`; MCP servers and tool
+registries belong to `ASI04`, and MITRE ATLAS tracks the technique as
+AML.T0010.
 
 **Detection signals**
-- Models pulled by tag rather than immutable digest/hash.
+- Models pulled by mutable tag rather than immutable digest/hash.
 - No AIBOM (AI Software Bill of Materials) for deployed models.
 - Hugging Face / registry downloads without signature verification.
 - No provenance metadata for LoRA adapters or embeddings.
+- Identifier-only `Author/ModelName` references that stay open to
+  namespace reuse after an account is deleted or transferred.
+- `pickle` or `torch.load` on third-party files without
+  `weights_only`, or reliance on that flag alone (it has had a bypass
+  tracked as CVE-2025-32434).
+- Trust in "safe" formats such as ONNX without considering a backdoor in
+  the computational graph.
+- Conversion and merge services not treated as high-risk promotion
+  points; adapters merged without review.
+- AI-suggested dependencies installed unverified (see `LLM07:2026`).
 
 **Mitigations**
-- Pin models by SHA-256 digest; verify signatures (Sigstore where
-  available).
-- Generate an AIBOM per deployment.
-- Isolate model-loading code from the public internet at runtime;
-  allowlist registry hosts only.
+- Pin models by SHA-256 digest and use immutable references; allowlist
+  registry hosts only and isolate model-loading code from the public
+  internet at runtime.
+- Sign and verify artifacts, for example with OpenSSF Model Signing
+  backed by a transparency log. Signing is not a safety guarantee, so
+  pair it with SLSA-style release gates and behavioural evaluation of
+  third-party models.
+- Extend the SBOM to an ML-BOM / AIBOM (CycloneDX ML-BOM, the OWASP
+  AIBOM project) covering models, adapters, datasets, and licences.
+- Treat scanners and safe-loader flags as defense-in-depth layers, and
+  keep loaders and parsers patched.
+- Review adapters before merging, and audit collaborative model
+  environments and conversion services.
+- Verify that any AI-suggested package exists and is the intended one
+  before adopting it.
 
 ---
 
 ## LLM05:2026 — Data and Model Poisoning
 
-Source: <https://genai.owasp.org/llmrisk/llm042025-data-and-model-poisoning/>
+Source: <https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/9253e38ade58e959b531c0c5c9a4842272c9cd0e/2026/final/LLM05_DataModelPoisoning.md>
 
-Adversaries manipulate training, fine-tuning, or embedding data so
-the model emits attacker-chosen outputs on trigger phrases, or
-degrades on target inputs. 2025 pairs data and model poisoning.
+An adversary, or an unsafe process, corrupts data or model artifacts so
+the system carries hidden bias, a backdoor, or an exploitable weakness
+while still looking functional. In 2026, poisoning is scoped to anywhere
+data is ingested, transformed, retrieved, or reused: pre-training,
+fine-tuning (including attacks that erode refusal behaviour), embedding
+creation, RAG, continuous-learning loops, and model distribution.
+Inference artifacts such as chat templates, tokenizer configs, LoRA/PEFT
+adapters, and quantization artifacts now count as poisoning vectors.
+OWASP cites low-volume backdoors (about 250 documents were enough
+against models from 600M to 13B parameters, per the file's Souly et al.
+2025 reference) and sleeper-agent behaviour that survives safety
+training (Hubinger et al., 2024). Boundaries: instructions delivered
+through retrieved content at runtime belong to `LLM01:2026`, and
+attacks on embedding geometry belong to `LLM09:2026`.
 
 **Detection signals**
 - User-contributed data ingested into fine-tune pipeline without
   review.
 - No canary / backdoor probes in the eval harness.
 - Embedding index auto-rebuilt from untrusted crawl output.
+- Automated retraining or feedback loops that ingest user signals
+  without validation, human oversight, or rate limits.
+- Chat-template or tokenizer-config changes merged without review.
 
 **Mitigations**
-- Curated eval set probing known backdoor triggers on every release.
-- Sign and version datasets; compare hashes across runs.
-- Segregate training data by source and reputation tier.
+- Sign and version datasets; compare hashes across runs, and keep data
+  under version control (for example DVC) so a poisoned change can be
+  rolled back and investigated.
+- Segregate training data by source and reputation tier, and use
+  curated domain datasets for fine-tuning.
+- Run dedicated trigger probing after every alignment cycle. Do not
+  assume safety alignment removes a backdoor; treat the curated
+  backdoor-trigger eval as a release gate.
+- Protect RAG with trust boundaries, filtering of retrieved content, and
+  source scoring.
+- Treat inference artifacts as security-relevant code: hash, sign, and
+  diff them before deployment.
 
 ---
 
