@@ -37,13 +37,13 @@ A security engineer or developer can install the collection into Claude Code and
 - ✓ Remaining OWASP standards citation-hardened with verified edition + official source URL + retrieval date (ASVS 5.0.0, MASVS 2.1.0, API Security 2023, LLM 2025, Agentic Apps 2026); Kubernetes cites 2022 stable with the 2025 edition explicitly footnoted as in-progress; `secure-coding-practices` re-anchored to living OWASP sources (Cheat Sheet Series / Proactive Controls 2024 / Developer Guide) with the archived SCP Quick Reference Guide noted as historical origin. ASVS reference reframed to disclose its 4.0.3 body numbering rather than falsely claim 5.0.0 taxonomy — Validated in Phase 3: Remaining Standards Verification & Refresh (CONT-03, CONT-04, CONT-05)
 - ✓ Both skills converted to spec-compliant Anthropic Agent Skills — each `SKILL.md` has a folder-matching `name` (≤64) + `description` (≤1024) and a body within the ~500-line progressive-disclosure budget with deep content in `references/` (LLM/Agentic split into `llm.md` + `agentic.md`); the legacy `owasp-css.instructions.md`, custom `skill.json`, `owasp-comprehensive-security-skills.md`, and the in-skill `owasp-security-audit.md` duplicate retired from the loaded path with routing preserved via per-skill descriptions; paired examples re-validated and relabeled to the 2025/2026 category IDs; a stdlib-only `scripts/lint_skill_md.py` enforces the frontmatter spec — Validated in Phase 4: SKILL.md Conversion & Legacy Retirement (FMT-01, FMT-02, FMT-03, FMT-04, FMT-05, CONT-06)
 - ✓ Public-release trust signals shipped and clean-environment install proven end-to-end: root MIT LICENSE; single canonical version (`plugin.json` 1.0.0) guarded by a stdlib-only `scripts/check_version_drift.py`; honest README (static-only badges, cited two-column coverage matrix + retrieval dates, a "What this is NOT" scope disclosure) with plugin/marketplace as the primary install path; CONTRIBUTING carrying the maintenance/versioning story, the example-secret placeholder convention, and a manual GitHub-topics command list; stale `DEPLOYMENT.md`/`TESTING.md` retired; example secrets normalized to self-labeling placeholders; `docs/SKILL-STRUCTURE.md` citations re-synced to the live SKILL.md editions; and a captured Checkpoint-1 transcript proving `claude plugin validate` + local-source install + discovery of BOTH skills (marketplace.json source override reverted clean) — Validated in Phase 5: Packaging Validation & Credibility Polish (PKG-04, PKG-05, QUAL-01, QUAL-02, QUAL-03, ADPT-01, ADPT-02, ADPT-03, ADPT-04)
+- ✓ `kubernetes-top10.md`'s 2022→2025 crosswalk appendix filled in with the confirmed 2025 K01–K10 list (fetched from OWASP's live GitHub source, cross-checked against the site mirror) and a topic-based crosswalk — every 2025 K-code appears only inside the labeled, explicitly repo-inferred appendix; 2022 numbering stays the sole anchor citation throughout the rest of the file (2025 is a footnote upgrade, not a promotion — no formal 2025 release exists upstream as of 2026-09-20). The pre-existing `k8s-rbac.yaml` mislabeling (wildcard-RBAC tagged K02 instead of K03; plaintext-secrets tagged K03 instead of K08) is fixed to agree with `quick_scan.py`'s already-correct 2022 tagging — Validated in Phase 6: Kubernetes 2025 Crosswalk & Label Correction (K8S-01, K8S-02)
 
 ### Active
 
 <!-- v1.1 milestone in progress — see REQUIREMENTS.md once defined. -->
 
 - [ ] Refresh LLM Top 10 reference (2025 → 2026 edition)
-- [ ] Refresh Kubernetes Top Ten reference (2022 → 2025 edition, once confirmed Final)
 - [ ] Complete ASVS 5.0.0 V-series remap (previously deferred in v1.0)
 - [ ] Add MASWE v1.0.0 mention to the MASVS reference
 
@@ -92,6 +92,7 @@ _v1.0 requirements shipped and validated (16/16 verification must-haves; securit
 | Target Claude Code plugin/marketplace distribution | Maximizes reach, adoption, and shareability | ✓ Done — v1.0 (`plugin.json` + `marketplace.json` validate; install + both-skills discovery proven; shipped via PR #4) |
 | Refresh rather than rebuild | Existing content, examples, and scanner are valuable and mapped | ✓ Validated — v1.0 (existing content, examples, and scanner preserved through the restructure) |
 | Public release excludes GSD `.planning/` and `.claude/` internals | Keeps the public security-education repo professional and product-only | ✓ Done — v1.0 (clean single-commit release branch; both paths gitignored on the release) |
+| Kubernetes 2025: footnote upgrade only, never promoted to primary | OWASP's project page still reads "feedback welcome" with no release-tag mechanism; repo's own "cite stable, footnote drafts" constraint holds | ✓ Done — Phase 6 (crosswalk appendix filled in with live-fetched 2025 data; 2022 stays the sole anchor citation; both ambiguous rows resolved with explicit best-inference caveats per repo-inferred labeling) |
 
 ## Evolution
 
@@ -111,4 +112,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context / Current State with shipped reality
 
 ---
-*Last updated: 2026-09-18 after starting v1.1 milestone (OWASP Edition Refresh)*
+*Last updated: 2026-09-20 after Phase 6 (Kubernetes 2025 Crosswalk & Label Correction)*

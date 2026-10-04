@@ -9,21 +9,21 @@ Requirements for the v1.1 milestone. Each maps to a roadmap phase.
 
 ### LLM Top 10 (2025 → 2026 edition)
 
-- [ ] **LLM-01**: `references/llm.md`'s category IDs, names, and rank order are refreshed from LLM01:2025–LLM10:2025 to LLM01:2026–LLM10:2026 (full re-rank + the LLM08 "Hidden Context Exposure" rename, confirmed against genai.owasp.org)
-- [ ] **LLM-02**: Each 2026 category's per-item detection-signal/mitigation content is re-fetched and rewritten, mirroring the existing 2025 file's per-item structure
-- [ ] **LLM-03**: Every other file that cites an LLM0x code by value (`quick_scan.py`, `owasp-urls.json`, `agentic.md`'s AG##→LLM0x crosswalk, `vulnerable-patterns.md`, `prompt-injection.txt`) is swept to the 2026 numbering in the same phase
-- [ ] **LLM-04**: `llm.md`'s edition-verification banner notes the 2026 edition's hybrid scoring methodology (75% practitioner vote / 25% real-incident-data weighting)
+- [x] **LLM-01**: `references/llm.md`'s category IDs, names, and rank order are refreshed from LLM01:2025–LLM10:2025 to LLM01:2026–LLM10:2026 (full re-rank + the LLM08 "Hidden Context Exposure" rename, confirmed against genai.owasp.org)
+- [x] **LLM-02**: Each 2026 category's per-item detection-signal/mitigation content is re-fetched and rewritten, mirroring the existing 2025 file's per-item structure
+- [x] **LLM-03**: Every other file that cites an LLM0x code by value (`quick_scan.py`, `owasp-urls.json`, `agentic.md`'s AG##→LLM0x crosswalk, `vulnerable-patterns.md`, `prompt-injection.txt`) is swept to the 2026 numbering in the same phase
+- [x] **LLM-04**: `llm.md`'s edition-verification banner notes the 2026 edition's hybrid scoring methodology (75% practitioner vote / 25% real-incident-data weighting)
 
 ### Kubernetes Top Ten (2022 anchor, 2025 footnote upgrade)
 
-- [ ] **K8S-01**: `kubernetes-top10.md`'s 2022→2025 appendix is filled in with the confirmed 2025 K01–K10 list and a topic-based crosswalog, replacing the current `[?]` placeholders — 2022 stays the primary/anchor citation (2025 is not promoted; see Out of Scope)
-- [ ] **K8S-02**: The pre-existing `k8s-rbac.yaml` mislabeling (wildcard-RBAC tagged K02 instead of K03; plaintext-secrets tagged K03 instead of K08, against the *current* 2022 numbering) is fixed — found during research, independent of the 2025 edition question
+- [x] **K8S-01**: `kubernetes-top10.md`'s 2022→2025 appendix is filled in with the confirmed 2025 K01–K10 list and a topic-based crosswalog, replacing the current `[?]` placeholders — 2022 stays the primary/anchor citation (2025 is not promoted; see Out of Scope)
+- [x] **K8S-02**: The pre-existing `k8s-rbac.yaml` mislabeling (wildcard-RBAC tagged K02 instead of K03; plaintext-secrets tagged K03 instead of K08, against the *current* 2022 numbering) is fixed — found during research, independent of the 2025 edition question
 
 ### ASVS (5.0.0 V-series remap)
 
-- [ ] **ASVS-01**: `asvs.md`'s chapter headers are re-anchored from 4.0.3 numbering to the confirmed 5.0.0 V-series (14→17 chapters; V1 Architecture removed/redistributed; Authentication→V6, Session Management→V7, Access Control→Authorization→V8, Cryptography→V11, Configuration→V13, old V5 split into new V1/V2, plus the remaining chapters)
-- [ ] **ASVS-02**: `SKILL.md`'s frontmatter/reference-index, `docs/SKILL-STRUCTURE.md`'s mirror, and `README.md` are updated to describe the remap's closure instead of the previously-documented "4.0.3-numbered, deferred" gap
-- [ ] **ASVS-03**: Any specific requirement ID the refreshed `asvs.md` cites inline (e.g. an updated `V2.1.5`-style example) is spot-checked against the official raw `mapping_v5.0.0_to_v4.0.3.yml`, not inferred from secondary sources
+- [x] **ASVS-01**: `asvs.md`'s chapter headers are re-anchored from 4.0.3 numbering to the confirmed 5.0.0 V-series (14→17 chapters; V1 Architecture removed/redistributed; Authentication→V6, Session Management→V7, Access Control→Authorization→V8, Cryptography→V11, Configuration→V13, old V5 split into new V1/V2, plus the remaining chapters)
+- [x] **ASVS-02**: `SKILL.md`'s frontmatter/reference-index, `docs/SKILL-STRUCTURE.md`'s mirror, and `README.md` are updated to describe the remap's closure instead of the previously-documented "4.0.3-numbered, deferred" gap
+- [x] **ASVS-03**: Any specific requirement ID the refreshed `asvs.md` cites inline (e.g. an updated `V2.1.5`-style example) is spot-checked against the official raw `mapping_v5.0.0_to_v4.0.3.yml`, not inferred from secondary sources
 
 ### MASVS / MASWE
 
@@ -52,21 +52,22 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| K8S-01 | Phase 6 | Pending |
-| K8S-02 | Phase 6 | Pending |
-| LLM-01 | Phase 7 | Pending |
-| LLM-02 | Phase 7 | Pending |
-| LLM-03 | Phase 7 | Pending |
-| LLM-04 | Phase 7 | Pending |
-| ASVS-01 | Phase 8 | Pending |
-| ASVS-02 | Phase 8 | Pending |
-| ASVS-03 | Phase 8 | Pending |
+| K8S-01 | Phase 6 | Complete |
+| K8S-02 | Phase 6 | Complete |
+| LLM-01 | Phase 7 | Complete |
+| LLM-02 | Phase 7 | Complete |
+| LLM-03 | Phase 7 | Complete |
+| LLM-04 | Phase 7 | Complete |
+| ASVS-01 | Phase 8 | Complete |
+| ASVS-02 | Phase 8 | Complete |
+| ASVS-03 | Phase 8 | Complete |
 | MASVS-01 | Phase 9 | Pending |
 | MASVS-02 | Phase 9 | Pending |
 | SWEEP-01 | Phase 10 | Pending |
 | SWEEP-02 | Phase 10 | Pending |
 
 **Coverage:**
+
 - v1 requirements: 13 total
 - Mapped to phases: 13 ✓ (each to exactly one phase)
 - Unmapped: 0

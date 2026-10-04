@@ -2,34 +2,39 @@
 gsd_state_version: "1.0"
 milestone: v1.1
 milestone_name: OWASP Edition Refresh
+current_phase: 9
+current_phase_name: MASWE Companion Addition
 status: planning
-last_updated: "2026-09-18"
-last_activity: 2026-09-18
+stopped_at: Phase 08 complete, ready to plan Phase 9
+last_updated: "2026-10-04T15:38:17.106Z"
+last_activity: 2026-10-04
+last_activity_desc: Phase 08 complete, transitioned to Phase 9
+state_head: 07c61346caf313a7fdb60b1333e274764fa500ce
 progress:
   total_phases: 5
-  completed_phases: 0
-  total_plans: 0
-  completed_plans: 0
-  percent: 0
+  completed_phases: 3
+  total_plans: 8
+  completed_plans: 8
+  percent: 60
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-09-18)
+See: .planning/PROJECT.md (updated 2026-09-20)
 
 **Core value:** A security engineer or developer can install the collection into Claude Code and get accurate, current, OWASP-grounded security review — reference content matching the latest published OWASP editions, packaging matching the official skill spec.
-**Current focus:** Phase 6 — Kubernetes 2025 Crosswalk & Label Correction
+**Current focus:** Phase 9 — MASWE Companion Addition
 
 ## Current Position
 
-Phase: 6 of 10 (Kubernetes 2025 Crosswalk & Label Correction) — 1st of 5 phases in milestone v1.1
-Plan: — (no plans yet)
+Phase: 9 — MASWE Companion Addition
+Plan: Not started
 Status: Ready to plan
-Last activity: 2026-09-18 — v1.1 roadmap created (Phases 6–10, 13/13 requirements mapped)
+Last activity: 2026-10-04 — Phase 08 complete, transitioned to Phase 9
 
-Progress: [░░░░░░░░░░] 0% (v1.1)
+Progress: [██████░░░░] 60% (v1.1)
 
 ## Performance Metrics
 
@@ -48,9 +53,9 @@ Progress: [░░░░░░░░░░] 0% (v1.1)
 | 3 | v1.0 | 4 | Complete |
 | 4 | v1.0 | 5 | Complete |
 | 5 | v1.0 | 6 | Complete |
-| 6 | v1.1 | TBD | Not started |
-| 7 | v1.1 | TBD | Not started |
-| 8 | v1.1 | TBD | Not started |
+| 6 | v1.1 | 2 | Complete |
+| 7 | v1.1 | 3 | Complete |
+| 8 | v1.1 | 3 | Complete |
 | 9 | v1.1 | TBD | Not started |
 | 10 | v1.1 | TBD | Not started |
 
@@ -60,6 +65,18 @@ Progress: [░░░░░░░░░░] 0% (v1.1)
 - Trend: Stable — per-plan v1.0 timing detail archived in milestones/v1.0-phases/
 
 *Updated after each plan completion*
+**Per-Plan Metrics:**
+
+| Plan | Duration | Tasks | Files |
+|------|----------|-------|-------|
+| Phase 06 P01 | 6min | 3 tasks | 1 files |
+| Phase 06 P02 | 5min | 2 tasks | 1 files |
+| Phase 07 P01 | 25min | 2 tasks | 1 files |
+| Phase 07 P02 | 10min | 2 tasks | 6 files |
+| Phase 07 P03 | 30min | 3 tasks | 1 files |
+| Phase 08 P01 | 8min | 2 tasks | 1 files |
+| Phase 08 P02 | 4min | 3 tasks | 1 files |
+| Phase 08 P03 | 8 min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -78,16 +95,23 @@ Decisions carried into v1.1 that constrain current work:
 
 Full v1.0 decision history (20 plans, Phases 1–5): see milestones/v1.0-ROADMAP.md and milestones/v1.0-phases/.
 
+- [Phase 6]: 2022 K02 Supply Chain folds into 2025 K07 with explicit best-inference caveat (D-04); K09/K10 both target 2025 K07 as repeated rows (D-02 many-to-one)
+- [Phase 6]: k8s-rbac.yaml label fix applied as two independent single-token substitutions (K02->K03, K03->K08), not a symmetric swap, per RESEARCH.md Pitfall 3
+- [Phase 07]: 07-01: llm.md banner dated 2026-08-04, retrieved 2026-10-04, no D-08 index-fallback items; LLM06-LLM10 bodies only moved by topic
+- [Phase 07]: 07-02: LLM codes remapped by topic (exec/eval-on-output -> LLM10:2026); owasp-urls.json LLM entries pinned to GenAI-LLM-Top10@9253e38, retrieval 2026-10-04, no index-fallback
+- [Phase 07]: Crosswalk appendix rows all OWASP-stated: Preface line 21 plus bump-chart SVG text nodes confirmed all ten moves
+- [Phase 08]: 08-01: asvs.md banner pinned to OWASP/ASVS 2b30071 (mapping sha256 d92aafd2), retrieved 2026-10-04; versioned v5.0.0-X.Y.Z IDs everywhere; V1/V2/V6/V7/V8 complete (122 IDs), V10/V17 compact; V3/V9 structural note reworded (not 'no predecessor')
+- [Phase 08]: 08-03: README ASVS row describes the official mapping file without naming it (file name contains previous edition number; README must have zero hits)
+
 ### Pending Todos
 
 None yet.
 
 ### Blockers/Concerns
 
-- **Phase 6 — crosswalk is inferred, not OWASP-sourced.** No official 2022→2025 Kubernetes crosswalk document exists upstream. Two rows are explicitly ambiguous and need spot-checking against the 2025 per-category source text during execution: the 2022 K02 Supply Chain fold-in target (likely K07) and the K06/K08 net-new boundary.
 - **Phase 7 — per-category content not yet gathered.** The 2026 ranked list/names are confirmed, but per-item detection/mitigation narrative requires fetching each `genai.owasp.org/llmrisk/llm0X2026-...` source individually. Flagged as in-phase work.
 - **Phase 8 — requirement-ID precision unverified.** Only chapter-level ASVS 4.0.3↔5.0.0 mapping is confirmed. Any inline requirement ID must be checked against the raw `mapping_v5.0.0_to_v4.0.3.yml`, or marked unverified.
-- **Phase 10 — no automated drift detection exists.** Nothing in the repo catches stale cross-references; the final sweep is the only backstop. It must also resist renumbering K-codes to 2025.
+- **Phase 10 — no automated drift detection exists.** Nothing in the repo catches stale cross-references; the final sweep is the only backstop. It must also resist renumbering K-codes to 2025. Also pick up a small Phase 6 leftover: `kubernetes-top10.md` line 18 has a dead `(see Sources)` cross-reference (no `## Sources` heading exists in the file) — flagged non-blocking by both Phase 6's code review and verifier.
 - **Carried from v1.0:** a one-off post-merge Checkpoint-2 (true github-source install) remains an open confidence check, not a gate.
 - **Known tooling quirk (this repo):** `gsd state.planned-phase` silently no-ops against this prose-shaped STATE.md — reconcile STATE.md by hand after plan/execute. Sequential `gsd-execute-phase` runs here have also marked phases complete before verification; reconcile tracking when gaps are found.
 
@@ -107,11 +131,11 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-09-18
-Stopped at: v1.1 ROADMAP.md created — Phases 6–10 defined, 13/13 requirements mapped, REQUIREMENTS.md traceability filled in
+Last session: 2026-10-04T15:29:54.147Z
+Stopped at: Phase 08 complete, ready to plan Phase 9
 Resume file: None
 
 ## Operator Next Steps
 
-- Plan the first v1.1 phase: `/gsd-plan-phase 6`
+- Execute plan 07-03 (LLM06-LLM10 rewrite, crosswalk, full gate suite): `/gsd-execute-phase 7`
 - Phase 9 (MASWE) is independent and may be pulled earlier or run in parallel
