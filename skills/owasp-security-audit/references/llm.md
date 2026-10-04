@@ -335,17 +335,40 @@ attacks on embedding geometry belong to `LLM09:2026`.
 
 ## LLM06:2026 — Unbounded Consumption
 
-Source: <https://genai.owasp.org/llm-top-10/>
+Source: <https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/9253e38ade58e959b531c0c5c9a4842272c9cd0e/2026/final/LLM06_UnboundedConsumption.md>
 
-Resource exhaustion via token floods, recursive tool loops, oversized
-context windows, or cost-amplification attacks that convert a cheap
-request into an expensive model call. Expands the earlier "Model DoS".
+The application allows excessive, uncontrolled inference, so attackers
+can degrade availability, run up unsustainable cost (denial of wallet),
+or clone the model by querying it. The defining trait is cost
+asymmetry: a cheap request, a stolen credential, or a manipulated
+workflow buys the attacker expensive computation. The 2026 text widens
+the picture to reasoning and extended-thinking models with loose
+output budgets; short, benign-looking prompts that force prolonged
+reasoning loops past input-size filters; sponge inputs and adversarial
+image perturbations tuned to maximize compute; multimodal inputs that
+inflate token counts; model extraction and distillation theft, which
+exposed logits and log-probabilities accelerate; agent tool fan-out and
+sessions whose context keeps growing; and exploitation of inference
+servers (vLLM, TensorRT-LLM, SGLang, Triton, Ollama) through unsafe
+deserialization, special-token injection, and injected chat templates.
+Request-rate limiting alone is no longer enough. Extracting weights
+through timing or shared-infrastructure side channels is covered by
+`LLM02:2026`.
 
 **Detection signals**
 - No per-request `max_tokens` or per-user rate limit.
 - Agent loops have no iteration cap.
 - Input size not bounded before tokenization.
-- No billing alert tied to per-user spend.
+- No hard spending cap that halts inference; alerts alone are outpaced
+  by fast-accumulating workloads.
+- Reasoning or extended-thinking budgets left unbounded.
+- Logprobs or logits exposed on production endpoints (an extraction
+  aid).
+- No step, recursion, time, or per-run cost ceilings on agent
+  executions, and no state hashing to detect loops.
+- No baseline for normal tool-call volume or per-tool token use.
+- Unauthenticated inference endpoints, or unsafe deserialization and
+  special-token passthrough on model-serving stacks.
 
 **Mitigations**
 ```python
@@ -356,31 +379,72 @@ for _ in range(MAX_ITERS):
 else:
     raise RuntimeError("agent loop cap reached")
 ```
-- Enforce token, time, and dollar budgets per session at the gateway.
+- Replace plain request-rate limits with token-aware limits: tokens per
+  minute and per day plus estimated cost, using pre-flight token
+  estimation to reject oversized requests before inference starts.
+- Set non-overridable hard spending caps per key, user, team, and cloud
+  account that halt inference when crossed, accounting for the cost
+  difference between modalities and tool protocols.
+- Add agent circuit breakers: step, recursion-depth, time, and cost
+  ceilings per run, with state hashing to spot loops.
 - Cache deterministic prompts; reject duplicate floods.
-- Wire per-user spend to paging alerts.
+- Monitor tool-call volume against a per-tool baseline, and scan visual
+  inputs for adversarial perturbations.
+- Keep serving frameworks patched, disable unsafe deserialization,
+  restrict special-token passthrough, and require authentication on
+  every inference endpoint.
 
 ---
 
 ## LLM07:2026 — Misinformation
 
-Source: <https://genai.owasp.org/llm-top-10/>
+Source: <https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/9253e38ade58e959b531c0c5c9a4842272c9cd0e/2026/final/LLM07_Misinformation.md>
 
-The model produces plausible but false content, including
-hallucinated code, fabricated citations, and "package hallucination"
-that leads users to install malicious typosquats.
+The 2026 text reframes this item from plausible-but-false text to a
+system-level failure: incorrect, incomplete, or unsupported output that
+looks credible enough to drive a human decision, an automated workflow,
+or an agent action. Model output now triggers tool calls, infers system
+state, and passes between agents, so the harm is the false claim that
+gets acted on, including overreliance built into agent design,
+propagation of bad state from one agent to the next, and fabricated
+task completion. Scope boundaries: unsafe execution of generated code
+belongs to `LLM10:2026`, and the registration of hallucinated package
+names as an attack vector belongs to `LLM04:2026`; injection, poisoning,
+and supply-chain root causes are referenced separately.
 
 **Detection signals**
 - No grounding step (retrieval or tool call) for factual claims.
-- Code-generation path installs suggested packages without lockfile
-  review.
 - No confidence or citation metadata surfaced to the user.
+- Suggested packages installed without review (the control for that
+  vector lives under `LLM04:2026`).
+- Generation not separated from execution: no claim-check-act step
+  between the model's statement and the action.
+- Tool-call arguments, preconditions, or current state not validated
+  before execution.
+- An agent trusting another agent's state claim ("customer verified",
+  "backup done") without verifying it.
+- No structured outputs with mandatory fields to catch omissions in
+  summaries.
+- No approval step for high-impact actions.
+- No logging of claims, supporting evidence, and outcomes.
 
 **Mitigations**
-- Ground answers in retrieved documents; show clickable citations.
+- Ground answers in authoritative, current retrieved documents; show
+  clickable citations.
+- Run an evaluator model or rule pass that flags unsourced factual
+  claims.
+- Separate generation from execution (claim-check-act), and validate
+  tool-call arguments, authorization, preconditions, and current state
+  before acting.
+- Use verification signals beyond model confidence, such as groundedness
+  and consistency checks.
+- Require approval workflows and runtime checks for high-impact actions.
+- Require structured outputs with mandatory fields so omissions fail
+  validation.
+- Log claims, evidence, and outcomes, and test workflows against
+  misleading scenarios.
 - Verify suggested package names against a registry allowlist before
-  `pip install` / `npm install`.
-- Evaluator model or rule pass flagging unsourced factual claims.
+  `pip install` / `npm install` (this is the `LLM04:2026` control).
 
 ---
 
@@ -443,35 +507,81 @@ log leakage.
 
 ## LLM09:2026 — Vector and Embedding Weaknesses
 
-Source: <https://genai.owasp.org/llmrisk/llm082025-vector-and-embedding-weaknesses/>
+Source: <https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/9253e38ade58e959b531c0c5c9a4842272c9cd0e/2026/final/LLM09_VectorAndEmbeddingWeaknesses.md>
 
-Weaknesses in how vectors / embeddings are generated, stored, or
-retrieved in RAG systems — cross-tenant leakage, embedding inversion,
-poisoned chunks, missing access control on the vector store.
+These are weaknesses that exploit embedding geometry and similarity
+search, and they are distinct from prompt injection: many succeed even
+when the retrieved content carries no instructions at all. Scope covers
+RAG, vector-backed agent memory, and semantic caches; vectorless
+retrieval has no surface here. OWASP offers a four-way contrast to
+remember the failure modes: poisoning leaves the system wrong,
+inversion makes it leak, jamming leaves it silent, and weak access
+control makes retrieval indiscriminate. The seven named risks are cross-tenant leakage through shared
+similarity search; embedding inversion (embeddings-only storage is not
+a safe harbor); retrieval-time poisoning; retrieval jamming with
+blocker documents; membership inference from similarity scores;
+semantic-cache and dedup poisoning; and multimodal embedding poisoning.
+Related items: indirect injection through retrieved content is
+`LLM01:2026`, serialization flaws in vector-store libraries are
+`LLM04:2026`, poisoning of the embedding model itself is `LLM05:2026`,
+and agent-memory attacks that do not rely on embedding geometry are
+`ASI06`.
 
 **Detection signals**
-- Single vector index shared across tenants with filter-only
-  isolation.
+- Single vector index shared across tenants with filter-only isolation;
+  an access-control decision made after the similarity search is itself
+  the leak.
 - Chunk metadata missing `owner` / `acl` field.
 - Upsert endpoint exposed without authentication.
 - No integrity check on embeddings loaded from disk.
+- Raw similarity scores or distances returned to clients (a membership
+  oracle).
+- Vector database backups or exports not handled at the sensitivity of
+  the source documents.
+- Mixed-trust content (web scrapes, internal documents, partner data)
+  in one index.
+- Embedding-model rotation without re-embedding the corpus.
+- Embedding-API keys not protected as secrets.
+- No provenance or trust-tier metadata per embedding.
+- No ingest-time normalization of zero-width characters, white-on-white
+  text, or homoglyphs.
+- Semantic-cache or dedup similarity thresholds never examined.
 
 **Mitigations**
-- Enforce access control at the vector store layer, not just the
-  application query.
-- Per-tenant namespaces or collections rather than a shared index.
+- Scope tenants inside the index query and validate the scope on the
+  server; scope that the client supplies is only a hint, never a
+  control.
+- Apply chunk-level ACLs, since a mostly-public document can hold one
+  confidential paragraph.
+- Per-tenant namespaces or collections rather than a shared index, and
+  hard isolation by trust tier for mixed-trust content.
 - Filter retrieved chunks through the user's authorization context
-  before prompting.
+  inside the query, before anything reaches the prompt.
+- Record provenance (source, ingestion time, trust tier, pipeline
+  version) for every embedding so a bad batch can be invalidated.
+- Do not return raw similarity scores; rate-limit endpoints that could
+  be queried as oracles.
+- Treat vector backups and embeddings as equivalent to the source
+  documents for breach assessment, and delete embeddings when the source
+  is deleted.
 
 ---
 
 ## LLM10:2026 — Improper Output Handling
 
-Source: <https://genai.owasp.org/llmrisk/llm052025-improper-output-handling/>
+Source: <https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/9253e38ade58e959b531c0c5c9a4842272c9cd0e/2026/final/LLM10_ImproperOutputHandling.md>
 
-Downstream systems treat LLM output as trusted, enabling XSS, SSRF,
-SQL injection, or shell injection when the output is rendered or
-executed. (Renamed from "Insecure Output Handling" in earlier
+Downstream systems treat model output as trusted, so anything an
+attacker can steer into that output reaches a sink as if a user had
+typed it. Classic consequences are XSS, CSRF, SSRF, SQL injection, and
+remote code execution. The 2026 text adds three sink classes: terminals,
+log viewers, and IDE panes that interpret control sequences (ANSI
+escapes, OSC 52 clipboard writes); client renderers that auto-fetch
+resources named in model output (Markdown images, link previews,
+iframes), which enables data exfiltration; and insecure generated code
+that is deployed without review. Scope boundaries: sanitizing inputs
+belongs to `LLM01:2026`, and output that is wrong but safe belongs to
+`LLM07:2026`. (Renamed from "Insecure Output Handling" in earlier
 editions.)
 
 **Detection signals**
@@ -480,15 +590,32 @@ editions.)
 - HTML rendered via `innerHTML = llm_output` with no sanitizer.
 - SQL constructed by string formatting from a "text-to-SQL" agent.
 - Model output used as a filesystem path without normalization.
+- Chat UI or IDE that auto-renders Markdown images or link previews
+  from model output.
+- Control characters (ANSI, BEL, OSC, backspace, carriage return)
+  written unneutralized to terminals or logs.
+- No Content Security Policy, and no context-specific output encoding
+  for HTML, JavaScript, or SQL contexts.
+- Model output placed in email templates without escaping.
+- Generated code merged or deployed without review or testing.
+- No monitoring for unusual model outputs.
 
 **Mitigations**
 ```python
 # Parameterize; never interpolate model output into SQL
 cursor.execute("SELECT * FROM orders WHERE id = %s", (parsed_id,))
 ```
-- Validate model output with a schema (pydantic, JSON Schema) before
-  acting on it.
-- Render model output through an HTML sanitizer (DOMPurify, bleach).
+- Treat the model as a zero-trust user: validate its output before it
+  reaches backend functions, with a schema (pydantic, JSON Schema).
+- Encode output for the context it lands in (HTML, JavaScript, SQL), and
+  render it through an HTML sanitizer (DOMPurify, bleach).
+- Set a strict Content Security Policy.
+- Restrict auto-rendered images and links to an origin allowlist, or
+  route them through a server-side proxy that strips query parameters.
+- Neutralize control characters before output reaches terminals or
+  logs.
+- Review generated code before it is deployed.
+- Monitor for unusual outputs that may indicate exploitation attempts.
 - Never `eval` or `exec` on model output.
 
 ---
