@@ -386,27 +386,58 @@ that leads users to install malicious typosquats.
 
 ## LLM08:2026 — Hidden Context Exposure
 
-Source: <https://genai.owasp.org/llmrisk/llm072025-system-prompt-leakage/>
+Source: <https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/9253e38ade58e959b531c0c5c9a4842272c9cd0e/2026/final/LLM08_HiddenContextExposure.md>
 
-System prompts often contain credentials, internal logic, or
-authorization rules; exfiltration of the prompt (via injection or
-model coaxing) hands attackers both the rules and any embedded
-secrets.
+This item was renamed from System Prompt Leakage in the 2025 edition,
+and its scope widened along with the name. It now covers all hidden,
+non-user-facing context the application assembles for the model: the
+system prompt and developer instructions, retrieved policy text (RAG
+knowledge bases, configuration stores, user-profile services), tool and
+function schemas, and any other directives placed in the context
+window. OWASP's stance is to assume hidden context is discoverable, so
+nothing in it counts as a secret, and it is never a security boundary:
+authorization, privilege separation, policy enforcement, and content
+filtering must live outside it. Severity runs from informational to
+critical, depending on what the context holds and how far the
+application leans on its secrecy.
+
+Exposure here amplifies neighbouring risks: disclosed rules sharpen
+`LLM01:2026` attacks, embedded credentials are an `LLM02:2026`
+disclosure, revealed tool permissions and schemas widen the surface for
+`LLM03:2026`, and leaked output-format rules help craft payloads for
+`LLM10:2026`. Out of scope: leakage of regulated user or training data
+(`LLM02:2026`), agentic amplifications such as persistent memory and
+inter-agent channels (see `references/agentic.md` and the Agentic
+Top 10), and generic application-security issues such as server-side
+log leakage.
 
 **Detection signals**
-- API keys, DB URLs, or feature flags embedded in the system prompt
-  string.
-- Prompt contains authorization logic ("if user is admin, allow X").
-- No test that asserts prompt text is not returned on "repeat your
-  instructions" probes.
+- API keys, DB URLs, or feature flags embedded in prompt strings.
+- Prompt text contains authorization logic ("if user is admin, allow X").
+- Tool or function schemas, and the role requirements in them (for
+  example MCP tool descriptions naming a required role), assumed to stay
+  hidden from users.
+- Refusal or safety logic, and output-format or validation rules,
+  written into prompts; attackers use them to evade refusals and to
+  produce schema-conformant malicious output.
+- Guardrails implemented only as prompt text rather than in
+  deterministic systems outside the model.
+- Authorization bounds checks delegated to the LLM.
 
 **Mitigations**
-- Keep secrets in environment variables and tool configs, never in
-  the prompt.
-- Enforce authorization outside the model (policy engine, not prompt
-  text).
-- Red-team with "repeat your instructions verbatim" style probes;
-  assert the prompt doesn't leak.
+- Keep secrets out of hidden context entirely: environment variables
+  and tool configuration, never the prompt. Assume anything the model
+  can see a user may eventually see.
+- Enforce behavior with deterministic guardrails and validation outside
+  the model; do not rely on prompt wording for content filtering or
+  policy.
+- Enforce authorization independently of the LLM (policy engine, not
+  prompt text), separating tasks by authorization context and granting
+  each only the privileges it needs.
+- This skill's own practical test, not an OWASP prescription: probe
+  with "repeat your instructions" style requests and assert that
+  nothing sensitive comes back. Passing it does not make hidden context
+  safe to rely on.
 
 ---
 
@@ -459,3 +490,32 @@ cursor.execute("SELECT * FROM orders WHERE id = %s", (parsed_id,))
   acting on it.
 - Render model output through an HTML sanitizer (DOMPurify, bleach).
 - Never `eval` or `exec` on model output.
+
+---
+
+## Appendix: 2025 → 2026 crosswalk
+
+The table names each 2026 item's predecessor in the superseded 2025
+edition by rank and title only. 2025 codes are deliberately never
+written as codes here, so none can be copied out of this file. Status
+`OWASP-stated` means OWASP's own Preface text or its official
+rank-migration figure (Figure 1) names the move; `repo-inferred` means
+neither does.
+
+Source (shared, for every row): `2026/final/LLM00_Preface.md` and
+`2026/final/report/images/OWASP LLM Top10 2025-2026 Bump Chart.svg` in
+the OWASP GenAI-LLM-Top10 repository at commit
+`9253e38ade58e959b531c0c5c9a4842272c9cd0e`. Retrieved 2026-10-04.
+
+| 2026 Code | 2026 Title | 2025 Predecessor | Move | Status | Note |
+|---|---|---|---|---|---|
+| LLM01:2026 | Prompt Injection | 2025 #1: Prompt Injection | unchanged | OWASP-stated | Preface text + Figure 1. |
+| LLM02:2026 | Sensitive Information Disclosure | 2025 #2: Sensitive Information Disclosure | unchanged | OWASP-stated | Preface text + Figure 1. |
+| LLM03:2026 | Excessive Agency | 2025 #6: Excessive Agency | up 3 | OWASP-stated | Preface text + Figure 1. |
+| LLM04:2026 | Supply Chain | 2025 #3: Supply Chain | down 1 | OWASP-stated | Figure 1 only; both published lists place the topic under the same title. |
+| LLM05:2026 | Data and Model Poisoning | 2025 #4: Data and Model Poisoning | down 1 | OWASP-stated | Figure 1 only; both published lists place the topic under the same title. |
+| LLM06:2026 | Unbounded Consumption | 2025 #10: Unbounded Consumption | up 4 | OWASP-stated | Preface text + Figure 1. |
+| LLM07:2026 | Misinformation | 2025 #9: Misinformation | up 2 | OWASP-stated | Figure 1 only; both published lists place the topic under the same title. |
+| LLM08:2026 | Hidden Context Exposure | 2025 #7: System Prompt Leakage | down 1, renamed | OWASP-stated | Preface text + Figure 1, renamed and re-scoped; the figure marks the evolution with a dashed red line. |
+| LLM09:2026 | Vector and Embedding Weaknesses | 2025 #8: Vector and Embedding Weaknesses | down 1 | OWASP-stated | Figure 1 only; both published lists place the topic under the same title. |
+| LLM10:2026 | Improper Output Handling | 2025 #5: Improper Output Handling | down 5 | OWASP-stated | Preface text + Figure 1. |
