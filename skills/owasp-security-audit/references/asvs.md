@@ -103,6 +103,93 @@ Source: <https://github.com/OWASP/ASVS/blob/2b300716ebbef654788d0a14d6c878cecc70
 
 Sections: 1.1 Encoding and Sanitization Architecture; 1.2 Injection Prevention; 1.3 Sanitization; 1.4 Memory, String, and Unmanaged Code; 1.5 Safe Deserialization
 
+**L1**
+- `v5.0.0-1.2.1` Output encoding for HTTP responses and HTML or XML documents
+  fits the context (HTML elements, attributes and comments, CSS, HTTP header
+  fields), so the message or document structure cannot be altered.
+- `v5.0.0-1.2.2` URLs built dynamically encode untrusted data for its context
+  (URL encoding or base64url for query or path parameters), and only safe URL
+  protocols are allowed, blocking `javascript:` and `data:`.
+- `v5.0.0-1.2.3` JavaScript content built dynamically, JSON included, uses
+  output encoding or escaping so JavaScript and JSON injection cannot change
+  its structure.
+- `v5.0.0-1.2.4` Data selection and database queries (SQL, HQL, NoSQL, Cypher)
+  use parameterized queries, ORMs or entity frameworks, or are otherwise
+  protected from SQL and other database injection; the same applies to stored
+  procedures.
+- `v5.0.0-1.2.5` OS command injection is prevented: operating system calls use
+  parameterized OS queries or contextual command-line output encoding.
+- `v5.0.0-1.3.1` Untrusted HTML from WYSIWYG editors and similar sources is
+  sanitized with a well-known, secure HTML sanitization library or framework
+  feature.
+- `v5.0.0-1.3.2` The application avoids `eval()` and other dynamic code
+  execution features such as Spring Expression Language; where there is no
+  alternative, any user input involved is sanitized first.
+- `v5.0.0-1.5.1` XML parsers use a restrictive configuration with unsafe
+  features such as external entity resolution disabled, preventing XXE.
+
+**L2**
+- `v5.0.0-1.1.1` Input is decoded into canonical form only once, only when
+  encoded data of that form is expected, and before further processing, never
+  after validation or sanitization.
+- `v5.0.0-1.1.2` Output encoding and escaping happen as the final step before
+  the target interpreter uses the data, or inside the interpreter itself.
+- `v5.0.0-1.2.6` Protection against LDAP injection, or specific controls that
+  prevent it, is in place.
+- `v5.0.0-1.2.7` XPath injection is prevented using query parameterization or
+  precompiled queries.
+- `v5.0.0-1.2.8` LaTeX processors are configured securely (no `--shell-escape`
+  flag) with an allowlist of commands, preventing LaTeX injection.
+- `v5.0.0-1.2.9` Special characters in regular expressions are escaped
+  (typically with a backslash) so they are not misread as metacharacters.
+- `v5.0.0-1.3.3` Data headed into a potentially dangerous context is sanitized
+  first to enforce safety measures, such as allowing only characters that are
+  safe for that context and trimming overlong input.
+- `v5.0.0-1.3.4` User-supplied SVG with scriptable content is validated or
+  sanitized to allow only safe tags and attributes (drawing graphics) and no
+  scripts or foreignObject.
+- `v5.0.0-1.3.5` User-supplied scriptable or expression-template content such
+  as Markdown, CSS or XSL stylesheets, BBCode and similar is sanitized or
+  disabled.
+- `v5.0.0-1.3.6` SSRF is prevented: untrusted data is checked against an
+  allowlist of permitted protocols, domains, paths and ports, and dangerous
+  characters are sanitized, before the data is used in a call to another
+  service.
+- `v5.0.0-1.3.7` Template injection is prevented by never building templates
+  from untrusted input; where that is unavoidable, the untrusted parts included
+  during template creation are sanitized or strictly validated.
+- `v5.0.0-1.3.8` Untrusted input is sanitized before JNDI queries, and JNDI is
+  configured securely against JNDI injection.
+- `v5.0.0-1.3.9` Content is sanitized before it is sent to memcache, preventing
+  injection.
+- `v5.0.0-1.3.10` Format strings that could resolve in an unexpected or
+  malicious way are sanitized before processing.
+- `v5.0.0-1.3.11` User input is sanitized before it reaches mail systems,
+  preventing SMTP and IMAP injection.
+- `v5.0.0-1.4.1` Memory-safe string handling, safer memory copy and safe
+  pointer arithmetic detect or prevent stack, buffer and heap overflows.
+- `v5.0.0-1.4.2` Sign, range and input validation techniques prevent integer
+  overflows.
+- `v5.0.0-1.4.3` Dynamically allocated memory and resources are released, and
+  references to freed memory are cleared or nulled, preventing dangling
+  pointers and use-after-free.
+- `v5.0.0-1.5.2` Deserializing untrusted data enforces safe input handling,
+  such as an allowlist of object types or limits on client-defined types;
+  mechanisms known to be insecure are never used with untrusted input.
+
+**L3**
+- `v5.0.0-1.2.10` CSV and formula injection is prevented: CSV exports follow
+  the RFC 4180 escaping rules (sections 2.6 and 2.7), and in CSV or other
+  spreadsheet formats (XLS, XLSX, ODF) the special characters `=`, `+`, `-`,
+  `@`, tab and null get a leading single quote when they start a field.
+- `v5.0.0-1.3.12` Regular expressions are free of constructs that cause
+  exponential backtracking, and untrusted input is sanitized against ReDoS
+  (runaway regex) attacks.
+- `v5.0.0-1.5.3` Different parsers for the same data type (JSON, XML, URL)
+  parse consistently and share one character-encoding mechanism, avoiding
+  exploits such as JSON interoperability flaws or differing URI and file
+  parsing in RFI or SSRF attacks.
+
 ---
 
 ## V2: Validation and Business Logic
@@ -113,6 +200,50 @@ business-logic integrity and protection against automated abuse.
 Source: <https://github.com/OWASP/ASVS/blob/2b300716ebbef654788d0a14d6c878cecc70c2e9/5.0/en/0x11-V2-Validation-and-Business-Logic.md>
 
 Sections: 2.1 Validation and Business Logic Documentation; 2.2 Input Validation; 2.3 Business Logic Security; 2.4 Anti-automation
+
+**L1**
+- `v5.0.0-2.1.1` Documentation check: the documentation defines input
+  validation rules for checking data items against an expected structure,
+  whether a common format (credit card numbers, email addresses, telephone
+  numbers) or an internal one.
+- `v5.0.0-2.2.1` Input is validated against business or functional
+  expectations, using positive validation against an allowlist of values,
+  patterns and ranges, or by comparing it to an expected structure and logical
+  limits. At L1 this can focus on input used for business or security
+  decisions; from L2 up it covers all input.
+- `v5.0.0-2.2.2` Input validation is enforced at a trusted service layer;
+  client-side validation helps usability but is never relied upon as a security
+  control.
+- `v5.0.0-2.3.1` Business logic flows for a user are processed only in the
+  expected step order, with no skipped steps.
+
+**L2**
+- `v5.0.0-2.1.2` Documentation check: the documentation defines the method for
+  validating logical and contextual consistency across combined data items (for
+  example, suburb and ZIP code matching).
+- `v5.0.0-2.1.3` Documentation check: expectations for business logic limits
+  and validations, per user and across the whole application, are documented.
+- `v5.0.0-2.2.3` Combinations of related data items are checked as reasonable
+  against predefined rules.
+- `v5.0.0-2.3.2` Business logic limits are implemented as the documentation
+  states, preventing exploitation of business logic flaws.
+- `v5.0.0-2.3.3` Transactions at the business logic level make an operation
+  either succeed entirely or roll back to the previous correct state.
+- `v5.0.0-2.3.4` Locking at the business logic level prevents limited-quantity
+  resources (theater seats, delivery slots) from being double-booked by
+  manipulating the logic.
+- `v5.0.0-2.4.1` Anti-automation controls protect application functions from
+  excessive calls, which could cause data exfiltration, junk-data creation,
+  quota exhaustion, rate-limit breaches, denial of service, or heavy use of
+  costly resources.
+
+**L3**
+- `v5.0.0-2.3.5` High-value business flows (large monetary transfers, contract
+  approvals, access to classified information, safety overrides in
+  manufacturing) require approval by multiple users to stop unauthorized or
+  accidental action.
+- `v5.0.0-2.4.2` Business logic flows demand realistic human timing, so
+  transactions cannot be submitted excessively quickly.
 
 ---
 
@@ -297,6 +428,63 @@ Source: <https://github.com/OWASP/ASVS/blob/2b300716ebbef654788d0a14d6c878cecc70
 
 Sections: 7.1 Session Management Documentation; 7.2 Fundamental Session Management Security; 7.3 Session Timeout; 7.4 Session Termination; 7.5 Defenses Against Session Abuse; 7.6 Federated Re-authentication
 
+**L1**
+- `v5.0.0-7.2.1` All session token verification is performed by a trusted
+  backend service.
+- `v5.0.0-7.2.2` Sessions use dynamically generated tokens, either
+  self-contained or reference tokens, and not static API secrets or keys.
+- `v5.0.0-7.2.3` Reference tokens that represent user sessions are unique,
+  produced by a CSPRNG and carry at least 128 bits of entropy.
+- `v5.0.0-7.2.4` A new session token is issued on every authentication,
+  re-authentication included, and the current token is terminated.
+- `v5.0.0-7.4.1` Once logout or expiry triggers termination, the session can no
+  longer be used. Stateful sessions and reference tokens are invalidated in the
+  backend; self-contained tokens need a mechanism such as a revocation list,
+  rejecting tokens issued before a per-user timestamp, or rotating a per-user
+  signing key.
+- `v5.0.0-7.4.2` All of a user's active sessions end when the account is
+  disabled or deleted (for example when an employee leaves).
+
+**L2**
+- `v5.0.0-7.1.1` Documentation check: the inactivity timeout and the absolute
+  maximum session lifetime are documented, fit with the other controls, and
+  carry a justification for any departure from NIST SP 800-63B
+  re-authentication requirements.
+- `v5.0.0-7.1.2` Documentation check: the documentation states how many
+  concurrent sessions one account may hold and what happens when that maximum
+  is reached.
+- `v5.0.0-7.1.3` Documentation check: every system that creates and manages
+  sessions in a federated identity ecosystem (such as SSO) is documented, along
+  with the controls that coordinate session lifetimes, termination and other
+  conditions requiring re-authentication.
+- `v5.0.0-7.3.1` An inactivity timeout forces re-authentication, set according
+  to risk analysis and documented security decisions.
+- `v5.0.0-7.3.2` An absolute maximum session lifetime forces re-authentication,
+  set according to risk analysis and documented security decisions.
+- `v5.0.0-7.4.3` After any change or removal of an authentication factor (a
+  password change through reset or recovery, or an MFA settings update), the
+  user is offered the option to terminate all other active sessions.
+- `v5.0.0-7.4.4` Every page that requires authentication gives easy, visible
+  access to logout.
+- `v5.0.0-7.4.5` Administrators can terminate the active sessions of one user
+  or of all users.
+- `v5.0.0-7.5.1` Full re-authentication is required before changes to sensitive
+  account attributes that can influence authentication, such as the email
+  address, phone number, MFA setup, or other data used for account recovery.
+- `v5.0.0-7.5.2` Users can view all of their active sessions and, after
+  authenticating again with at least one factor, terminate any or all of them.
+- `v5.0.0-7.6.1` Session lifetime and termination between relying parties and
+  identity providers behave as documented, forcing re-authentication when
+  needed, for example when the maximum time between IdP authentication events
+  is reached.
+- `v5.0.0-7.6.2` Creating a session requires the user's consent or an explicit
+  action, so no new application session appears without user interaction.
+
+**L3**
+- `v5.0.0-7.5.3` Highly sensitive transactions or operations require further
+  authentication with at least one factor, or a secondary verification, before
+  they run.
+
 ---
 
 ## V8: Authorization
@@ -307,6 +495,56 @@ and field level, plus tenant isolation and administrative interfaces.
 Source: <https://github.com/OWASP/ASVS/blob/2b300716ebbef654788d0a14d6c878cecc70c2e9/5.0/en/0x17-V8-Authorization.md>
 
 Sections: 8.1 Authorization Documentation; 8.2 General Authorization Design; 8.3 Operation Level Authorization; 8.4 Other Authorization Considerations
+
+**L1**
+- `v5.0.0-8.1.1` Documentation check: authorization documentation sets out the
+  rules that restrict access to functions and to specific data, based on the
+  consumer's permissions and the resource's attributes.
+- `v5.0.0-8.2.1` Function-level access is limited to consumers holding explicit
+  permissions.
+- `v5.0.0-8.2.2` Data-specific access is limited to consumers with explicit
+  permissions on the specific data items, mitigating IDOR and BOLA.
+- `v5.0.0-8.3.1` Authorization rules are enforced in a trusted service layer,
+  not in controls an untrusted consumer can manipulate, such as client-side
+  JavaScript.
+
+**L2**
+- `v5.0.0-8.1.2` Documentation check: the authorization documentation defines
+  field-level restrictions for both reading and writing, based on consumer
+  permissions and resource attributes; these rules may depend on other
+  attributes of the data object, such as its state or status.
+- `v5.0.0-8.2.3` Field-level access is limited to consumers with explicit
+  permissions on the specific fields, mitigating BOPLA.
+- `v5.0.0-8.4.1` Multi-tenant applications use cross-tenant controls so one
+  consumer's operations can never affect tenants they have no permission to
+  interact with.
+
+**L3**
+- `v5.0.0-8.1.3` Documentation check: the environmental and contextual
+  attributes used for security decisions, including authentication decisions
+  (time of day, user location, IP address, device and similar), are documented.
+- `v5.0.0-8.1.4` Documentation check: authentication and authorization
+  documentation explains how environmental and contextual factors feed
+  decisions on top of function-level, data-specific and field-level rules,
+  including the attributes evaluated, risk thresholds and the actions taken
+  (allow, challenge, deny, step-up authentication).
+- `v5.0.0-8.2.4` Adaptive controls based on a consumer's environmental and
+  contextual attributes (time of day, location, IP address, device) apply to
+  authentication and authorization decisions as documented, both when a new
+  session starts and during an existing session.
+- `v5.0.0-8.3.2` Changes to values that authorization decisions depend on take
+  effect immediately. Where that is impossible, for example for data inside
+  self-contained tokens, mitigating controls alert when a consumer acts after
+  losing authorization and revert the change; this alternative does not stop
+  information leakage.
+- `v5.0.0-8.3.3` Access to an object is decided by the originating subject's
+  permissions, not by those of an intermediary or service acting on its behalf.
+  For example, a downstream service should rely on the consumer's own token,
+  not a machine-to-machine token issued to the first service.
+- `v5.0.0-8.4.2` Administrative interfaces are protected by multiple layers,
+  including continuous identity verification, device security posture
+  assessment and contextual risk analysis, so network location or trusted
+  endpoints are never the sole authorization factor.
 
 ---
 
