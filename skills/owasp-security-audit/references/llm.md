@@ -521,11 +521,11 @@ similarity search; embedding inversion (embeddings-only storage is not
 a safe harbor); retrieval-time poisoning; retrieval jamming with
 blocker documents; membership inference from similarity scores;
 semantic-cache and dedup poisoning; and multimodal embedding poisoning.
-Related items: indirect injection through retrieved content is
-`LLM01:2026`, serialization flaws in vector-store libraries are
-`LLM04:2026`, poisoning of the embedding model itself is `LLM05:2026`,
-and agent-memory attacks that do not rely on embedding geometry are
-`ASI06`.
+Adjacent items live elsewhere: injection delivered via retrieved content
+is covered by `LLM01:2026`, deserialization bugs in vector-store
+libraries by `LLM04:2026`, and a tampered or backdoored embedding model
+by `LLM05:2026`. Attacks on agent memory that never touch embedding
+geometry belong to `ASI06`.
 
 **Detection signals**
 - Single vector index shared across tenants with filter-only isolation;
@@ -559,8 +559,9 @@ and agent-memory attacks that do not rely on embedding geometry are
   inside the query, before anything reaches the prompt.
 - Record provenance (source, ingestion time, trust tier, pipeline
   version) for every embedding so a bad batch can be invalidated.
-- Do not return raw similarity scores; rate-limit endpoints that could
-  be queried as oracles.
+- Clients receive generated answers only, never raw similarity scores or
+  distances, and query volume on endpoints usable for membership probing
+  is throttled.
 - Treat vector backups and embeddings as equivalent to the source
   documents for breach assessment, and delete embeddings when the source
   is deleted.
