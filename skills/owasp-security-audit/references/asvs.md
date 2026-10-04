@@ -366,6 +366,60 @@ Source: <https://github.com/OWASP/ASVS/blob/2b300716ebbef654788d0a14d6c878cecc70
 
 Sections: 4.1 Generic Web Service Security; 4.2 HTTP Message Structure Validation; 4.3 GraphQL; 4.4 WebSocket
 
+**L1**
+- `v5.0.0-4.1.1` Every response that has a body sends a `Content-Type` header
+  matching the real content, with a charset parameter (UTF-8, ISO-8859-1) where
+  the media type calls for one, such as `text/*` and the XML types.
+- `v5.0.0-4.4.1` All WebSocket connections run over TLS (WSS).
+
+**L2**
+- `v5.0.0-4.1.2` Only endpoints meant for manual browser access redirect HTTP to
+  HTTPS automatically; other services and API endpoints do not redirect
+  transparently, so a client mistakenly sending plain HTTP is noticed instead
+  of silently leaking sensitive data.
+- `v5.0.0-4.1.3` Headers the application relies on that an intermediary sets (a
+  load balancer, proxy or backend-for-frontend), such as `X-Real-IP`,
+  `X-Forwarded-*` or `X-User-ID`, cannot be overridden by the end user.
+- `v5.0.0-4.2.1` Every component in the path (load balancers, firewalls,
+  application servers) finds message boundaries with the right mechanism for
+  the HTTP version, defeating request smuggling. In HTTP/1.x a
+  `Transfer-Encoding` header means `Content-Length` is ignored; in HTTP/2 and
+  HTTP/3 a `Content-Length` header must agree with the length of the DATA
+  frames.
+- `v5.0.0-4.3.1` GraphQL and similar data-layer expressions are protected from
+  denial of service by expensive nested queries, using a query allowlist, depth
+  limits, amount limits or query cost analysis.
+- `v5.0.0-4.3.2` GraphQL introspection is switched off in production, unless the
+  API is intended for use by other parties.
+- `v5.0.0-4.4.2` The initial WebSocket HTTP handshake checks the `Origin` header
+  against the origins the application allows.
+- `v5.0.0-4.4.3` If normal session management cannot serve a WebSocket,
+  dedicated tokens are used and they meet the session management
+  requirements.
+- `v5.0.0-4.4.4` When an existing HTTPS session moves to a WebSocket channel,
+  the dedicated WebSocket token is first obtained or validated through the
+  already authenticated HTTPS session.
+
+**L3**
+- `v5.0.0-4.1.4` Only HTTP methods the application or API explicitly supports
+  work (OPTIONS during preflight included); unused methods are blocked.
+- `v5.0.0-4.1.5` Highly sensitive requests or transactions, or ones crossing
+  several systems, carry per-message digital signatures on top of transport
+  protection.
+- `v5.0.0-4.2.2` When the application generates HTTP messages, the
+  `Content-Length` header never conflicts with the content length given by the
+  protocol framing, preventing request smuggling.
+- `v5.0.0-4.2.3` The application neither sends nor accepts HTTP/2 or HTTP/3
+  messages carrying connection-specific headers such as `Transfer-Encoding`,
+  avoiding response splitting and header injection.
+- `v5.0.0-4.2.4` HTTP/2 and HTTP/3 requests are accepted only when header names
+  and values contain no CR, LF or CRLF sequence, preventing header injection.
+- `v5.0.0-4.2.5` When backend or frontend code builds outgoing requests, it
+  validates or sanitizes so URIs (such as API calls) and headers (such as
+  `Authorization` or `Cookie`) never grow too long for the receiver to accept,
+  a denial of service like an oversized cookie that makes the server always
+  answer with an error.
+
 ---
 
 ## V5: File Handling
@@ -376,6 +430,48 @@ files are stored and how they are served back.
 Source: <https://github.com/OWASP/ASVS/blob/2b300716ebbef654788d0a14d6c878cecc70c2e9/5.0/en/0x14-V5-File-Handling.md>
 
 Sections: 5.1 File Handling Documentation; 5.2 File Upload and Content; 5.3 File Storage; 5.4 File Download
+
+**L1**
+- `v5.0.0-5.2.1` Uploads are limited to a size the application can process
+  without degraded performance or a denial of service.
+- `v5.0.0-5.2.2` Each accepted file, including one inside an archive such as a
+  zip, has its extension compared with the expected extensions and its content
+  checked to match the claimed type (magic bytes, image re-writing,
+  specialized validation libraries). At L1 this may concentrate on files used
+  for business or security decisions; from L2 it applies to every accepted
+  file.
+- `v5.0.0-5.3.1` Files created from untrusted input and kept in a public folder
+  are never run as server-side code when requested directly over HTTP.
+- `v5.0.0-5.3.2` File paths for file operations are built from internally
+  generated or trusted data; if user-submitted filenames or metadata must be
+  used, they get strict validation and sanitization, guarding against path
+  traversal, LFI, RFI and SSRF.
+
+**L2**
+- `v5.0.0-5.1.1` Documentation (a documentation check) defines, for each upload
+  feature, the permitted file types, expected extensions and maximum size
+  including unpacked size, and says how files are made safe to download and
+  process, including what happens when a malicious file is found.
+- `v5.0.0-5.2.3` Compressed files (zip, gz, docx, odt) are checked before
+  extraction against a maximum uncompressed size and a maximum file count.
+- `v5.0.0-5.4.1` User-submitted filenames, even in a JSON, JSONP or URL
+  parameter, are validated or ignored, and the response names the file in the
+  `Content-Disposition` header.
+- `v5.0.0-5.4.2` Filenames in served output (response headers, email
+  attachments) are encoded or sanitized, for instance per RFC 6266, keeping the
+  document structure intact and blocking injection.
+- `v5.0.0-5.4.3` Files from untrusted sources go through antivirus scanning, so
+  known malicious content is not served.
+
+**L3**
+- `v5.0.0-5.2.4` A per-user file size quota and file count limit are enforced so
+  one user cannot exhaust storage.
+- `v5.0.0-5.2.5` Uploaded archives containing symlinks are refused unless truly
+  required, in which case an allowlist limits what they may point to.
+- `v5.0.0-5.2.6` Uploaded images whose pixel dimensions exceed the allowed
+  maximum are rejected, stopping pixel flood attacks.
+- `v5.0.0-5.3.3` Server-side processing such as decompression disregards path
+  information supplied by the user, preventing flaws like zip slip.
 
 ---
 
@@ -656,6 +752,33 @@ Source: <https://github.com/OWASP/ASVS/blob/2b300716ebbef654788d0a14d6c878cecc70
 
 Sections: 9.1 Token source and integrity; 9.2 Token content
 
+**L1**
+- `v5.0.0-9.1.1` A self-contained token is validated through its signature or
+  MAC to detect tampering before any of its contents is trusted.
+- `v5.0.0-9.1.2` Only allowlisted algorithms may create or verify tokens in a
+  given context. The list names the permitted algorithms (ideally only
+  symmetric or only asymmetric) and excludes the `None` algorithm; supporting
+  both kinds needs extra controls against key confusion.
+- `v5.0.0-9.1.3` Key material for validating tokens comes from trusted,
+  pre-configured sources for the issuer, so attackers cannot choose their own
+  keys. For JWTs and other JWS structures the `jku`, `x5u` and `jwk` headers
+  are validated against an allowlist of trusted sources.
+- `v5.0.0-9.2.1` When token data carries a validity period, the token is
+  accepted only inside it; for JWTs this means checking the `nbf` and `exp`
+  claims.
+
+**L2**
+- `v5.0.0-9.2.2` The receiving service checks that the token is of the right
+  type and meant for the purpose at hand: only access tokens drive
+  authorization decisions, and only ID Tokens prove user authentication.
+- `v5.0.0-9.2.3` A service accepts only tokens meant for it (audience); for
+  JWTs, the `aud` claim is checked against an allowlist held by the service.
+- `v5.0.0-9.2.4` An issuer that signs tokens for several audiences with one
+  private key includes an audience restriction that uniquely identifies each
+  intended audience, so a token cannot be replayed elsewhere. If audience
+  identifiers are provisioned dynamically, the issuer validates them to stop
+  audience impersonation.
+
 ---
 
 ## V10: OAuth and OIDC
@@ -683,6 +806,82 @@ Source: <https://github.com/OWASP/ASVS/blob/2b300716ebbef654788d0a14d6c878cecc70
 
 Sections: 11.1 Cryptographic Inventory and Documentation; 11.2 Secure Cryptography Implementation; 11.3 Encryption Algorithms; 11.4 Hashing and Hash-based Functions; 11.5 Random Values; 11.6 Public Key Cryptography; 11.7 In-Use Data Cryptography
 
+**L1**
+- `v5.0.0-11.3.1` Insecure block modes such as ECB and weak padding schemes such
+  as PKCS#1 v1.5 are not used.
+- `v5.0.0-11.3.2` Only approved ciphers and modes are used, with AES-GCM as the
+  stated example.
+- `v5.0.0-11.4.1` Only approved hash functions serve general cryptographic needs
+  (digital signatures, HMAC, KDFs, random bit generation); disallowed ones, MD5
+  for instance, are not used for any cryptographic purpose.
+
+**L2**
+- `v5.0.0-11.1.1` A documented policy covers cryptographic key management and a
+  key lifecycle that follows a standard such as NIST SP 800-57, including
+  avoiding over-sharing of keys (a shared secret held by no more than two
+  parties, a private key by one) (a documentation check).
+- `v5.0.0-11.1.2` A cryptographic inventory is made, kept current and reviewed
+  regularly. It lists all keys, algorithms and certificates the application
+  uses, records where keys may and may not be used, and which kinds of data
+  they may protect (a documentation check).
+- `v5.0.0-11.2.1` Cryptographic operations use industry-validated
+  implementations, whether libraries or hardware-accelerated ones.
+- `v5.0.0-11.2.2` The design allows crypto agility: random number generators,
+  authenticated encryption, MACs, hashes, key lengths, rounds, ciphers and modes
+  stay replaceable through configuration or upgrade whenever needed, so a
+  cryptographic break can be answered. Replacing keys and passwords and re-encrypting data must
+  also be possible, easing a later move to post-quantum cryptography.
+- `v5.0.0-11.2.3` Every cryptographic primitive offers at least 128 bits of
+  security given its algorithm, key size and configuration (a 256-bit elliptic
+  curve key is roughly 128 bits; RSA needs 3072 bits for the same).
+- `v5.0.0-11.3.3` Encrypted data is protected against unauthorized change, by
+  preference with an approved authenticated encryption method or an approved
+  cipher paired with an approved MAC.
+- `v5.0.0-11.4.2` Passwords are stored with an approved, computationally
+  intensive key derivation (password hashing) function, its parameters set from
+  current guidance and balancing security against performance so brute force
+  stays hard enough.
+- `v5.0.0-11.4.3` Hash functions used in signatures, data authentication or
+  integrity are collision resistant with suitable bit lengths: output of at
+  least 256 bits when collision resistance matters, at least 128 bits when only
+  second pre-image resistance matters.
+- `v5.0.0-11.4.4` Deriving secret keys from passwords uses approved key
+  derivation functions with key stretching, parameters balancing security and
+  performance so brute force cannot compromise the derived key.
+- `v5.0.0-11.5.1` Every random number or string meant to be unguessable comes
+  from a CSPRNG and carries at least 128 bits of entropy; UUIDs do not satisfy
+  this.
+- `v5.0.0-11.6.1` Only approved algorithms and modes are used for key
+  generation and seeding and for signature creation and verification, and key
+  generation must not yield keys open to known attacks (RSA keys weak to Fermat
+  factorization, for example).
+
+**L3**
+- `v5.0.0-11.1.3` Cryptographic discovery mechanisms locate every use of
+  cryptography in the system: encryption, hashing and signing.
+- `v5.0.0-11.1.4` A cryptographic inventory is maintained together with a
+  documented plan for migrating to new standards such as post-quantum
+  cryptography (a documentation check).
+- `v5.0.0-11.2.4` All cryptographic operations run in constant time, with no
+  short-circuiting in comparisons, calculations or returns that could leak
+  information.
+- `v5.0.0-11.2.5` Cryptographic modules fail securely, handling errors so they
+  open no weakness such as a padding oracle.
+- `v5.0.0-11.3.4` A nonce, IV or other single-use number is never reused for
+  more than one pairing of encryption key and data element, and is generated by
+  a method suited to the algorithm.
+- `v5.0.0-11.3.5` Any pairing of an encryption algorithm with a MAC operates as
+  encrypt-then-MAC.
+- `v5.0.0-11.5.2` The random number generator is designed to stay secure even
+  under heavy demand.
+- `v5.0.0-11.6.2` Key exchange (such as Diffie-Hellman) uses approved
+  algorithms with secure parameters, preventing attacks on key establishment
+  that enable adversary-in-the-middle or cryptographic breaks.
+- `v5.0.0-11.7.1` Full memory encryption protects sensitive data while it is in
+  use, keeping out unauthorized users and processes.
+- `v5.0.0-11.7.2` Data minimization limits what is exposed during processing,
+  and data is encrypted right after use or as soon as feasible.
+
 ---
 
 ## V12: Secure Communication
@@ -693,6 +892,44 @@ security of traffic between internal services.
 Source: <https://github.com/OWASP/ASVS/blob/2b300716ebbef654788d0a14d6c878cecc70c2e9/5.0/en/0x21-V12-Secure-Communication.md>
 
 Sections: 12.1 General TLS Security Guidance; 12.2 HTTPS Communication with External Facing Services; 12.3 General Service to Service Communication Security
+
+**L1**
+- `v5.0.0-12.1.1` Only the latest recommended TLS versions (TLS 1.2 and 1.3 are
+  the examples) are enabled, and the newest is the preferred one.
+- `v5.0.0-12.2.1` TLS covers all connectivity between a client and an external
+  facing HTTP-based service, without falling back to insecure or unencrypted
+  communication.
+- `v5.0.0-12.2.2` External facing services use publicly trusted TLS
+  certificates.
+
+**L2**
+- `v5.0.0-12.1.2` Only recommended cipher suites are enabled, the strongest
+  preferred. At L3, only suites that provide forward secrecy may be supported.
+- `v5.0.0-12.1.3` mTLS client certificates are confirmed trusted before the
+  identity in the certificate is used for authentication or authorization.
+- `v5.0.0-12.3.1` An encrypted protocol such as TLS protects every inbound and
+  outbound connection of the application, including those to monitoring and
+  management tools, remote access and SSH, middleware, databases, mainframes,
+  partner systems and external APIs, with no fallback to insecure protocols.
+- `v5.0.0-12.3.2` TLS clients validate the certificate a server presents before
+  communicating with it.
+- `v5.0.0-12.3.3` TLS or another suitable transport encryption protects all
+  connections between internal HTTP-based services, with no fallback to
+  insecure or unencrypted traffic.
+- `v5.0.0-12.3.4` Internal service TLS connections rely on trusted
+  certificates; where internally generated or self-signed ones are used, the
+  consuming service trusts only the specific internal CAs and specific
+  self-signed certificates.
+
+**L3**
+- `v5.0.0-12.1.4` Certificate revocation, such as OCSP stapling, is enabled and
+  configured properly.
+- `v5.0.0-12.1.5` Encrypted Client Hello (ECH) is enabled in the TLS settings so
+  metadata such as the server name indication is not exposed in the handshake.
+- `v5.0.0-12.3.5` Services talking to each other inside a system authenticate
+  strongly so each endpoint is verified, using methods such as TLS client
+  authentication built on public-key infrastructure and resistant to replay.
+  For microservices, a service mesh can ease certificate management.
 
 ---
 
