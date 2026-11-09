@@ -1,7 +1,7 @@
 # OWASP Security Skills
 
 ![License](https://img.shields.io/badge/license-MIT-green)
-![Version](https://img.shields.io/badge/version-1.0.0-blue)
+![Version](https://img.shields.io/badge/version-1.1.0-blue)
 ![Claude Code](https://img.shields.io/badge/Claude%20Code-plugin-5A67D8)
 ![OWASP](https://img.shields.io/badge/OWASP-aligned-orange)
 
