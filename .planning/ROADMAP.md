@@ -134,7 +134,18 @@ Full phase detail archived: [milestones/v1.0-ROADMAP.md](milestones/v1.0-ROADMAP
   3. `SKILL.md`'s frontmatter description, `docs/SKILL-STRUCTURE.md`'s verbatim quote blocks, and `README.md`'s coverage matrix all name the same set of editions with matching retrieval dates — LLM 2026, ASVS 5.0.0, Kubernetes 2022 (2025 footnoted), MASVS 2.1.0 with MASWE v1.0.0 as companion, Top 10 2025, API 2023, Agentic 2026 — and `scripts/lint_skill_md.py` still passes
   4. `docs/SKILL-STRUCTURE.md`'s SKILL.md quote blocks are byte-identical to the live SKILL.md descriptions, proving v1.0's QUAL-01 drift (a "verbatim" mirror that had silently gone stale) has not recurred
 
-**Plans**: TBD
+**Plans**: 3 plans
+**Wave 1**
+
+- [ ] 10-01-PLAN.md — Verify and port the three upstream web edits as a standalone patch-base commit, re-sync the SKILL-STRUCTURE mirror, carry the LLM 2026 label to the SKILL.md index and README row, and add `scripts/check_edition_consistency.py` (mirror byte-identity, stale-pattern denylist with commented allow-list, README-matrix vs banners) with a ship dry-run onto origin/main (SWEEP-01, SWEEP-02)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
+- [ ] 10-02-PLAN.md — MASVS tiers renamed Baseline/Hardened/High-assurance with header (MAS-R) and intro (D-04..D-07); K8s Sources pointer and one re-fetched 2025-status date (D-08/D-09); MASWE `_indexes` key (D-10); SCP MASVS link (D-11); ASVS structural notes matched to the pinned mapping (D-12); each guarded by a checker rule, 2022 K-anchor proven (SWEEP-01)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+
+- [ ] 10-03-PLAN.md — Description names MASVS 2.1.0 with its MASWE companion (mirror in the same commit), README Top 10 gap labels moved to 2025, checker documented in README and CONTRIBUTING, then the phase gate: exact 25-FAIL red set at the port commit, mutation probes, recorded D-13 greps with positive controls, scope gate, ship dry-run and the post-verification ship recipe (SWEEP-01, SWEEP-02)
 
 ## Progress
 
@@ -152,7 +163,7 @@ Phases execute in numeric order: 6 → 7 → 8 → 9 → 10 (Phase 9 is independ
 | 7. LLM Top 10 2026 Refresh | v1.1 | 0/TBD | Complete    | 2026-10-04 |
 | 8. ASVS 5.0.0 V-Series Remap | v1.1 | 0/3 | Complete    | 2026-10-04 |
 | 9. MASWE Companion Addition | v1.1 | 0/1 | Complete    | 2026-11-09 |
-| 10. Cross-Cutting Consistency Sweep | v1.1 | 0/TBD | Not started | - |
+| 10. Cross-Cutting Consistency Sweep | v1.1 | 0/3 | Planned | - |
 
 ## Requirement Coverage (v1.1)
 
