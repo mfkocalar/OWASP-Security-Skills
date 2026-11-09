@@ -3,18 +3,15 @@
 
 Checks performed:
 - Mirror: each skills/*/SKILL.md `description:` line appears exactly once, byte for byte, in docs/SKILL-STRUCTURE.md.
-- Stale patterns: LLM 2025 labels, MASVS tier/level wording; every tracked text line is matched against RULES, history sits in ALLOW.
+- Stale patterns: every tracked text line is matched against RULES (LLM, MASVS, K8s, ASVS 4.0.3); history sits in ALLOW.
 - README matrix: each coverage-matrix row's edition and `retrieved` date equal its reference file's banner.
 
 Design rules:
-- Stdlib only. Each check is soft: it appends results and never raises. Allow-listed hits print as PASS lines.
-- JSON output by default; `--format text` ends with a RESULT line. Exit 0 if every result passed, else 1.
+- Stdlib only; each check is soft (appends results, never raises); allow-listed hits print as PASS. JSON by default;
+  `python3 scripts/check_edition_consistency.py --format text` ends with a RESULT line. Exit 0 if all passed, else 1.
 - Excludes itself from any scan; never executes file-derived content (regex only, no eval or exec).
 - The stale scan lists tracked files with one fixed-argv `git ls-files -z` (no shell), or walks a snapshot that has
   no `.git`, so its scope equals `git grep`'s. A missing or failing git fails closed; it never walks.
-
-Usage:
-    python3 scripts/check_edition_consistency.py --format text
 """
 from __future__ import annotations
 
@@ -44,19 +41,20 @@ RULES = [
     ("llm-2025-code", re.compile(r"LLM\d{2}:2025"), None),  # LLM category code on the superseded 2025 edition
     ("llm-2025-label", re.compile(r"LLM(?: Top ?10)?(?: \(|\s)2025\b"), None),  # LLM label naming the 2025 edition
     ("llm-readme-row", re.compile(r"LLM Top 10\*\*\s*\|\s*2025\b"), None),  # README matrix LLM row still on 2025
-    # masvs.md's own tiers are Baseline/Hardened/High-assurance; scoped to masvs.md since asvs.md's L1-L3 are real ASVS levels
-    ("masvs-tier-label", re.compile(r"\*\*L[123]\*\*|\(L3 ?/ ?R\)"), (_A + "masvs.md",)),
+    ("masvs-tier-label", re.compile(r"\*\*L[123]\*\*|\(L3 ?/ ?R\)"), (_A + "masvs.md",)),  # not asvs.md: real ASVS levels
     ("masvs-level", re.compile(r"MASVS[ -]L[123]\b"), None),  # MASVS defines no levels (MAS profiles are MAS-L1, MAS-L2, MAS-R)
     ("k8s-2025-code", re.compile(r"\b2025 K(?:0[1-9]|10)\b|\bK(?:0[1-9]|10):2025\b"), None),  # 2022 stays the K8s anchor
+    ("asvs-4.0.3", re.compile(r"4\.0\.3"), None),  # live ASVS 4.0.3 reference; the 5.0.0 mapping history is in ALLOW
+    ("asvs-4-edition", re.compile(r"ASVS\s*v?4(?:\.\d)?\b", re.I), None),  # ASVS v4 edition label, never allow-listed
 ]
-# (rule, path, kind, matcher, reason). kind `file`: whole file (matcher None); `line`: regex searched in the hit
-# line; `section`: hit under a `## ` heading starting with the matcher string. Never by line number or whole repo.
+# (rule, path, kind, matcher, reason). kind `file`: whole file (matcher None); `line`: regex searched in the hit line;
+# `section`: hit under a `## ` heading starting with the matcher string. Never by line number or whole repo.
 ALLOW = [
-    # The 2025 -> 2026 crosswalk appendix cites an upstream figure by its file name.
-    ("llm-2025-label", _A + "llm.md", "line", re.compile(r"Bump Chart\.svg"),
-     "upstream figure file name in the 2025 → 2026 crosswalk appendix"),
-    ("k8s-2025-code", _A + "kubernetes-top10.md", "section", "Appendix: 2022",
-     "the labeled 2022 → 2025 appendix; 2022 stays the anchor (human decision 2026-09-18)"),
+    ("llm-2025-label", _A + "llm.md", "line", re.compile(r"Bump Chart\.svg"), "upstream figure file name (2025 → 2026 crosswalk)"),
+    ("k8s-2025-code", _A + "kubernetes-top10.md", "section", "Appendix: 2022", "labeled 2022 → 2025 appendix; 2022 stays the anchor"),
+    ("asvs-4.0.3", _A + "asvs.md", "line", re.compile(r"mapping_v(?:4\.0\.3_to_v5\.0\.0|5\.0\.0_to_v4\.0\.3)\.yml"), "official mapping-file name"),
+    ("asvs-4.0.3", _A + "asvs.md", "section", "Translating 4.0.3 IDs", "intentional 4.0.3 to 5.0.0 translation guidance (D-13)"),
+    ("asvs-4.0.3", _A + "owasp-urls.json", "line", re.compile(r'"asvs_5_0_0_source"'), "the mapping-file citation (D-13)"),
 ]
 # (README row label, reference path, expected edition)
 README_MATRIX = [
@@ -171,8 +169,7 @@ def main() -> int:
 def _emit(results: list[CheckResult], fmt: str) -> int:
     failed = any(not r.passed for r in results)
     if fmt == "json":
-        json.dump({"results": [asdict(r) for r in results], "passed": not failed}, sys.stdout, indent=2)
-        print()
+        print(json.dumps({"results": [asdict(r) for r in results], "passed": not failed}, indent=2))
     else:
         print(f"Edition consistency: {len(results)} result(s).")
         for r in results:
