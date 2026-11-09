@@ -32,8 +32,8 @@ Requirements for the v1.1 milestone. Each maps to a roadmap phase.
 
 ### Cross-Cutting Consistency Sweep
 
-- [ ] **SWEEP-01**: A repo-wide grep confirms zero stale references to the old LLM0x codes, old K0x codes, or 4.0.3 ASVS chapter numbers remain outside intentionally-archived history
-- [ ] **SWEEP-02**: `SKILL.md`'s frontmatter description, `docs/SKILL-STRUCTURE.md`'s verbatim mirror, and `README.md`'s coverage matrix are re-synced to the newly-refreshed editions
+- [x] **SWEEP-01**: A repo-wide grep confirms zero stale references to the old LLM0x codes, old K0x codes, or 4.0.3 ASVS chapter numbers remain outside intentionally-archived history
+- [x] **SWEEP-02**: `SKILL.md`'s frontmatter description, `docs/SKILL-STRUCTURE.md`'s verbatim mirror, and `README.md`'s coverage matrix are re-synced to the newly-refreshed editions
 
 ## Out of Scope
 
@@ -63,8 +63,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | ASVS-03 | Phase 8 | Complete |
 | MASVS-01 | Phase 9 | Complete |
 | MASVS-02 | Phase 9 | Complete |
-| SWEEP-01 | Phase 10 | Pending |
-| SWEEP-02 | Phase 10 | Pending |
+| SWEEP-01 | Phase 10 | Complete |
+| SWEEP-02 | Phase 10 | Complete |
 
 **Coverage:**
 

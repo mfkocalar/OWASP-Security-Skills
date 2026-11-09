@@ -37,7 +37,7 @@ Full phase detail archived: [milestones/v1.0-ROADMAP.md](milestones/v1.0-ROADMAP
 - [x] **Phase 7: LLM Top 10 2026 Refresh** - Re-anchor `llm.md` to LLM01:2026–LLM10:2026 with re-fetched per-item content, sweeping all seven files that cite LLM0x by value (completed 2026-10-04)
 - [x] **Phase 8: ASVS 5.0.0 V-Series Remap** - Close v1.0's deferred remap: 4.0.3 chapter numbering → the confirmed 17-chapter 5.0.0 V-series, with requirement IDs checked against the official mapping YAML (completed 2026-10-04)
 - [x] **Phase 9: MASWE Companion Addition** - Add a proper MASWE v1.0.0 section to `masvs.md` naming the MASVS➡MASWE➡MASTG pipeline, with MASVS itself staying at 2.1.0 (completed 2026-11-09)
-- [ ] **Phase 10: Cross-Cutting Consistency Sweep** - Prove one consistent edition story repo-wide: zero stale IDs, and the SKILL.md/SKILL-STRUCTURE.md/README trio re-synced
+- [x] **Phase 10: Cross-Cutting Consistency Sweep** - Prove one consistent edition story repo-wide: zero stale IDs, and the SKILL.md/SKILL-STRUCTURE.md/README trio re-synced (completed 2026-11-09)
 
 ## Phase Details
 
@@ -134,7 +134,7 @@ Full phase detail archived: [milestones/v1.0-ROADMAP.md](milestones/v1.0-ROADMAP
   3. `SKILL.md`'s frontmatter description, `docs/SKILL-STRUCTURE.md`'s verbatim quote blocks, and `README.md`'s coverage matrix all name the same set of editions with matching retrieval dates — LLM 2026, ASVS 5.0.0, Kubernetes 2022 (2025 footnoted), MASVS 2.1.0 with MASWE v1.0.0 as companion, Top 10 2025, API 2023, Agentic 2026 — and `scripts/lint_skill_md.py` still passes
   4. `docs/SKILL-STRUCTURE.md`'s SKILL.md quote blocks are byte-identical to the live SKILL.md descriptions, proving v1.0's QUAL-01 drift (a "verbatim" mirror that had silently gone stale) has not recurred
 
-**Plans**: 2/3 plans executed
+**Plans**: 3/3 plans complete
 **Wave 1**
 
 - [x] 10-01-PLAN.md — Verify and port the three upstream web edits as a standalone patch-base commit, re-sync the SKILL-STRUCTURE mirror, carry the LLM 2026 label to the SKILL.md index and README row, and add `scripts/check_edition_consistency.py` (mirror byte-identity, stale-pattern denylist with commented allow-list, README-matrix vs banners) with a ship dry-run onto origin/main (SWEEP-01, SWEEP-02)
@@ -163,7 +163,7 @@ Phases execute in numeric order: 6 → 7 → 8 → 9 → 10 (Phase 9 is independ
 | 7. LLM Top 10 2026 Refresh | v1.1 | 0/TBD | Complete    | 2026-10-04 |
 | 8. ASVS 5.0.0 V-Series Remap | v1.1 | 0/3 | Complete    | 2026-10-04 |
 | 9. MASWE Companion Addition | v1.1 | 0/1 | Complete    | 2026-11-09 |
-| 10. Cross-Cutting Consistency Sweep | v1.1 | 3/3 | In Progress | - |
+| 10. Cross-Cutting Consistency Sweep | v1.1 | 3/3 | Complete    | 2026-11-09 |
 
 ## Requirement Coverage (v1.1)
 
