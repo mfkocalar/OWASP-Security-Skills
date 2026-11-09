@@ -393,7 +393,7 @@ the diff.
 - `references/kubernetes-top10.md` — OWASP Kubernetes Top 10 (2022
   edition): pod hardening, RBAC, secrets, network segmentation, policy
   enforcement, cluster component configuration.
-- `references/llm.md` — OWASP LLM Top 10 (2025): prompt injection,
+- `references/llm.md` — OWASP LLM Top 10 (2026): prompt injection,
   sensitive information disclosure, supply chain, data/model
   poisoning, improper output handling, excessive agency, and more.
 - `references/agentic.md` — OWASP Agentic Applications Top 10 (2026):
