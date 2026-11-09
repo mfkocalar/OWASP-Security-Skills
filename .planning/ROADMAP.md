@@ -145,7 +145,7 @@ Full phase detail archived: [milestones/v1.0-ROADMAP.md](milestones/v1.0-ROADMAP
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
-- [ ] 10-03-PLAN.md — Description names MASVS 2.1.0 with its MASWE companion (mirror in the same commit), README Top 10 gap labels moved to 2025, checker documented in README and CONTRIBUTING, then the phase gate: exact 25-FAIL red set at the port commit, mutation probes, recorded D-13 greps with positive controls, scope gate, ship dry-run and the post-verification ship recipe (SWEEP-01, SWEEP-02)
+- [x] 10-03-PLAN.md — Description names MASVS 2.1.0 with its MASWE companion (mirror in the same commit), README Top 10 gap labels moved to 2025, checker documented in README and CONTRIBUTING, then the phase gate: exact 25-FAIL red set at the port commit, mutation probes, recorded D-13 greps with positive controls, scope gate, ship dry-run and the post-verification ship recipe (SWEEP-01, SWEEP-02)
 
 ## Progress
 
@@ -163,7 +163,7 @@ Phases execute in numeric order: 6 → 7 → 8 → 9 → 10 (Phase 9 is independ
 | 7. LLM Top 10 2026 Refresh | v1.1 | 0/TBD | Complete    | 2026-10-04 |
 | 8. ASVS 5.0.0 V-Series Remap | v1.1 | 0/3 | Complete    | 2026-10-04 |
 | 9. MASWE Companion Addition | v1.1 | 0/1 | Complete    | 2026-11-09 |
-| 10. Cross-Cutting Consistency Sweep | v1.1 | 0/3 | In Progress | - |
+| 10. Cross-Cutting Consistency Sweep | v1.1 | 3/3 | In Progress | - |
 
 ## Requirement Coverage (v1.1)
 
