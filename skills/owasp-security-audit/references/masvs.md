@@ -55,6 +55,7 @@ beta-era IDs no longer apply.
 | MASWE ID   | Title                                                | MASVS group   |
 | ---------- | ---------------------------------------------------- | ------------- |
 | MASWE-0001 | Sensitive Data Stored Unencrypted in Private Storage | MASVS-STORAGE |
+| MASWE-0026 | Network Traffic Not Encrypted                        | MASVS-NETWORK |
 
 ## How to apply
 
