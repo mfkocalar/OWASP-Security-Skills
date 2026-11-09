@@ -16,10 +16,14 @@ No newer tag found.
 
 ## Structure
 
-MASVS organizes requirements into **8 control groups**. Each has
-verification levels L1 (baseline), L2 (defense-in-depth for apps
-handling sensitive data), and — for apps requiring resilience against
-tampering — L3 / R (resiliency) requirements.
+MASVS organizes requirements into **8 control groups**. Since v2.0.0
+the standard defines no verification levels of its own: OWASP moved
+them to the MAS Testing Profiles (<https://mas.owasp.org/Profiles/>),
+namely the security profiles MAS-L1 (Essential Security), MAS-L2
+(Advanced Security) and MAS-R (Resilient Security), and the privacy
+profile MAS-P (Baseline Privacy). The tier subheadings in the group
+sections below are this skill's own review-depth checklist, not
+MASVS-defined levels.
 
 | Code         | Group             | Focus                                    |
 | ------------ | ----------------- | ---------------------------------------- |
