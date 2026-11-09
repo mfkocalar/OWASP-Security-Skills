@@ -484,24 +484,28 @@ String-replacement sweep, so all five categories answered:
 | A3 | The README sentence at lines 52-60 should list the 2025 uncovered categories as A03, A06, A08, A10 (+ possibly A07); I have not decided which set is right | Other stale-ID hit | Low-medium: a content judgment, flagged for the planner/user |
 | A4 | `.claude-plugin/*.json` keyword lists need no edit | Inventory | Low |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Should the SKILL.md frontmatter description add the MASVS edition and MASWE companion?**
    - What we know: SC3 says the description, SKILL-STRUCTURE quote blocks and README "all name the same set of editions … MASVS 2.1.0 with MASWE v1.0.0 as companion". The current description says only "MASVS," (no edition), does not mention MASWE, and says "Kubernetes Top 10 (2022)" with no 2025 footnote. Phase 9 D-11 explicitly left the description untouched and assigned "frontmatter trio" to Phase 10 [CITED: 09-CONTEXT.md D-11]. Length headroom is ~250 chars (767/1024); no angle brackets allowed.
    - What's unclear: whether "name the same set of editions" requires the description to carry every edition number, or only not contradict.
    - Recommendation: add the MASVS edition and MASWE companion in the description (for example "MASVS 2.1.0 (with MASWE v1.0.0 as a companion weakness catalogue)"), keep "Kubernetes Top 10 (2022)" without a 2025 footnote (the footnote lives in README and kubernetes-top10.md), edit SKILL.md:3 and SKILL-STRUCTURE.md:41 in the same commit, then run lint and the checker. If the user prefers minimal churn, the fallback is LLM `(2026)` only (the upstream edit) and recording that SC3 is satisfied by non-contradiction; surface this choice at plan-check time.
+   - RESOLVED: extend the description (Plan 10-03 Task 1, one commit with the docs/SKILL-STRUCTURE.md mirror). The wording is `MASVS 2.1.0 (with MASWE v1.0.0 as its companion weakness enumeration)`; "enumeration" replaces "catalogue" because Phase 9 IN-03 is deferred. `Kubernetes Top 10 (2022)` stays without a 2025 footnote.
 
 2. **README lines 52-60: which Top-10 categories are really undemonstrated?**
    - What we know: the list uses 2021-era labels (A04 Insecure Design, A06 Vulnerable & Outdated Components).
    - What's unclear: the exact corrected set (A07 may count as uncovered by the Top 10 example files).
    - Recommendation: minimal, label-only fix: `A06 Insecure Design` replaces `A04 Insecure Design`; delete `A06 Vulnerable & Outdated Components`; leave the rest and note A07 in the SUMMARY. Do not expand the sentence into new claims.
+   - RESOLVED: label-only fix as recommended (Plan 10-03 Task 2 Step A): A03, A06 Insecure Design, A08, A10. A07 goes in the SUMMARY, not the README. The new `top10-2021-label` checker rule guards it.
 
 3. **Checker default output format.**
    - D-14 says it "prints `RESULT: PASS`"; siblings print that line only with `--format text` (default JSON).
    - Recommendation: mirror siblings; use `--format text` everywhere it is invoked (README, CONTRIBUTING, VERIFICATION).
+   - RESOLVED: mirror the siblings (Plan 10-01 flagged assumption; Task 1 Step D). JSON is the default, `RESULT: PASS` prints with `--format text`, and every invocation uses `--format text`.
 
 4. **How should `Baseline` (tier) vs `MAS-P (Baseline Privacy)` (profile) be handled?**
    - User fixed the tier names. Recommendation: keep the names; ensure the D-06 sentence states the tiers are not MAS Testing Profiles (draft above does).
+   - RESOLVED: names kept (Plan 10-02 Task 1 Step C). The D-06 intro sentence says the Baseline, Hardened and High-assurance tiers are not MASVS levels, and not MAS Testing Profiles such as MAS-L1, MAS-L2 or MAS-P.
 
 ## Environment Availability
 
