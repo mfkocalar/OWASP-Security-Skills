@@ -27,8 +27,8 @@ Requirements for the v1.1 milestone. Each maps to a roadmap phase.
 
 ### MASVS / MASWE
 
-- [ ] **MASVS-01**: `masvs.md` gets a proper "Related: MASWE" section naming the MASVS➡MASWE➡MASTG pipeline, the v1.0.0 release date, and the 78-weakness/8-domain structure — MASVS itself stays at 2.1.0
-- [ ] **MASVS-02**: 1-2 illustrative `MASWE-00NN` example IDs are cross-linked to existing MASVS groups in `masvs.md`, mirroring the file's existing MASVS-group table shape
+- [x] **MASVS-01**: `masvs.md` gets a proper "Related: MASWE" section naming the MASVS➡MASWE➡MASTG pipeline, the v1.0.0 release date, and the 78-weakness/8-domain structure — MASVS itself stays at 2.1.0
+- [x] **MASVS-02**: 1-2 illustrative `MASWE-00NN` example IDs are cross-linked to existing MASVS groups in `masvs.md`, mirroring the file's existing MASVS-group table shape
 
 ### Cross-Cutting Consistency Sweep
 
@@ -61,8 +61,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | ASVS-01 | Phase 8 | Complete |
 | ASVS-02 | Phase 8 | Complete |
 | ASVS-03 | Phase 8 | Complete |
-| MASVS-01 | Phase 9 | Pending |
-| MASVS-02 | Phase 9 | Pending |
+| MASVS-01 | Phase 9 | Complete |
+| MASVS-02 | Phase 9 | Complete |
 | SWEEP-01 | Phase 10 | Pending |
 | SWEEP-02 | Phase 10 | Pending |
 
