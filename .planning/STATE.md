@@ -5,10 +5,10 @@ milestone_name: OWASP Edition Refresh
 current_phase: 10
 status: completed
 stopped_at: Phase 10 complete — all phases complete
-last_updated: "2026-11-09T20:39:27.069Z"
+last_updated: "2026-11-09T20:49:43.195Z"
 last_activity: 2026-11-09
-last_activity_desc: Phase 10 complete
-state_head: ed97626814aa16ab3bc63aa0ee4fd25a58dff84a
+last_activity_desc: Completed quick task 261109-u4a
+state_head: ce69b51d8a54b353e3e70cde0976e49118624d73
 progress:
   total_phases: 5
   completed_phases: 5
@@ -31,9 +31,9 @@ See: .planning/PROJECT.md (updated 2026-09-20)
 Phase: 10
 Plan: Not started
 Status: All phases complete
-Last activity: 2026-11-09 — Phase 10 complete
+Last activity: 2026-11-09 - Completed quick task 261109-u4a: Bump version to 1.1.0 and add What's new in 1.1 section to README
 
-Progress: [████████░░] 80% (v1.1)
+Progress: [██████████] 100% (v1.1)
 
 ## Performance Metrics
 
@@ -121,6 +121,12 @@ None yet.
 - **Phase 10 — no automated drift detection exists.** Nothing in the repo catches stale cross-references; the final sweep is the only backstop. It must also resist renumbering K-codes to 2025. Also pick up a small Phase 6 leftover: `kubernetes-top10.md` line 18 has a dead `(see Sources)` cross-reference (no `## Sources` heading exists in the file) — flagged non-blocking by both Phase 6's code review and verifier.
 - **Carried from v1.0:** a one-off post-merge Checkpoint-2 (true github-source install) remains an open confidence check, not a gate.
 - **Known tooling quirk (this repo):** `gsd state.planned-phase` silently no-ops against this prose-shaped STATE.md — reconcile STATE.md by hand after plan/execute. Sequential `gsd-execute-phase` runs here have also marked phases complete before verification; reconcile tracking when gaps are found.
+
+### Quick Tasks Completed
+
+| # | Description | Date | Commit | Directory |
+|---|-------------|------|--------|-----------|
+| 261109-u4a | Bump version to 1.1.0 and add What's new in 1.1 section to README | 2026-11-09 | ce69b51 | [261109-u4a-bump-version-to-1-1-0-and-add-what-s-new](./quick/261109-u4a-bump-version-to-1-1-0-and-add-what-s-new/) |
 
 ## Deferred Items
 
