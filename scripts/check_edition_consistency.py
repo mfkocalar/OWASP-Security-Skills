@@ -3,7 +3,7 @@
 
 Checks performed:
 - Mirror: each skills/*/SKILL.md `description:` line appears exactly once, byte for byte, in docs/SKILL-STRUCTURE.md.
-- Stale patterns: every line of every tracked text file is matched against RULES; intentional history sits in ALLOW.
+- Stale patterns: LLM 2025 labels, MASVS tier/level wording; every tracked text line is matched against RULES, history sits in ALLOW.
 - README matrix: each coverage-matrix row's edition and `retrieved` date equal its reference file's banner.
 
 Design rules:
@@ -44,6 +44,9 @@ RULES = [
     ("llm-2025-code", re.compile(r"LLM\d{2}:2025"), None),  # LLM category code on the superseded 2025 edition
     ("llm-2025-label", re.compile(r"LLM(?: Top ?10)?(?: \(|\s)2025\b"), None),  # LLM label naming the 2025 edition
     ("llm-readme-row", re.compile(r"LLM Top 10\*\*\s*\|\s*2025\b"), None),  # README matrix LLM row still on 2025
+    # masvs.md's own tiers are Baseline/Hardened/High-assurance; scoped to masvs.md since asvs.md's L1-L3 are real ASVS levels
+    ("masvs-tier-label", re.compile(r"\*\*L[123]\*\*|\(L3 ?/ ?R\)"), (_A + "masvs.md",)),
+    ("masvs-level", re.compile(r"MASVS[ -]L[123]\b"), None),  # MASVS defines no levels (MAS profiles are MAS-L1, MAS-L2, MAS-R)
 ]
 # (rule, path, kind, matcher, reason). kind `file`: whole file (matcher None); `line`: regex searched in the hit
 # line; `section`: hit under a `## ` heading starting with the matcher string. Never by line number or whole repo.
