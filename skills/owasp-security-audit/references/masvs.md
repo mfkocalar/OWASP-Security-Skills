@@ -32,6 +32,30 @@ tampering — L3 / R (resiliency) requirements.
 | MASVS-RESILIENCE | Resilience    | Anti-tamper, anti-debug (R-series)       |
 | MASVS-PRIVACY | Privacy          | PII handling, consent                    |
 
+## Related: MASWE
+
+MASVS controls are abstract by design. OWASP's companion project
+**MASWE** (Mobile Application Security Weakness Enumeration) is the
+layer between the standard and the tests: MASVS ➡ MASWE ➡ MASTG. A
+MASVS control states what must hold, a MASWE weakness is the
+platform-agnostic flaw that indicates the control failed, and a MASTG
+test (<https://mas.owasp.org/MASTG/>) is the platform-specific check
+that detects it. MASTG does not yet have a dedicated test for every
+weakness. MASWE is a separate project with its own versioning, not a
+new edition of MASVS.
+
+**Edition verification:** MASWE v1.0.0 — the first stable release,
+GitHub release tag `v1.0.0`, published 2026-08-17 — defines 78
+weaknesses (`MASWE-0001` to `MASWE-0078`) across the same 8 MASVS
+groups. Source: <https://mas.owasp.org/MASWE/> (also see
+<https://github.com/OWASP/maswe/releases/tag/v1.0.0>). Retrieved 2026-11-09.
+IDs were renumbered once at v1.0.0 and are stable from there on;
+beta-era IDs no longer apply.
+
+| MASWE ID   | Title                                                | MASVS group   |
+| ---------- | ---------------------------------------------------- | ------------- |
+| MASWE-0001 | Sensitive Data Stored Unencrypted in Private Storage | MASVS-STORAGE |
+
 ## How to apply
 
 When reviewing a mobile app, pick the categories triggered by what
