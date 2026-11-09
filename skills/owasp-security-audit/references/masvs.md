@@ -56,6 +56,9 @@ groups. Source: <https://mas.owasp.org/MASWE/> (also see
 IDs were renumbered once at v1.0.0 and are stable from there on;
 beta-era IDs no longer apply.
 
+To migrate a legacy reference, OWASP maps every beta-era ID to its
+v1.0.0 weakness in the release's `OWASP_MASWE.yaml` asset.
+
 | MASWE ID   | Title                                                | MASVS group   |
 | ---------- | ---------------------------------------------------- | ------------- |
 | MASWE-0001 | Sensitive Data Stored Unencrypted in Private Storage | MASVS-STORAGE |
