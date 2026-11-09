@@ -21,6 +21,37 @@ and [`skills/secure-coding-practices/SKILL.md`](skills/secure-coding-practices/S
 for the full activation triggers and workflow each skill follows, and each
 skill's `references/` directory for the underlying standard-specific lookup docs.
 
+## What's new in 1.1
+
+Version 1.1, the OWASP Edition Refresh, brings the reference files up to the
+newest published OWASP editions and adds a check that keeps them in agreement.
+
+- **LLM Top 10 moves to the 2026 edition.** `llm.md` now covers `LLM01:2026`
+  to `LLM10:2026` in the new rank order. "Excessive Agency" rises to LLM03, and
+  the previous edition's System Prompt Leakage is renamed and re-scoped as LLM08
+  "Hidden Context Exposure". Every LLM code the skill cites (scanner tags,
+  examples, the Agentic crosswalk) now uses its 2026 code, and an appendix maps
+  each item to its predecessor in the previous edition.
+- **ASVS 5.0.0 with V1-V17 chapters.** `asvs.md` follows the official 5.0.0
+  chapter numbering, for example V6 Authentication, V8 Authorization and V11
+  Cryptography. Each requirement ID is cited in OWASP's versioned form,
+  `v5.0.0-X.Y.Z`, and checked against OWASP's official 5.0.0 mapping file at a
+  pinned commit.
+- **MASVS 2.1.0 gains its MASWE companion.** `masvs.md` stays on MASVS 2.1.0
+  and adds a section on MASWE v1.0.0, which defines 78 weaknesses across the 8
+  MASVS groups and connects each control to MASTG tests. MASWE is a separate
+  project with its own versioning, not a new MASVS edition.
+- **Kubernetes stays anchored on 2022.** A status footnote records that the 2025
+  Kubernetes Top 10 is still a draft with no formal release. A labeled 2022 to
+  2025 crosswalk appendix (repo-inferred, spot-checked) translates between the
+  two numbering schemes, and the RBAC example's category labels now match the
+  scanner's.
+- **A new edition-consistency checker.** `scripts/check_edition_consistency.py`
+  checks that each SKILL.md description is mirrored in docs/SKILL-STRUCTURE.md,
+  that no superseded edition label or ID appears outside its allow-listed
+  history sections, and that each Coverage row matches its reference file's
+  edition and retrieval date. Run it with `--format text`.
+
 ## What it does
 
 - **Identifies risks** in code, configuration, or design across web, API, mobile,
