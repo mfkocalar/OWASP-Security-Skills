@@ -3,7 +3,7 @@
 
 Checks performed:
 - Mirror: each skills/*/SKILL.md `description:` line appears exactly once, byte for byte, in docs/SKILL-STRUCTURE.md.
-- Stale patterns: every tracked text line is matched against RULES (LLM, MASVS, K8s, ASVS 4.0.3); history sits in ALLOW.
+- Stale patterns: every tracked text line is matched against RULES (LLM, MASVS, K8s, ASVS 4.0.3, Top 10 2021); history sits in ALLOW.
 - README matrix: each coverage-matrix row's edition and `retrieved` date equal its reference file's banner.
 
 Design rules:
@@ -46,6 +46,7 @@ RULES = [
     ("k8s-2025-code", re.compile(r"\b2025 K(?:0[1-9]|10)\b|\bK(?:0[1-9]|10):2025\b"), None),  # 2022 stays the K8s anchor
     ("asvs-4.0.3", re.compile(r"4\.0\.3"), None),  # live ASVS 4.0.3 reference; the 5.0.0 mapping history is in ALLOW
     ("asvs-4-edition", re.compile(r"ASVS\s*v?4(?:\.\d)?\b", re.I), None),  # ASVS v4 edition label, never allow-listed
+    ("top10-2021-label", re.compile(r"A04 Insecure Design|Vulnerable (?:&|and) Outdated"), None),  # 2021-era Top 10 labels
 ]
 # (rule, path, kind, matcher, reason). kind `file`: whole file (matcher None); `line`: regex searched in the hit line;
 # `section`: hit under a `## ` heading starting with the matcher string. Never by line number or whole repo.
@@ -55,6 +56,7 @@ ALLOW = [
     ("asvs-4.0.3", _A + "asvs.md", "line", re.compile(r"mapping_v(?:4\.0\.3_to_v5\.0\.0|5\.0\.0_to_v4\.0\.3)\.yml"), "official mapping-file name"),
     ("asvs-4.0.3", _A + "asvs.md", "section", "Translating 4.0.3 IDs", "intentional 4.0.3 to 5.0.0 translation guidance (D-13)"),
     ("asvs-4.0.3", _A + "owasp-urls.json", "line", re.compile(r'"asvs_5_0_0_source"'), "the mapping-file citation (D-13)"),
+    ("top10-2021-label", _A + "top10.md", "file", None, "2021 → 2025 crosswalk and A03 note keep 2021 labels as history"),
 ]
 # (README row label, reference path, expected edition)
 README_MATRIX = [

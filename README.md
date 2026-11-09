@@ -53,11 +53,10 @@ citation files (Phases 2–3 of this project) — not re-derived here.
   paste or point it at, via inspection and pattern matching.
 - **The example files do not yet cover every 2025 Top 10 category.** As of
   this release, no example demonstrates **A03 Software Supply Chain
-  Failures**, **A04 Insecure Design**, **A06 Vulnerable & Outdated
-  Components**, **A08 Software or Data Integrity Failures**, or **A10
-  Mishandling of Exceptional Conditions**. This table discloses that gap —
-  it does not fill it. Authoring examples for these categories is tracked as
-  future work.
+  Failures**, **A06 Insecure Design**, **A08 Software or Data Integrity
+  Failures**, or **A10 Mishandling of Exceptional Conditions**. This table
+  discloses that gap — it does not fill it. Authoring examples for these
+  categories is tracked as future work.
 
 ## Installation
 
@@ -142,6 +141,7 @@ skills/
 docs/
   SKILL-STRUCTURE.md                   Canonical skill-directory convention
 scripts/
+  check_edition_consistency.py         OWASP edition and stale-ID drift check
   check_version_drift.py               Version single-source-of-truth check
   lint_skill_md.py                      SKILL.md frontmatter linter
 LICENSE
