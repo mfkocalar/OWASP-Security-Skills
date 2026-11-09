@@ -134,10 +134,10 @@ Full phase detail archived: [milestones/v1.0-ROADMAP.md](milestones/v1.0-ROADMAP
   3. `SKILL.md`'s frontmatter description, `docs/SKILL-STRUCTURE.md`'s verbatim quote blocks, and `README.md`'s coverage matrix all name the same set of editions with matching retrieval dates — LLM 2026, ASVS 5.0.0, Kubernetes 2022 (2025 footnoted), MASVS 2.1.0 with MASWE v1.0.0 as companion, Top 10 2025, API 2023, Agentic 2026 — and `scripts/lint_skill_md.py` still passes
   4. `docs/SKILL-STRUCTURE.md`'s SKILL.md quote blocks are byte-identical to the live SKILL.md descriptions, proving v1.0's QUAL-01 drift (a "verbatim" mirror that had silently gone stale) has not recurred
 
-**Plans**: 3 plans
+**Plans**: 1/3 plans executed
 **Wave 1**
 
-- [ ] 10-01-PLAN.md — Verify and port the three upstream web edits as a standalone patch-base commit, re-sync the SKILL-STRUCTURE mirror, carry the LLM 2026 label to the SKILL.md index and README row, and add `scripts/check_edition_consistency.py` (mirror byte-identity, stale-pattern denylist with commented allow-list, README-matrix vs banners) with a ship dry-run onto origin/main (SWEEP-01, SWEEP-02)
+- [x] 10-01-PLAN.md — Verify and port the three upstream web edits as a standalone patch-base commit, re-sync the SKILL-STRUCTURE mirror, carry the LLM 2026 label to the SKILL.md index and README row, and add `scripts/check_edition_consistency.py` (mirror byte-identity, stale-pattern denylist with commented allow-list, README-matrix vs banners) with a ship dry-run onto origin/main (SWEEP-01, SWEEP-02)
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
@@ -163,7 +163,7 @@ Phases execute in numeric order: 6 → 7 → 8 → 9 → 10 (Phase 9 is independ
 | 7. LLM Top 10 2026 Refresh | v1.1 | 0/TBD | Complete    | 2026-10-04 |
 | 8. ASVS 5.0.0 V-Series Remap | v1.1 | 0/3 | Complete    | 2026-10-04 |
 | 9. MASWE Companion Addition | v1.1 | 0/1 | Complete    | 2026-11-09 |
-| 10. Cross-Cutting Consistency Sweep | v1.1 | 0/3 | Planned | - |
+| 10. Cross-Cutting Consistency Sweep | v1.1 | 0/3 | In Progress | - |
 
 ## Requirement Coverage (v1.1)
 

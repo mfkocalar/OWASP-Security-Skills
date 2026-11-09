@@ -5,17 +5,17 @@ milestone_name: OWASP Edition Refresh
 current_phase: 10
 current_phase_name: Cross-Cutting Consistency Sweep
 status: executing
-stopped_at: Phase 10 planned (3 plans, 3 waves)
-last_updated: "2026-11-09T20:12:13.998Z"
+stopped_at: Completed 10-01-PLAN.md
+last_updated: "2026-11-09T20:23:35.436Z"
 last_activity: 2026-11-09
-last_activity_desc: Phase 10 planned — 3 plans verified, ready to execute
-state_head: db4e28adb043711ea78745acca965955b8d93b17
+last_activity_desc: Phase 10 plan 01 complete
+state_head: 8fbb1f652dd14e89c4422ba617528118632b6bf5
 progress:
   total_phases: 5
   completed_phases: 4
   total_plans: 12
-  completed_plans: 9
-  percent: 75
+  completed_plans: 10
+  percent: 80
 ---
 
 # Project State
@@ -29,12 +29,12 @@ See: .planning/PROJECT.md (updated 2026-09-20)
 
 ## Current Position
 
-Phase: 10 (Cross-Cutting Consistency Sweep) — READY TO EXECUTE
-Plan: Not started
+Phase: 10 (Cross-Cutting Consistency Sweep) — EXECUTING
+Plan: 2 of 3
 Status: Ready to execute
-Last activity: 2026-11-09 — Phase 10 planned (3 plans in 3 waves, plan-check passed with 2 accepted warnings)
+Last activity: 2026-11-09 — Phase 10 plan 01 complete (10-01-SUMMARY.md)
 
-Progress: [████████░░] 75% (v1.1)
+Progress: [████████░░] 80% (v1.1)
 
 ## Performance Metrics
 
@@ -78,6 +78,7 @@ Progress: [████████░░] 75% (v1.1)
 | Phase 08 P02 | 4min | 3 tasks | 1 files |
 | Phase 08 P03 | 8 min | 2 tasks | 4 files |
 | Phase 09 P01 | 9 min | 3 tasks | 4 files |
+| Phase 10 P01 | 30 min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -104,6 +105,8 @@ Full v1.0 decision history (20 plans, Phases 1–5): see milestones/v1.0-ROADMAP
 - [Phase 08]: 08-01: asvs.md banner pinned to OWASP/ASVS 2b30071 (mapping sha256 d92aafd2), retrieved 2026-10-04; versioned v5.0.0-X.Y.Z IDs everywhere; V1/V2/V6/V7/V8 complete (122 IDs), V10/V17 compact; V3/V9 structural note reworded (not 'no predecessor')
 - [Phase 08]: 08-03: README ASVS row describes the official mapping file without naming it (file name contains previous edition number; README must have zero hits)
 - [Phase 09]: 09-01: MASWE v1.0.0 cited as a companion section with its own banner (retrieved 2026-11-09); MASVS stays 2.1.0; Structure intro now points levels to MAS Testing Profiles; only MASWE-0001 and MASWE-0026 cited
+- [Phase 10]: 10-01: ported upstream web edits verbatim (all D-01 source claims held); README LLM row copied from llm.md banner (2026-10-04) and owasp-urls.json index URL
+- [Phase 10]: 10-01: check_readme_matrix (research check c) included in check_edition_consistency.py; checker is 150 non-blank lines, 10-03 cap is 160, later plans add ~20 lines
 
 ### Pending Todos
 
@@ -137,9 +140,9 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-09T16:41:07.824Z
-Stopped at: Phase 10 context gathered
-Resume file: .planning/phases/10-cross-cutting-consistency-sweep/10-CONTEXT.md
+Last session: 2026-11-09T20:23:35.132Z
+Stopped at: Completed 10-01-PLAN.md
+Resume file: None
 
 ## Operator Next Steps
 
