@@ -36,7 +36,7 @@ Full phase detail archived: [milestones/v1.0-ROADMAP.md](milestones/v1.0-ROADMAP
 - [x] **Phase 6: Kubernetes 2025 Crosswalk & Label Correction** - Fill the 2022→2025 appendix with the confirmed K01–K10 list (2022 stays the anchor) and fix the pre-existing `k8s-rbac.yaml` mislabeling (completed 2026-09-20)
 - [x] **Phase 7: LLM Top 10 2026 Refresh** - Re-anchor `llm.md` to LLM01:2026–LLM10:2026 with re-fetched per-item content, sweeping all seven files that cite LLM0x by value (completed 2026-10-04)
 - [x] **Phase 8: ASVS 5.0.0 V-Series Remap** - Close v1.0's deferred remap: 4.0.3 chapter numbering → the confirmed 17-chapter 5.0.0 V-series, with requirement IDs checked against the official mapping YAML (completed 2026-10-04)
-- [ ] **Phase 9: MASWE Companion Addition** - Add a proper MASWE v1.0.0 section to `masvs.md` naming the MASVS➡MASWE➡MASTG pipeline, with MASVS itself staying at 2.1.0
+- [x] **Phase 9: MASWE Companion Addition** - Add a proper MASWE v1.0.0 section to `masvs.md` naming the MASVS➡MASWE➡MASTG pipeline, with MASVS itself staying at 2.1.0 (completed 2026-11-09)
 - [ ] **Phase 10: Cross-Cutting Consistency Sweep** - Prove one consistent edition story repo-wide: zero stale IDs, and the SKILL.md/SKILL-STRUCTURE.md/README trio re-synced
 
 ## Phase Details
@@ -117,7 +117,7 @@ Full phase detail archived: [milestones/v1.0-ROADMAP.md](milestones/v1.0-ROADMAP
   2. 1–2 concrete `MASWE-00NN` IDs are cross-linked to the MASVS groups they belong under, rendered in the same table shape as the file's existing MASVS-group table (so the addition reads native, not bolted on)
   3. MASVS itself still reads `v2.1.0` (published 2024-01-18) as the cited edition — grep confirms no MASWE version string has displaced or blurred the MASVS edition banner, and all eight `MASVS-*` group headers are unchanged
 
-**Plans**: 1/1 plans executed
+**Plans**: 1/1 plans complete
 **Wave 1**
 
 - [x] 09-01-PLAN.md — Tracer wires MASWE-0001 (MASVS-STORAGE) end to end through a new `## Related: MASWE` section in `masvs.md` (pipeline, own MASWE v1.0.0 banner, fixed-width ID table), `owasp-urls.json`, the SKILL.md index and the README MASVS row; then adds MASWE-0026 (MASVS-NETWORK) with a live OWASP title check, and rewords the `## Structure` level framing to the MAS Testing Profiles (D-12); MASVS stays 2.1.0 (MASVS-01, MASVS-02)
@@ -151,7 +151,7 @@ Phases execute in numeric order: 6 → 7 → 8 → 9 → 10 (Phase 9 is independ
 | 6. Kubernetes 2025 Crosswalk & Label Correction | v1.1 | 0/TBD | Complete    | 2026-09-20 |
 | 7. LLM Top 10 2026 Refresh | v1.1 | 0/TBD | Complete    | 2026-10-04 |
 | 8. ASVS 5.0.0 V-Series Remap | v1.1 | 0/3 | Complete    | 2026-10-04 |
-| 9. MASWE Companion Addition | v1.1 | 0/1 | In Progress | - |
+| 9. MASWE Companion Addition | v1.1 | 0/1 | Complete    | 2026-11-09 |
 | 10. Cross-Cutting Consistency Sweep | v1.1 | 0/TBD | Not started | - |
 
 ## Requirement Coverage (v1.1)

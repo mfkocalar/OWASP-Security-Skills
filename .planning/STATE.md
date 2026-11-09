@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v1.1
 milestone_name: OWASP Edition Refresh
-current_phase: 9
-current_phase_name: MASWE Companion Addition
-status: executing
-stopped_at: Completed 09-01-PLAN.md
-last_updated: "2026-11-09T16:14:06.483Z"
+current_phase: 10
+current_phase_name: Cross-Cutting Consistency Sweep
+status: planning
+stopped_at: Phase 9 complete, ready to plan Phase 10
+last_updated: "2026-11-09T16:23:47.497Z"
 last_activity: 2026-11-09
-last_activity_desc: Plan 09-01 executed (3 tasks, all gates green); awaiting phase verification
-state_head: fd7935854eb53a268a3a2e5a78a8e5965616b999
+last_activity_desc: Phase 9 complete, transitioned to Phase 10
+state_head: fffd3b27b801f0ef596595395899eb3c2dfa5da2
 progress:
   total_phases: 5
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 9
   completed_plans: 9
-  percent: 60
+  percent: 80
 ---
 
 # Project State
@@ -29,12 +29,12 @@ See: .planning/PROJECT.md (updated 2026-09-20)
 
 ## Current Position
 
-Phase: 9 (MASWE Companion Addition) — EXECUTING
-Plan: 1 of 1
-Status: Plan 09-01 executed; awaiting orchestrator phase verification
-Last activity: 2026-11-09 — Plan 09-01 executed (commits d8f985f, 2a58767, fd79358)
+Phase: 10 — Cross-Cutting Consistency Sweep
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-11-09 — Phase 9 complete, transitioned to Phase 10
 
-Progress: [██████░░░░] 60% (v1.1)
+Progress: [████████░░] 80% (v1.1)
 
 ## Performance Metrics
 
@@ -56,7 +56,7 @@ Progress: [██████░░░░] 60% (v1.1)
 | 6 | v1.1 | 2 | Complete |
 | 7 | v1.1 | 3 | Complete |
 | 8 | v1.1 | 3 | Complete |
-| 9 | v1.1 | TBD | Not started |
+| 9 | v1.1 | 1 | Complete |
 | 10 | v1.1 | TBD | Not started |
 
 **Recent Trend:**
@@ -134,10 +134,15 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-11-09T16:13:48.270Z
-Stopped at: Completed 09-01-PLAN.md
+Stopped at: Phase 9 complete, ready to plan Phase 10
 Resume file: None
 
 ## Operator Next Steps
 
-- Verify Phase 9 (MASWE): `/gsd-verify-work 9` (plan 09-01 executed, SUMMARY committed; phase not yet marked complete)
-- Open, unfixed: Phase 8 code review findings (08-REVIEW.md WR-01..03, IN-01..02) — fix via `/gsd-code-review 8 --fix` or fold into Phase 10
+- Plan Phase 10 (Cross-Cutting Consistency Sweep): `/gsd-plan-phase 10`. Fold in these carry-overs:
+  - Phase 9 review WR-01: masvs.md body still uses L1/L2/L3 tier labels and `## MASVS-RESILIENCE — Anti-Tamper (L3 / R)` vs the reworded Structure intro (MAS profiles). (SWEEP-02)
+  - Phase 9 review WR-03: owasp-urls.json `_meta._indexes` has no `maswe` key (add `https://mas.owasp.org/MASWE/`).
+  - Phase 9 review IN-01..IN-04 (see 09-REVIEW.md), incl. secure-coding-practices owasp-urls.json MASVS link pointing at legacy owasp.org page.
+  - Phase 8 code review findings (08-REVIEW.md WR-01..03, IN-01..02), still open.
+  - Upstream drift: origin/main carries 3 web edits (aed22b9 SKILL.md description "LLM Top 10 (2026)", 5fb8919 kubernetes-top10.md flannel/NetworkPolicy wording, d8f2e2b asvs.md "documented requirements" wording) that local main lacks. Port them into local main.
+- Optional (skipped in phases 6-9): `/gsd-validate-phase 9`, `/gsd-secure-phase 9`.
