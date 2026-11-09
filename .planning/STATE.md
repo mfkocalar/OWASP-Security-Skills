@@ -5,11 +5,11 @@ milestone_name: OWASP Edition Refresh
 current_phase: 10
 current_phase_name: Cross-Cutting Consistency Sweep
 status: planning
-stopped_at: Phase 9 complete, ready to plan Phase 10
-last_updated: "2026-11-09T16:23:47.497Z"
+stopped_at: Phase 10 context gathered
+last_updated: "2026-11-09T16:41:08.047Z"
 last_activity: 2026-11-09
 last_activity_desc: Phase 9 complete, transitioned to Phase 10
-state_head: fffd3b27b801f0ef596595395899eb3c2dfa5da2
+state_head: b8f9edbdd7c5b718eb3dcf482becdeac53052e24
 progress:
   total_phases: 5
   completed_phases: 4
@@ -123,6 +123,10 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 | Category | Item | Status | Deferred At | Milestone |
 |----------|------|--------|-------------|-----------|
+| v1.2 backlog (urgent) | Phase 7 review WR-04..06: llm-exec-on-output regex word boundary, INVISIBLE_RE literal invisible chars, strip_invisible corrupts text (real code defects) | Deferred | Phase 10 discuss (2026-11-09) | v1.1 |
+| v1.2 backlog | Phase 8 review WR-01 (ASVS V10/V17 not enumerated), WR-02 (SKILL.md "read end-to-end" ASVS guidance); Phase 7 WR-03 (CC BY-SA notice in MIT repo) | Deferred | Phase 10 discuss (2026-11-09) | v1.1 |
+| v1.2 backlog | Wording nits: Phase 8 IN-01/02, Phase 9 IN-01..03, Phase 6 IN-01, Phase 7 IN-02..04 | Deferred | Phase 10 discuss (2026-11-09) | v1.1 |
+| user decision | Public origin/main tracks ~102 .planning/ + .claude/CLAUDE.md files (via merge f5b7387) | Open | Phase 9 ship (2026-11-09) | v1.1 |
 | v1.1 out-of-scope | Promote Kubernetes Top Ten 2025 to primary citation | Deferred (explicit decision) | Requirements definition | v1.1 |
 | v1.1 out-of-scope | Deep per-item CWE/incident-data mapping for LLM 2026 categories | Deferred | Requirements definition | v1.1 |
 | v2 | EVAL-01: evals/ folder for skill activation/finding accuracy | Deferred | Requirements definition | v1.0 |
@@ -133,16 +137,12 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-09T16:13:48.270Z
-Stopped at: Phase 9 complete, ready to plan Phase 10
-Resume file: None
+Last session: 2026-11-09T16:41:07.824Z
+Stopped at: Phase 10 context gathered
+Resume file: .planning/phases/10-cross-cutting-consistency-sweep/10-CONTEXT.md
 
 ## Operator Next Steps
 
-- Plan Phase 10 (Cross-Cutting Consistency Sweep): `/gsd-plan-phase 10`. Fold in these carry-overs:
-  - Phase 9 review WR-01: masvs.md body still uses L1/L2/L3 tier labels and `## MASVS-RESILIENCE — Anti-Tamper (L3 / R)` vs the reworded Structure intro (MAS profiles). (SWEEP-02)
-  - Phase 9 review WR-03: owasp-urls.json `_meta._indexes` has no `maswe` key (add `https://mas.owasp.org/MASWE/`).
-  - Phase 9 review IN-01..IN-04 (see 09-REVIEW.md), incl. secure-coding-practices owasp-urls.json MASVS link pointing at legacy owasp.org page.
-  - Phase 8 code review findings (08-REVIEW.md WR-01..03, IN-01..02), still open.
-  - Upstream drift: origin/main carries 3 web edits (aed22b9 SKILL.md description "LLM Top 10 (2026)", 5fb8919 kubernetes-top10.md flannel/NetworkPolicy wording, d8f2e2b asvs.md "documented requirements" wording) that local main lacks. Port them into local main.
+- Plan Phase 10: `/gsd-plan-phase 10` (context gathered 2026-11-09 in 10-CONTEXT.md: D-01..D-15 cover the upstream web-edit port, MASVS tier rename, folded review items and the new check_edition_consistency.py).
+- Merge PR #6 (Phase 9) before shipping Phase 10 (D-03).
 - Optional (skipped in phases 6-9): `/gsd-validate-phase 9`, `/gsd-secure-phase 9`.
