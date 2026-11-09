@@ -47,6 +47,7 @@ RULES = [
     # masvs.md's own tiers are Baseline/Hardened/High-assurance; scoped to masvs.md since asvs.md's L1-L3 are real ASVS levels
     ("masvs-tier-label", re.compile(r"\*\*L[123]\*\*|\(L3 ?/ ?R\)"), (_A + "masvs.md",)),
     ("masvs-level", re.compile(r"MASVS[ -]L[123]\b"), None),  # MASVS defines no levels (MAS profiles are MAS-L1, MAS-L2, MAS-R)
+    ("k8s-2025-code", re.compile(r"\b2025 K(?:0[1-9]|10)\b|\bK(?:0[1-9]|10):2025\b"), None),  # 2022 stays the K8s anchor
 ]
 # (rule, path, kind, matcher, reason). kind `file`: whole file (matcher None); `line`: regex searched in the hit
 # line; `section`: hit under a `## ` heading starting with the matcher string. Never by line number or whole repo.
@@ -54,6 +55,8 @@ ALLOW = [
     # The 2025 -> 2026 crosswalk appendix cites an upstream figure by its file name.
     ("llm-2025-label", _A + "llm.md", "line", re.compile(r"Bump Chart\.svg"),
      "upstream figure file name in the 2025 → 2026 crosswalk appendix"),
+    ("k8s-2025-code", _A + "kubernetes-top10.md", "section", "Appendix: 2022",
+     "the labeled 2022 → 2025 appendix; 2022 stays the anchor (human decision 2026-09-18)"),
 ]
 # (README row label, reference path, expected edition)
 README_MATRIX = [
