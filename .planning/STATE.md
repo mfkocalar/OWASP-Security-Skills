@@ -5,7 +5,7 @@ milestone_name: Measured Audit Core
 current_phase: 11
 current_phase_name: Pre-Baseline Debt Paydown
 status: executing
-stopped_at: Phase 11 planned (3 plans, 3 waves); ready to execute
+stopped_at: Completed 11-01-PLAN.md
 last_updated: "2026-11-14T20:33:25.871Z"
 last_activity: 2026-11-14
 last_activity_desc: Phase 11 execution started
@@ -14,8 +14,8 @@ progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 3
-  completed_plans: 0
-  percent: 0
+  completed_plans: 1
+  percent: 33
 ---
 
 # Project State
@@ -30,11 +30,11 @@ See: .planning/PROJECT.md (updated 2026-11-14)
 ## Current Position
 
 Phase: 11 (Pre-Baseline Debt Paydown) — EXECUTING
-Plan: 1 of 3
+Plan: 2 of 3 (11-01 complete)
 Status: Executing Phase 11
-Last activity: 2026-11-14 — Phase 11 execution started
+Last activity: 2026-11-14 — Completed 11-01-PLAN.md (ASVS V10/V17 enumerated, count test added)
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [███░░░░░░░] 33%
 
 Baseline SHA: not yet recorded (set at Phase 11's closing commit; see ROADMAP.md Roadmap Notes)
 
@@ -83,6 +83,7 @@ Baseline SHA: not yet recorded (set at Phase 11's closing commit; see ROADMAP.md
 | Phase 10 P01 | 30 min | 2 tasks | 6 files |
 | Phase 10 P02 | 6 min | 3 tasks | 6 files |
 | Phase 10 P03 | 10 min | 3 tasks | 5 files |
+| Phase 11 P01 | 8 min | 3 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -112,6 +113,7 @@ Full v1.0 decision history (20 plans, Phases 1–5): see milestones/v1.0-ROADMAP
 - [Phase 10]: 10-01: ported upstream web edits verbatim (all D-01 source claims held); README LLM row copied from llm.md banner (2026-10-04) and owasp-urls.json index URL
 - [Phase 10]: 10-03: audit description extended to name MASVS 2.1.0 with MASWE v1.0.0; README Top 10 gap bullet label-only to 2025 (strikeable, research OQ2); checker 156/160 non-blank lines; ship recipe recorded, nothing pushed
 - [Phase 10]: 10-01: check_readme_matrix (research check c) included in check_edition_consistency.py; checker is 150 non-blank lines, 10-03 cap is 160, later plans add ~20 lines
+- [Phase 11]: 11-01: all 345 ASVS requirements enumerated (V10 36, V17 12) from pinned CSV 2b30071; ASVS retrieval date 2026-11-14 in asvs.md, README and owasp-urls.json; Phase 8 IN-01 fixed in 38476b8, IN-02 in d19e8b7
 
 v1.2 roadmap decisions (2026-11-14):
 
