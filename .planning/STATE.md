@@ -144,7 +144,7 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-11-14
-Stopped at: Milestone v1.1 archived (override closeout); tag v1.1 local
+Stopped at: Milestone v1.1 archived (override closeout); tag v1.1 pushed (on public 034b933)
 Resume file: None
 
 ## Operator Next Steps
