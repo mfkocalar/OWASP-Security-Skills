@@ -141,7 +141,7 @@ Paraphrase rule: bullets are CC BY-SA 4.0 adaptations in the file's own words; k
 ### Other edits in `asvs.md` that DEBT-01 triggers (and ones it does not)
 
 - Needed: none of the chapter-table counts change. The V10 "Its five L1 requirements" sentence disappears with the compact paragraph.
-- Optional, one-line, in the same file: "Using this chapter-by-chapter" step 3 says "Remember that V16 has no L1 requirements." V17 also has none (the table note under the chapter table already says "V16 and V17 have no L1 requirements"). Leave it unless the planner wants parity. Not required by any success criterion.
+- Optional, one-line, in the same file: "Using this chapter-by-chapter" step 3 says "Remember that V16 has no L1 requirements." V17 also has none (the table note under the chapter table already says "V16 and V17 have no L1 requirements"). Leave it unless the planner wants parity. Not required by any success criterion. Planner choice: Plan 01 Task 1 Step B2 adds V17 to that sentence, since enumerating V17 is what leaves it incomplete.
 - Retrieval date (decision, see Open Questions Q1): the banner ends "… Retrieved 2026-10-04." The V10/V17 rows are being read on 2026-11-14.
 
 ### Checker coupling pitfalls (read before touching the banner)
@@ -186,7 +186,7 @@ This checks ID set, chapter, and level heading placement. It is stricter than th
 
 ### Optional offline guard (recommended, in `tests/`)
 
-A `tests/test_asvs_chapters.py` unittest can embed the 17 per-chapter counts (the CSV table above, plus the L1/L2/L3 splits) and assert, offline, that `asvs.md` bullets under each `## V<n>:` heading equal them and that each `**L#**` group count matches. That makes SC1 a permanent regression check and gives DEBT-04's `tests/` something more to ship. It must not contain the strings `4.0.3` or `ASVS v4` (the stale scan reads `tests/*.py`; verified `tests/test_quick_scan.py` currently passes the scan). Treat as discretionary; the success criteria do not require it. [ASSUMED: planner may prefer to keep this phase to docs only.]
+A `tests/test_asvs_chapters.py` unittest can embed the 17 per-chapter counts (the CSV table above, plus the L1/L2/L3 splits) and assert, offline, that `asvs.md` bullets under each `## V<n>:` heading equal them and that each `**L#**` group count matches. That makes SC1 a permanent regression check and gives DEBT-04's `tests/` something more to ship. It must not contain the strings `4.0.3` or `ASVS v4` (the stale scan reads `tests/*.py`; verified `tests/test_quick_scan.py` currently passes the scan). Treat as discretionary; the success criteria do not require it. [ASSUMED: planner may prefer to keep this phase to docs only.] RESOLVED (A1): accepted by the orchestrator; Plan 01 Task 3 adds the test.
 
 ## DEBT-02: chapter-scoped ASVS reading in the audit SKILL.md
 
@@ -216,7 +216,7 @@ lookup indexes: grep for the categories the code triggers.
 ```
 
 Requirements on the wording:
-- The phrase "end-to-end" must not remain in an instruction to read `asvs.md` (SC2). Simplest check: `grep -n "end-to-end" skills/owasp-security-audit/SKILL.md` returns nothing, because the whole sentence is rewritten. [ASSUMED: if the planner wants to keep "end-to-end" for the non-ASVS references, the grep check must instead assert no ASVS-adjacent hit.]
+- The phrase "end-to-end" must not remain in an instruction to read `asvs.md` (SC2). Simplest check: `grep -n "end-to-end" skills/owasp-security-audit/SKILL.md` returns nothing, because the whole sentence is rewritten. [ASSUMED: if the planner wants to keep "end-to-end" for the non-ASVS references, the grep check must instead assert no ASVS-adjacent hit.] RESOLVED (A2): the phrase is dropped entirely, so the check is a grep count of 0 (Plan 02 Task 1).
 - Must say "map the code under review to V-chapters and read those chapters" in substance.
 - Do not touch lines 1-4 (frontmatter) at all.
 
@@ -242,7 +242,7 @@ Source: the nits are recorded in `.planning/milestones/v1.1-phases/0{6,7,8,9}-*/
 | 4 | Phase 7 IN-04 | `prompt-injection.txt` sections out of numeric order (01, 10, 03, 06) | Fixed incidentally. Sections now `LLM01:2026` (line 8), `LLM02:2026` (81), `LLM03:2026` (132), `LLM06:2026` (215), numeric | CLOSE: "fixed in 3d5d59c (relabel to LLM02:2026 made the order 01/02/03/06)" | none |
 | 5 | Phase 8 IN-01 | "about 70%" understates L1+L2 (253/345 = 73.3%) | Still open. `asvs.md:43-44` "L1 plus L2 together make up / about 70% of the standard." | FIX. Replace with "about three quarters (253 of 345)" (70 + 183 = 253, verified from the CSV) | `references/asvs.md` |
 | 6 | Phase 8 IN-02 | Two list items break the 80-col wrap | Still open at `asvs.md:833` (95 cols, V11.2.2 bullet) and `asvs.md:1029` (100 cols, V14.3.1 bullet). Line numbers shift by +/- the DEBT-01 insertion; locate by text ("cryptographic break can be answered", "authenticated is wiped from client storage") | FIX. Re-wrap those two bullets to ~80 cols, content unchanged. Do this before or after DEBT-01 consistently (same file, same plan) | `references/asvs.md` |
-| 7 | Phase 9 IN-01 | "namely" reads as exhaustive profile list; attribution differs from OWASP wording | Still open. `masvs.md` Structure intro (lines ~19-27): "…moved them to the MAS Testing Profiles (<…/Profiles/>), namely the security profiles MAS-L1 …" | FIX the exhaustiveness part. Verified on mas.owasp.org/Profiles/ this session: "In addition to the default L1, L2, R and P profiles, OWASP MAS also provides specialized profiles … MAS-EUDIW - EU Digital Identity Wallet". Reword: "…the default profiles are the security profiles MAS-L1 (Essential Security), MAS-L2 (Advanced Security) and MAS-R (Resilient Security) and the privacy profile MAS-P (Baseline Privacy); specialized profiles such as MAS-EUDIW also exist." CLOSE the attribution half with reason: the "moved them to the MAS Testing Profiles" claim is supported by the Phase 9 research (v2.0.0 release body) and the Profiles page; the reviewer rated it defensible. Do not write "MASVS L1"/"MASVS-L1": rule `masvs-level` (`MASVS[ -]L[123]\b`) fails the checker | `references/masvs.md` |
+| 7 | Phase 9 IN-01 | "namely" reads as exhaustive profile list; attribution differs from OWASP wording | Still open. `masvs.md` Structure intro (lines ~19-27): "…moved them to the MAS Testing Profiles (<…/Profiles/>), namely the security profiles MAS-L1 …" | FIX the exhaustiveness part. Verified on mas.owasp.org/Profiles/ this session: "In addition to the default L1, L2, R and P profiles, OWASP MAS also provides specialized profiles … MAS-EUDIW - EU Digital Identity Wallet". Reword: "…the default profiles are the security profiles MAS-L1 (Essential Security), MAS-L2 (Advanced Security) and MAS-R (Resilient Security) and the privacy profile MAS-P (Baseline Privacy); specialized profiles such as MAS-EUDIW also exist." CLOSE the attribution half with reason: the "moved them to the MAS Testing Profiles" claim is supported by the Phase 9 research (v2.0.0 release body) and the Profiles page; the reviewer judged it "defensible but not OWASP's phrasing" (the v2.0.0 announcement says "We are moving the levels to the MASTG tests") and proposed rewording, so a closing reason must quote both halves. Do not write "MASVS L1"/"MASVS-L1": rule `masvs-level` (`MASVS[ -]L[123]\b`) fails the checker | `references/masvs.md` |
 | 8 | Phase 9 IN-02 | MASWE-0001's single group cell hides its second MASVS mapping | Still open: the MASWE table (masvs.md, two rows MASWE-0001, MASWE-0026) has no note. Verified on the MASWE-0001 page this session: `MASVS V2: MASVS-STORAGE-1 , MASVS-STORAGE-2 , MASVS-CRYPTO-2` | FIX. Add one sentence under the table: "The group column gives the group in each weakness's URL. A weakness can also map to controls in other groups; MASWE-0001 also maps to MASVS-CRYPTO-2." (it also maps to MASVS-STORAGE-1 and -2; wording per reviewer is accurate) | `references/masvs.md` |
 | 9 | Phase 9 IN-03 | "weakness catalogue" overstates what the skill ships (2 of 78 IDs) | Still open. `SKILL.md:391-392` "…companion MASWE v1.0.0 weakness catalogue." and `README.md:73` "The companion OWASP MASWE v1.0.0 weakness catalogue ([source](https://mas.owasp.org/MASWE/), retrieved 2026-11-09) is tracked separately…". The frontmatter description already says "weakness enumeration" (Phase 10 decision) | FIX both. SKILL.md body: "…companion MASWE v1.0.0 weakness enumeration (two of its 78 IDs are listed there)." README: "enumeration" in place of "catalogue", optionally "(external; two IDs cited in the skill)". Keep the README MASVS row's `retrieved 2026-11-09` text exactly: `check_readme_matrix` reads the MASWE date from the row's second cell. SKILL.md edit is body-only (line 391-392), frontmatter untouched | `SKILL.md`, `README.md` |
 
@@ -281,7 +281,7 @@ Other Phase 8/9/10 review items (Phase 7 WR-01/02, Phase 8 WR-03, Phase 9 WR-01.
 - `tests` missing (the DEBT-04 requirement).
 - `NOTICE` is also missing. `NOTICE` was added in `149aa7d` (quick task 261114-qxw, after the recipe was recorded) and the README tree and CONTRIBUTING reference it. A recipe built from the old pathspec would ship a README pointing at a file the public release lacks. [VERIFIED: `git ls-files` shows `NOTICE` at repo root; recipe pathspecs do not list it]
 - `.gitignore` is a product file (memory note lists it) but is in neither step. It changes in Phase 12 (benchmark transcripts), so add it to the recipe now to avoid rediscovering it.
-- Suggested corrected pathspec (union of steps 3 and 5 plus the gaps): `skills docs scripts tests README.md CONTRIBUTING.md NOTICE .claude-plugin install.sh .gitignore`, with `benchmark` appended in Phase 12 (ROADMAP note already says so). [ASSUMED: LICENSE is unchanged since v1.0, so omitting it from a diff-based patch is correct; include it if the recipe is ever used with `git checkout main --`.]
+- Suggested corrected pathspec (union of steps 3 and 5 plus the gaps): `skills docs scripts tests README.md CONTRIBUTING.md NOTICE .claude-plugin install.sh .gitignore`, with `benchmark` appended in Phase 12 (ROADMAP note already says so). [ASSUMED: LICENSE is unchanged since v1.0, so omitting it from a diff-based patch is correct; include it if the recipe is ever used with `git checkout main --`.] RESOLVED (A3): accepted; LICENSE stays out of the diff-based pathspec (Plan 03 Task 2).
 
 Where to make the recorded change: edit the ROADMAP.md "Release recipe" note to spell out the pathspec literally (it is the living, non-archived home), and amend steps 3 and 5 in `10-03-SUMMARY.md` (or add a dated addendum line) so the literal recipe lists `tests`. SC4 verification is then a grep for `tests` in the pathspec line(s). Never actually run the recipe in this phase (never push or tag local `main`).
 
@@ -402,25 +402,28 @@ sed -n 3p skills/owasp-security-audit/SKILL.md | diff - /tmp/a && echo descripti
 
 ## Assumptions Log
 
-| # | Claim | Section | Risk if wrong |
-|---|-------|---------|---------------|
-| A1 | Adding `tests/test_asvs_chapters.py` is welcome scope for this phase | DEBT-01 optional guard | Low: planner may drop it; success criteria do not require it |
-| A2 | The replacement SKILL.md wording may drop "end-to-end" entirely (grep for 0 hits) | DEBT-02 | Low: if the maintainer wants to keep "end-to-end" for small non-ASVS references, the verification grep must change |
-| A3 | `LICENSE` need not be in a diff-based recipe pathspec because it is unchanged | DEBT-04 recipe gaps | Low |
-| A4 | Realigning the vulnerable-patterns index table is not worth doing (close #2 with reason) | DEBT-03 | Low: a maintainer who wants a perfect table can realign |
+| # | Claim | Section | Risk if wrong | Status |
+|---|-------|---------|---------------|--------|
+| A1 | Adding `tests/test_asvs_chapters.py` is welcome scope for this phase | DEBT-01 optional guard | Low: planner may drop it; success criteria do not require it | RESOLVED: accepted by the orchestrator; Plan 01 Task 3 adds the test |
+| A2 | The replacement SKILL.md wording may drop "end-to-end" entirely (grep for 0 hits) | DEBT-02 | Low: if the maintainer wants to keep "end-to-end" for small non-ASVS references, the verification grep must change | RESOLVED: accepted; Plan 02 Task 1 drops the phrase, the SC2 check is a grep count of 0, and non-ASVS references keep whole-file reading worded as "read the whole reference file" |
+| A3 | `LICENSE` need not be in a diff-based recipe pathspec because it is unchanged | DEBT-04 recipe gaps | Low | RESOLVED: accepted; Plan 03 Task 2 leaves LICENSE out of the pathspec and records why in the 10-03-SUMMARY.md correction line |
+| A4 | Realigning the vulnerable-patterns index table is not worth doing (close #2 with reason) | DEBT-03 | Low: a maintainer who wants a perfect table can realign | RESOLVED: accepted; Plan 02 Task 3 closes Phase 7 IN-02 with a reason citing 1716d77 and 3d5d59c |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **Q1: Bump the ASVS retrieval date to 2026-11-14?**
+1. **Q1: Bump the ASVS retrieval date to 2026-11-14?** — RESOLVED
    - Known: V10/V17 rows were read on 2026-11-14; banner says `Retrieved 2026-10-04`; three places carry the date (asvs.md banner, README row 72, `owasp-urls.json:76`), and the checker enforces the first two agree.
    - Unclear: maintainer preference between accuracy-of-date and churn.
    - Recommendation: bump all three atomically in Plan 01 (accuracy constraint), and add to the banner that V10/V17 were enumerated from the same pinned commit. The pinned SHA is unchanged, so the content provenance is identical either way.
+   - RESOLVED (orchestrator decision Q1): the date becomes 2026-11-14 in the asvs.md banner, README row 72 and `owasp-urls.json:76`, changed atomically in one commit (Plan 01 Task 1). The banner gets the date change only: its existing sentence that IDs and levels were read from the pinned CSV and chapter files already covers V10/V17, so no banner sentence is added. If the executor's fetch runs on another calendar date, that date is used in all three places and recorded in the SUMMARY.
 
-2. **Q2: Where should the nit dispositions be recorded?**
+2. **Q2: Where should the nit dispositions be recorded?** — RESOLVED
    - Recommendation: a table in the Plan 02 SUMMARY (with commit SHAs) and a one-line update of STATE.md Deferred Items. No new artifact type needed.
+   - RESOLVED (orchestrator decision Q2): the nine-row table goes in `11-02-SUMMARY.md` under `## Nit dispositions (DEBT-03)`, and the Status cells of STATE.md Deferred Items rows 148-149 point to it (Plan 02 Task 3).
 
-3. **Q3: Should the live recipe be a new file?**
+3. **Q3: Should the live recipe be a new file?** — RESOLVED
    - Recommendation: no; correct the pathspec in ROADMAP.md "Release recipe" and amend 10-03-SUMMARY steps 3 and 5. A new `RELEASE-RECIPE.md` would be a third copy.
+   - RESOLVED (orchestrator decision Q3): no new file. The pathspec is corrected in place in the ROADMAP.md `Release recipe` note and in 10-03-SUMMARY.md ship-recipe steps 3 and 5, as `skills docs scripts tests README.md CONTRIBUTING.md NOTICE .claude-plugin install.sh .gitignore` (adding `tests`, `NOTICE` and `.gitignore`), with a dated correction line in 10-03-SUMMARY.md (Plan 03 Task 2).
 
 ## Environment Availability
 
