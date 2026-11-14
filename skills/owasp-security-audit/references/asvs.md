@@ -963,8 +963,9 @@ Sections: 11.1 Cryptographic Inventory and Documentation; 11.2 Secure Cryptograp
 - `v5.0.0-11.2.2` The design allows crypto agility: random number generators,
   authenticated encryption, MACs, hashes, key lengths, rounds, ciphers and modes
   stay replaceable through configuration or upgrade whenever needed, so a
-  cryptographic break can be answered. Replacing keys and passwords and re-encrypting data must
-  also be possible, easing a later move to post-quantum cryptography.
+  cryptographic break can be answered. Replacing keys and passwords and
+  re-encrypting data must also be possible, easing a later move to post-quantum
+  cryptography.
 - `v5.0.0-11.2.3` Every cryptographic primitive offers at least 128 bits of
   security given its algorithm, key size and configuration (a 256-bit elliptic
   curve key is roughly 128 bits; RSA needs 3072 bits for the same).
@@ -1159,9 +1160,9 @@ Sections: 14.1 Data Protection Documentation; 14.2 General Data Protection; 14.3
   body or headers; URLs and query strings never carry things like an API key or
   session token.
 - `v5.0.0-14.3.1` Once the client or session ends, data obtained while
-  authenticated is wiped from client storage such as the browser DOM. The `Clear-Site-Data` response
-  header can help, but the client side must also clean up on its own when the
-  server connection is unavailable at that moment.
+  authenticated is wiped from client storage such as the browser DOM. The
+  `Clear-Site-Data` response header can help, but the client side must also
+  clean up on its own when the server connection is unavailable at that moment.
 
 **L2**
 - `v5.0.0-14.1.1` All sensitive data the application creates or processes is
