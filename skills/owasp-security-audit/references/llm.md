@@ -96,10 +96,22 @@ retrieved_block = f"<retrieved_context>\n{doc}\n</retrieved_context>"
 ```python
 import re
 
-# Tag block, variation selectors, and zero-width characters that carry
-# hidden instructions or exfiltrated bytes. Strip at ingest and at render.
-INVISIBLE_RE = re.compile(
-    "[\U000E0000-\U000E007F︀-️​-‍⁠]"
+# Default: strip the Unicode tag block (U+E0000-U+E007F), U+200B
+# zero-width space and U+2060 word joiner. These carry hidden
+# instructions or exfiltrated bytes and have no legitimate role in
+# ordinary text. Strip at ingest and at render.
+INVISIBLE_RE = re.compile("[\U000E0000-\U000E007F\u200B\u2060]")
+
+# Trade-off: the broad set below also removes variation selectors
+# U+FE00-U+FE0F (including VS16 U+FE0F), ZWNJ U+200C and ZWJ U+200D.
+# These are legitimate in emoji sequences and in Persian, Urdu and Indic
+# scripts, so applying the broad set globally corrupts user text. Opt in
+# only for model-bound text where they have no legitimate use (for example
+# tool arguments or identifiers), via INVISIBLE_BROAD_RE.sub("", text),
+# or normalize per script.
+INVISIBLE_BROAD_RE = re.compile(
+    "[\U000E0000-\U000E007F\uFE00-\uFE0F"
+    "\u200B-\u200D\u2060]"
 )
 
 def strip_invisible(text: str) -> str:
