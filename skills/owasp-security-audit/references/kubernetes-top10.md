@@ -644,6 +644,9 @@ this is a clean, non-overlapping boundary, not an inferred one.
 
 ### 2025 category descriptions
 
+(K06 and K08 are net-new in 2025 and are described in the "New in 2025"
+table above, not repeated here.)
+
 | 2025 Code | Title | What it covers |
 |---|---|---|
 | 2025 K01 | Insecure Workload Configurations | Pods/containers running with unhardened defaults — root user, dangerous Linux capabilities, missing seccomp, no resource limits, privileged mode, host namespaces. |
