@@ -23,7 +23,7 @@ and the chapter files. Every ID cited below is a key of the official mapping
 file `5.0/mappings/mapping_v5.0.0_to_v4.0.3.yml` at that commit (sha256
 `d92aafd2410526f6e62666cbb12bb4ae170c54de5021fd48bf0f481af955207f`). OWASP
 corrected that file after the release tag (the `v5.0.0-6.2.10` row), so the
-commit is pinned rather than the tag. Retrieved 2026-10-04.
+commit is pinned rather than the tag. Retrieved 2026-11-14.
 
 **How to cite:** OWASP's versioned identifier format is
 `v<version>-<chapter>.<section>.<requirement>`, for example `v5.0.0-6.2.1`.
@@ -1221,8 +1221,42 @@ Source: <https://github.com/OWASP/ASVS/blob/2b300716ebbef654788d0a14d6c878cecc70
 
 Sections: 17.1 TURN Server; 17.2 Media; 17.3 Signaling
 
-The chapter has 12 requirements, none at L1 (7 L2 / 5 L3). Open the Source
-chapter for code that runs TURN servers, handles media or implements signaling.
+**L2**
+- `v5.0.0-17.1.1` The TURN service, which relays traffic around NAT, only allows
+  access to IP addresses outside the ranges reserved for special purposes (for
+  example internal networks, broadcast and loopback), for IPv4 and IPv6 alike.
+- `v5.0.0-17.2.1` The key behind the DTLS certificate is managed and protected
+  as the documented policy for cryptographic key management prescribes.
+- `v5.0.0-17.2.2` The media server both uses and supports approved DTLS cipher
+  suites plus a secure protection profile for DTLS-SRTP key establishment.
+- `v5.0.0-17.2.3` SRTP authentication is verified at the media server, so RTP
+  injection attacks cannot cause a denial of service or audio or video media
+  insertion into the media streams.
+- `v5.0.0-17.2.4` The media server keeps processing incoming media traffic when
+  it meets malformed SRTP packets.
+- `v5.0.0-17.3.1` The signaling server keeps processing legitimate incoming
+  signaling messages during a flood attack, which is achieved through rate
+  limiting at the signaling level.
+- `v5.0.0-17.3.2` The signaling server keeps processing legitimate signaling
+  messages when it meets a malformed message that could cause a denial of
+  service. Mitigations include input validation, safe handling of integer
+  overflows, preventing buffer overflows and other robust error-handling
+  techniques.
+
+**L3**
+- `v5.0.0-17.1.2` The TURN service, a relay around NAT, is not open to resource
+  exhaustion when legitimate users try to open a large number of ports on it.
+- `v5.0.0-17.2.5` The media server keeps processing incoming media traffic
+  through a flood of SRTP packets from legitimate users.
+- `v5.0.0-17.2.6` The media server is not vulnerable to the `ClientHello` race
+  condition in DTLS, confirmed by checking whether the server is publicly known
+  to be vulnerable or by running the race condition test.
+- `v5.0.0-17.2.7` Any audio or video recording mechanism tied to the media
+  server keeps processing incoming media traffic through a flood of SRTP packets
+  from legitimate users.
+- `v5.0.0-17.2.8` The DTLS certificate is checked against the fingerprint
+  attribute of the SDP, and the media stream is terminated if the check fails,
+  which establishes that the stream is authentic.
 
 ---
 
@@ -1241,7 +1275,7 @@ When reviewing against ASVS:
    requirements; they are not always in the first section. Documentation that
    is not visible in the snippet is "cannot be determined", not "missing".
 3. Walk the L1 requirements first, then L2 and L3 up to the level the user or
-   organization targets. Remember that V16 has no L1 requirements.
+   organization targets. Remember that V16 and V17 have no L1 requirements.
 4. In the report, cite the chapter, the level, the versioned ID, the verdict
    and the evidence: "V7 L3 — `v5.0.0-7.5.3` (further authentication before
    highly sensitive operations) — not met; `/admin/users/delete` completes on
