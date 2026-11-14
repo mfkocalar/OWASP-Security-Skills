@@ -79,7 +79,7 @@ Full phase detail archived: [milestones/v1.1-ROADMAP.md](milestones/v1.1-ROADMAP
 - [x] 11-02-PLAN.md — Chapter-scoped ASVS reading in the audit `SKILL.md` body (frontmatter and mirror untouched), fix Phase 6 IN-01, Phase 7 IN-03 and Phase 9 IN-01..03, and record all nine nit dispositions in the SUMMARY and STATE.md (DEBT-02, DEBT-03)
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 11-03-PLAN.md — List `tests/` in the README tree, document `python3 -B -m unittest discover` in CONTRIBUTING, correct the release pathspec (tests, NOTICE, .gitignore), then run the four gates in a fresh clone at the last product commit and record it as the baseline SHA (DEBT-04)
+- [x] 11-03-PLAN.md — List `tests/` in the README tree, document `python3 -B -m unittest discover` in CONTRIBUTING, correct the release pathspec (tests, NOTICE, .gitignore), then run the four gates in a fresh clone at the last product commit and record it as the baseline SHA (DEBT-04)
 
 ### Phase 12: Benchmark Harness
 
