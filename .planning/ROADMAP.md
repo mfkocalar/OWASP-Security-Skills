@@ -71,7 +71,18 @@ Full phase detail archived: [milestones/v1.1-ROADMAP.md](milestones/v1.1-ROADMAP
   4. README's Repository structure tree and the release recipe's product-file pathspec both list `tests/`, and CONTRIBUTING documents `python3 -B -m unittest discover`, which passes from a clean checkout
   5. `lint_skill_md.py`, `check_edition_consistency.py`, `check_version_drift.py` and the unittest suite all pass at the phase's closing commit, and that commit's SHA is recorded in STATE.md as the baseline SHA (no tag on local `main`)
 
-**Plans**: TBD
+**Plans**: 3 plans
+**Wave 1**
+
+- [ ] 11-01-PLAN.md — Enumerate ASVS V10 (36) and V17 (12) in `asvs.md` from the pinned CSV at their CSV levels, re-date the ASVS retrieval in asvs.md, README and `owasp-urls.json` together, add the offline `tests/test_asvs_chapters.py` count test, and fix Phase 8 IN-01/IN-02 (DEBT-01, DEBT-03)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
+- [ ] 11-02-PLAN.md — Chapter-scoped ASVS reading in the audit `SKILL.md` body (frontmatter and mirror untouched), fix Phase 6 IN-01, Phase 7 IN-03 and Phase 9 IN-01..03, and record all nine nit dispositions in the SUMMARY and STATE.md (DEBT-02, DEBT-03)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+
+- [ ] 11-03-PLAN.md — List `tests/` in the README tree, document `python3 -B -m unittest discover` in CONTRIBUTING, correct the release pathspec (tests, NOTICE, .gitignore), then run the four gates in a fresh clone at the last product commit and record it as the baseline SHA (DEBT-04)
 
 ### Phase 12: Benchmark Harness
 
@@ -163,7 +174,7 @@ Phases execute in numeric order: 11 → 12 → 13 → 14 → 15 → 16. Phases 1
 | 8. ASVS 5.0.0 V-Series Remap | v1.1 | 3/3 | Complete | 2026-10-04 |
 | 9. MASWE Companion Addition | v1.1 | 1/1 | Complete | 2026-11-09 |
 | 10. Cross-Cutting Consistency Sweep | v1.1 | 3/3 | Complete | 2026-11-09 |
-| 11. Pre-Baseline Debt Paydown | v1.2 | 0/TBD | Not started | - |
+| 11. Pre-Baseline Debt Paydown | v1.2 | 0/3 | Not started | - |
 | 12. Benchmark Harness | v1.2 | 0/TBD | Not started | - |
 | 13. Findings & Coverage Contract | v1.2 | 0/TBD | Not started | - |
 | 14. Baseline Measurement | v1.2 | 0/TBD | Not started | - |
