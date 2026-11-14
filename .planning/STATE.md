@@ -36,7 +36,7 @@ Last activity: 2026-11-14 — Completed 11-02-PLAN.md (chapter-scoped ASVS readi
 
 Progress: [██████░░░░] 67%
 
-Baseline SHA: not yet recorded (set at Phase 11's closing commit; see ROADMAP.md Roadmap Notes)
+Baseline SHA: 5c7f05e6b3f06269ab211364ac181c0ec7c38476 (Phase 11 closing commit 5c7f05e, recorded 2026-11-14; lint_skill_md, check_edition_consistency, check_version_drift and unittest green in a fresh clone at this commit; no tag, never tag local main)
 
 ## Performance Metrics
 
