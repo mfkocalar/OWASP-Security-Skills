@@ -1,5 +1,7 @@
 # OWASP ASVS — Application Security Verification Standard
 
+> **License:** CC BY-SA 4.0. Adapted from OWASP Foundation material (modified; not endorsed by OWASP). Terms and attribution: [LICENSE.md](LICENSE.md).
+
 Load this reference when a user asks a compliance-shaped question:
 "does this meet ASVS L2?", "which requirements apply to session
 management?", "what's the bar for a regulated environment?" ASVS is
@@ -10,8 +12,7 @@ a narrative standard like the Top 10.
 <https://owasp.org/www-project-application-security-verification-standard/>.
 Requirement text, chapter files and version mappings come from OWASP's own
 repository, <https://github.com/OWASP/ASVS>, pinned to commit
-`2b300716ebbef654788d0a14d6c878cecc70c2e9`. OWASP content is licensed
-`CC BY-SA 4.0`; the entries below paraphrase it with attribution.
+`2b300716ebbef654788d0a14d6c878cecc70c2e9`.
 
 **Edition verification:** ASVS 5.0.0, released 2025-05-30, is the latest stable
 edition: the project page names it as the current version, and the repository
