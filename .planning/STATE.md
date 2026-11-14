@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v1.2
 milestone_name: Measured Audit Core
-current_phase: 11
-current_phase_name: Pre-Baseline Debt Paydown
-status: executing
-stopped_at: Completed 11-03-PLAN.md
-last_updated: "2026-11-14T20:33:25.871Z"
+current_phase: 12
+current_phase_name: Benchmark Harness
+status: planning
+stopped_at: Phase 11 complete, ready to plan Phase 12
+last_updated: "2026-11-14T20:57:20.165Z"
 last_activity: 2026-11-14
-last_activity_desc: Phase 11 execution started
-state_head: 93847802357e03b2c775aec4472c11aeaf140fae
+last_activity_desc: Phase 11 complete, transitioned to Phase 12
+state_head: 56d1a1bde58b43a3dc98e5902acebd1408735093
 progress:
   total_phases: 6
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 3
   completed_plans: 3
-  percent: 100
+  percent: 17
 ---
 
 # Project State
@@ -25,16 +25,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-14)
 
 **Core value:** A security engineer or developer can install the collection into Claude Code and get accurate, current, OWASP-grounded security review — reference content matching the latest published OWASP editions, packaging matching the official skill spec.
-**Current focus:** Phase 11 — Pre-Baseline Debt Paydown
+**Current focus:** Phase 12 — Benchmark Harness
 
 ## Current Position
 
-Phase: 11 (Pre-Baseline Debt Paydown) — EXECUTING
-Plan: 3 of 3 (11-01, 11-02, 11-03 complete; pending phase verification)
-Status: Executing Phase 11
-Last activity: 2026-11-14 — Completed 11-03-PLAN.md (tests/ shipped publicly, release pathspec corrected, baseline SHA recorded)
+Phase: 12 — Benchmark Harness
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-11-14 — Phase 11 complete, transitioned to Phase 12
 
-Progress: [██████████] 100%
+Progress: [██░░░░░░░░] 17%
 
 Baseline SHA: 5c7f05e6b3f06269ab211364ac181c0ec7c38476 (Phase 11 closing commit 5c7f05e, recorded 2026-11-14; lint_skill_md, check_edition_consistency, check_version_drift and unittest green in a fresh clone at this commit; no tag, never tag local main)
 
@@ -147,8 +147,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 |----------|------|--------|-------------|-----------|
 | verification override | Phases 6–10 VERIFICATION.md flagged stale (covered files edited later in-milestone); closed as override_closeout with both repo checkers green | Accepted | Milestone close (2026-11-14) | v1.1 |
 | v1.2 backlog (urgent) | Phase 7 review WR-04..06: llm-exec-on-output regex word boundary, INVISIBLE_RE literal invisible chars, strip_invisible corrupts text (real code defects) | Resolved 2026-11-14 (quick task 261114-qo3) | Phase 10 discuss (2026-11-09) | v1.1 |
-| v1.2 backlog | Phase 8 review WR-01 (ASVS V10/V17 not enumerated), WR-02 (SKILL.md "read end-to-end" ASVS guidance); Phase 7 WR-03 (CC BY-SA notice in MIT repo) | WR-03 resolved 2026-11-14 (quick task 261114-qxw); WR-01 enumerated in Phase 11 Plan 01, WR-02 reworded in Phase 11 Plan 02 (pending Phase 11 verification) | Phase 10 discuss (2026-11-09) | v1.1 |
-| v1.2 backlog | Wording nits: Phase 8 IN-01/02, Phase 9 IN-01..03, Phase 6 IN-01, Phase 7 IN-02..04 | Dispositions recorded in Phase 11 Plan 02 (DEBT-03): 7 fixed, 2 closed as already fixed; see phases/11-pre-baseline-debt-paydown/11-02-SUMMARY.md (pending Phase 11 verification); Phase 7 IN-01 resolved in 261114-qxw | Phase 10 discuss (2026-11-09) | v1.1 |
+| v1.2 backlog | Phase 8 review WR-01 (ASVS V10/V17 not enumerated), WR-02 (SKILL.md "read end-to-end" ASVS guidance); Phase 7 WR-03 (CC BY-SA notice in MIT repo) | WR-03 resolved 2026-11-14 (quick task 261114-qxw); WR-01 enumerated in Phase 11 Plan 01, WR-02 reworded in Phase 11 Plan 02 (Phase 11 verified 2026-11-14) | Phase 10 discuss (2026-11-09) | v1.1 |
+| v1.2 backlog | Wording nits: Phase 8 IN-01/02, Phase 9 IN-01..03, Phase 6 IN-01, Phase 7 IN-02..04 | Dispositions recorded in Phase 11 Plan 02 (DEBT-03): 7 fixed, 2 closed as already fixed; see phases/11-pre-baseline-debt-paydown/11-02-SUMMARY.md (Phase 11 verified 2026-11-14); Phase 7 IN-01 resolved in 261114-qxw | Phase 10 discuss (2026-11-09) | v1.1 |
 | user decision | Public origin/main tracks ~102 .planning/ + .claude/CLAUDE.md files (via merge f5b7387) | Open | Phase 9 ship (2026-11-09) | v1.1 |
 | v1.1 out-of-scope | Promote Kubernetes Top Ten 2025 to primary citation | Deferred (explicit decision) | Requirements definition | v1.1 |
 | v1.1 out-of-scope | Deep per-item CWE/incident-data mapping for LLM 2026 categories | Deferred | Requirements definition | v1.1 |
@@ -161,11 +161,11 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-11-14
-Stopped at: v1.2 roadmap created (Phases 11–16, 27/27 requirements mapped); awaiting approval
+Stopped at: Phase 11 complete, ready to plan Phase 12
 Resume file: None
 
 ## Operator Next Steps
 
 
-- Review and approve the v1.2 roadmap (.planning/ROADMAP.md)
-- Then start Phase 11 with /gsd-discuss-phase 11 (or /gsd-plan-phase 11)
+- Phase 11 complete (UAT 1/1, verification passed, security 13/13 closed)
+- Start Phase 12 with /gsd-discuss-phase 12 (or /gsd-plan-phase 12); Phase 13 is independent of 12

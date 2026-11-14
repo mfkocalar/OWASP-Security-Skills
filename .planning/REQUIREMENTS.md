@@ -9,10 +9,10 @@
 
 ### Debt paydown (must land before the baseline SHA is frozen)
 
-- [ ] **DEBT-01**: `asvs.md` enumerates the ASVS 5.0.0 V10 and V17 requirements as versioned `v5.0.0-X.Y.Z` bullets at their CSV levels, sourced from the pinned OWASP/ASVS commit, so every ASVS chapter is complete (v1.1 Phase 8 WR-01)
-- [ ] **DEBT-02**: The audit `SKILL.md` ASVS guidance no longer tells the auditor to "read end-to-end" a now ~300-requirement file; it points to chapter-scoped reading instead (v1.1 Phase 8 WR-02)
-- [ ] **DEBT-03**: The deferred v1.1 wording nits (Phase 6 IN-01, Phase 7 IN-02..04, Phase 8 IN-01/02, Phase 9 IN-01..03) are each fixed or explicitly closed with a reason
-- [ ] **DEBT-04**: `tests/` ships in the public release (release recipe pathspec and README repo tree list it) and CONTRIBUTING documents `python3 -B -m unittest discover`
+- [x] **DEBT-01**: `asvs.md` enumerates the ASVS 5.0.0 V10 and V17 requirements as versioned `v5.0.0-X.Y.Z` bullets at their CSV levels, sourced from the pinned OWASP/ASVS commit, so every ASVS chapter is complete (v1.1 Phase 8 WR-01)
+- [x] **DEBT-02**: The audit `SKILL.md` ASVS guidance no longer tells the auditor to "read end-to-end" a now ~300-requirement file; it points to chapter-scoped reading instead (v1.1 Phase 8 WR-02)
+- [x] **DEBT-03**: The deferred v1.1 wording nits (Phase 6 IN-01, Phase 7 IN-02..04, Phase 8 IN-01/02, Phase 9 IN-01..03) are each fixed or explicitly closed with a reason
+- [x] **DEBT-04**: `tests/` ships in the public release (release recipe pathspec and README repo tree list it) and CONTRIBUTING documents `python3 -B -m unittest discover`
 
 ### Benchmark harness (`benchmark/` at repo root, stdlib only)
 
@@ -80,10 +80,10 @@ Deferred; tracked but not in this roadmap.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| DEBT-01 | Phase 11 | Pending |
-| DEBT-02 | Phase 11 | Pending |
-| DEBT-03 | Phase 11 | Pending |
-| DEBT-04 | Phase 11 | Pending |
+| DEBT-01 | Phase 11 | Complete |
+| DEBT-02 | Phase 11 | Complete |
+| DEBT-03 | Phase 11 | Complete |
+| DEBT-04 | Phase 11 | Complete |
 | BENCH-01 | Phase 12 | Pending |
 | BENCH-02 | Phase 12 | Pending |
 | BENCH-03 | Phase 12 | Pending |

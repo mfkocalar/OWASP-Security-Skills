@@ -42,15 +42,14 @@ A security engineer or developer can install the collection into Claude Code and
 - ✓ ASVS 5.0.0 V1–V17 remap completed: `asvs.md` pinned to OWASP/ASVS 2b30071 and cites official requirements as versioned `v5.0.0-X.Y.Z` IDs at their CSV levels (V10/V17 compact); SKILL.md, SKILL-STRUCTURE mirror, README and URL map re-synced — v1.1 Phase 8 (ASVS-01..03)
 - ✓ MASWE v1.0.0 added as a companion section in `masvs.md` (MASVS stays 2.1.0; MASWE-0001/0026 cross-linked; levels repointed to MAS Testing Profiles) — v1.1 Phase 9 (MASVS-01, MASVS-02)
 - ✓ Cross-cutting edition consistency: upstream web edits ported, MASVS review tiers renamed Baseline/Hardened/High-assurance, and `scripts/check_edition_consistency.py` (36 checks) guards SKILL.md ↔ SKILL-STRUCTURE ↔ README ↔ references against edition drift; version bumped to 1.1.0 — v1.1 Phase 10 (SWEEP-01, SWEEP-02)
+- ✓ Pre-baseline debt paid down: ASVS V10/V17 enumerated as versioned `v5.0.0-X.Y.Z` bullets at CSV levels from pinned 2b30071; SKILL.md ASVS guidance scoped to chapter reading; all nine deferred v1.1 wording nits fixed or closed with a reason; `tests/` ships publicly with `python3 -B -m unittest discover` documented; baseline SHA 5c7f05e recorded (untagged) — v1.2 Phase 11 (DEBT-01..04)
 
 ### Active
 
 <!-- v1.2 Measured Audit Core — see REQUIREMENTS.md for REQ-IDs. -->
 
 - [ ] Fix `quick_scan.py` defects from Phase 7 review (WR-04..06: `llm-exec-on-output` word boundary, literal invisible chars in `INVISIBLE_RE`, `strip_invisible` corrupting text)
-- [ ] Enumerate ASVS V10/V17 requirements; fix SKILL.md "read end-to-end" ASVS guidance (Phase 8 WR-01/02)
 - [ ] Resolve CC BY-SA notice for OWASP-derived content in the MIT repo (Phase 7 WR-03)
-- [ ] Wording nits deferred from Phases 6–9 review
 - [ ] Baseline evaluation of the current audit skill on an in-repo fixture set (precision / recall / false-positive rate)
 - [ ] Structured, schema-validated findings and coverage ledger with a pre-report refutation step
 - [ ] Re-measurement showing the effect of the audit core against the baseline
@@ -134,4 +133,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context / Current State with shipped reality
 
 ---
-*Last updated: 2026-11-14 at v1.2 milestone start*
+*Last updated: 2026-11-14 after Phase 11*
