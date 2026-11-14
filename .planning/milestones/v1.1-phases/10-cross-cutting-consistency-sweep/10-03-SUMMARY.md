@@ -257,13 +257,15 @@ Port SHA: `deda05869b23647a1d8884b77ec5637c5138d31a` (subject `port upstream web
 
 1. `git fetch origin`, then confirm the port commit's product tree still equals origin/main (origin/main must still be 07a9bb9; if it moved, re-port first).
 2. `git switch -c release/v1.1-phase-10 origin/main`
-3. `git diff deda05869b23647a1d8884b77ec5637c5138d31a main -- skills docs scripts README.md CONTRIBUTING.md > "$SCRATCH/phase10.patch"` (scratch directory outside the repo).
+3. `git diff deda05869b23647a1d8884b77ec5637c5138d31a main -- skills docs scripts tests README.md CONTRIBUTING.md NOTICE .claude-plugin install.sh .gitignore > "$SCRATCH/phase10.patch"` (scratch directory outside the repo).
 4. `git apply --check "$SCRATCH/phase10.patch"`, then `git apply --index "$SCRATCH/phase10.patch"`.
-5. Confirm `git diff --stat HEAD main -- skills docs scripts README.md CONTRIBUTING.md .claude-plugin install.sh` prints nothing.
+5. Confirm `git diff --stat HEAD main -- skills docs scripts tests README.md CONTRIBUTING.md NOTICE .claude-plugin install.sh .gitignore` prints nothing.
 6. Commit on the release branch, push only `release/v1.1-phase-10`, and open the PR with `gh pr create`.
 7. `git switch main`.
 
 Rules: never push local main; never `read-tree main`; never tag local main. The product-path pathspec keeps `.planning/` and `.claude/` out of the public PR.
+
+Pathspec corrected 2026-11-14 (v1.2 Phase 11, DEBT-04): steps 3 and 5 now use one product pathspec that adds tests, NOTICE and .gitignore, which postdate or were missing from the original recipe; Phase 12 appends benchmark. LICENSE is unchanged since df0b360, so a diff-based patch needs no entry for it.
 
 ## Decisions and flags for the verifier or user
 
