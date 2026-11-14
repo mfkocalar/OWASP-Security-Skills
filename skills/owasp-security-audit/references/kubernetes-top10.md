@@ -1,5 +1,7 @@
 # OWASP Kubernetes Top 10
 
+> **License:** CC BY-SA 4.0. Adapted from OWASP Foundation material (modified; not endorsed by OWASP). Terms and attribution: [LICENSE.md](LICENSE.md).
+
 Load this reference when reviewing Kubernetes manifests, Helm charts,
 cluster configuration, RBAC, NetworkPolicies, or anything under a
 `kubectl apply`.

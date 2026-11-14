@@ -1,5 +1,7 @@
 # OWASP MASVS — Mobile App Security
 
+> **License:** CC BY-SA 4.0. Adapted from OWASP Foundation material (modified; not endorsed by OWASP). Terms and attribution: [LICENSE.md](LICENSE.md).
+
 Load this reference for iOS, Android, or cross-platform mobile
 reviews. Mobile threat models differ from web: the device is
 untrusted, the user may be hostile, and the binary ships to the

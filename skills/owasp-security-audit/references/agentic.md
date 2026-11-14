@@ -1,5 +1,7 @@
 # OWASP Top 10 for Agentic Applications (2026)
 
+> **License:** CC BY-SA 4.0. Adapted from OWASP Foundation material (modified; not endorsed by OWASP). Terms and attribution: [LICENSE.md](LICENSE.md).
+
 Load this reference when reviewing autonomous agents — tool-calling
 loops, multi-agent pipelines, MCP servers, or anything where model
 output drives further autonomous action rather than just producing

@@ -1,5 +1,7 @@
 # OWASP API Security Top 10 (2023)
 
+> **License:** CC BY-SA 4.0. Adapted from OWASP Foundation material (modified; not endorsed by OWASP). Terms and attribution: [LICENSE.md](LICENSE.md).
+
 Load this reference whenever you're reviewing REST, GraphQL, or RPC
 code. APIs share categories with the web Top 10 but emphasize different
 failure modes: object-level authorization, property-level authorization,

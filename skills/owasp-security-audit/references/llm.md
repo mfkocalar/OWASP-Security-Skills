@@ -1,5 +1,7 @@
 # OWASP LLM Top 10 (2026)
 
+> **License:** CC BY-SA 4.0. Adapted from OWASP Foundation material (modified; not endorsed by OWASP). Terms and attribution: [LICENSE.md](LICENSE.md).
+
 Load this reference when reviewing LLM SDK calls, system prompts,
 RAG/vector store code, or anything that takes model output and turns
 it into text a user or downstream system consumes. For autonomous
@@ -14,8 +16,6 @@ Index: <https://genai.owasp.org/resource/owasp-genai-llm-top-10-2026/>.
 Canonical per-item text: OWASP's official source repository, pinned to
 commit `9253e38ade58e959b531c0c5c9a4842272c9cd0e` —
 <https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/tree/9253e38ade58e959b531c0c5c9a4842272c9cd0e/2026/final>.
-OWASP content is licensed `CC BY-SA 4.0`; the entries below paraphrase
-it with attribution.
 
 **Edition verification:** The ten codes, titles, and rank order were
 confirmed against OWASP's official per-item files and the edition's
@@ -145,15 +145,16 @@ Source: <https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/9253e38a
 
 Confidential, regulated, or proprietary data leaves the system through a
 channel nobody authorized. The channel is no longer just the final
-answer: tool-call arguments, reasoning traces, retrieved chunks, logs
-and telemetry, embeddings, and side channels (response timing, token
-length, logprobs, confidence scores, cache hits) are all disclosure
-surfaces and deserve the same classification and redaction as the reply
-itself. OWASP frames the exposure across four lifecycle phases —
-training, inference, pipeline, and observation — and tiers its controls
-from foundational to advanced. Two structural causes recur: oversharing
-upstream (RAG fed from over-permissioned drives and knowledge bases) and
-persistence (data that has shaped weights or embeddings stays
+answer: retrieved chunks, reasoning traces, the arguments passed to
+tools, logs and telemetry, embeddings, and side channels (response
+timing, token length, logprobs, confidence scores, cache hits) are all
+disclosure surfaces and deserve the same classification and redaction
+as the reply itself. OWASP frames the exposure across four lifecycle
+phases — training, inference, pipeline, and observation — and tiers its
+controls from foundational to advanced. Two structural causes recur:
+oversharing upstream (RAG fed from over-permissioned drives and
+knowledge bases) and persistence (data that has shaped weights or
+embeddings stays
 extractable after the source is deleted). Embedding-inversion mechanics
 live in `LLM09:2026`.
 
@@ -186,10 +187,10 @@ def redact(text: str) -> str:
   checks within the index query itself, since filtering after
   generation cannot recall a chunk the model already saw. Isolate
   tenants per index for high-sensitivity workloads.
-- Send only task-required fields to external providers, and disable
-  automatic context appends unless justified per template.
-- Gate logprobs and confidence output; classify and redact reasoning
-  traces as first-class output; budget queries per user.
+- Pass external providers just the fields a task needs, and turn off
+  automatic context appends unless a template justifies them.
+- Gate logprobs and confidence output; treat reasoning traces as output
+  that must be classified and redacted; budget queries per user.
 - For regulated or high-target deployments, OWASP adds Tier 2 and 3
   controls (differentially private training, side-channel padding and
   cache partitioning, verifiable erasure across data, embeddings, and
@@ -292,8 +293,8 @@ AML.T0010.
   third-party models.
 - Extend the SBOM to an ML-BOM / AIBOM (CycloneDX ML-BOM, the OWASP
   AIBOM project) covering models, adapters, datasets, and licences.
-- Treat scanners and safe-loader flags as defense-in-depth layers, and
-  keep loaders and parsers patched.
+- Layer model scanners and safe-loading options rather than relying on
+  either one alone, and patch loaders and parsers promptly.
 - Review adapters before merging, and audit collaborative model
   environments and conversion services.
 - Verify that any AI-suggested package exists and is the intended one
@@ -522,22 +523,22 @@ log leakage.
 Source: <https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/9253e38ade58e959b531c0c5c9a4842272c9cd0e/2026/final/LLM09_VectorAndEmbeddingWeaknesses.md>
 
 These are weaknesses that exploit embedding geometry and similarity
-search, and they are distinct from prompt injection: many succeed even
-when the retrieved content carries no instructions at all. Scope covers
+search, and they are distinct from prompt injection: many work even
+when the retrieved text contains no instructions at all. Scope covers
 RAG, vector-backed agent memory, and semantic caches; vectorless
-retrieval has no surface here. OWASP offers a four-way contrast to
-remember the failure modes: poisoning leaves the system wrong,
-inversion makes it leak, jamming leaves it silent, and weak access
-control makes retrieval indiscriminate. The seven named risks are cross-tenant leakage through shared
-similarity search; embedding inversion (embeddings-only storage is not
-a safe harbor); retrieval-time poisoning; retrieval jamming with
-blocker documents; membership inference from similarity scores;
-semantic-cache and dedup poisoning; and multimodal embedding poisoning.
-Adjacent items live elsewhere: injection delivered via retrieved content
-is covered by `LLM01:2026`, deserialization bugs in vector-store
-libraries by `LLM04:2026`, and a tampered or backdoored embedding model
-by `LLM05:2026`. Attacks on agent memory that never touch embedding
-geometry belong to `ASI06`.
+retrieval has no surface here. OWASP sums up the four failure modes by
+their effect: poisoning corrupts answers, inversion exposes stored
+data, jamming blocks retrieval, and weak access control returns chunks
+the caller should not see. The seven named risks are cross-tenant
+leakage through shared similarity search; embedding inversion
+(embeddings-only storage is not a safe harbor); retrieval-time
+poisoning; retrieval jamming with blocker documents; membership
+inference from similarity scores; semantic-cache and dedup poisoning;
+and multimodal embedding poisoning. Adjacent items live elsewhere:
+injection delivered via retrieved content is covered by `LLM01:2026`,
+deserialization bugs in vector-store libraries by `LLM04:2026`, and a
+tampered or backdoored embedding model by `LLM05:2026`. Attacks on
+agent memory that never touch embedding geometry belong to `ASI06`.
 
 **Detection signals**
 - Single vector index shared across tenants with filter-only isolation;
