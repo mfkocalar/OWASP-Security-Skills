@@ -173,6 +173,9 @@ scripts/
   check_edition_consistency.py         OWASP edition and stale-ID drift check
   check_version_drift.py               Version single-source-of-truth check
   lint_skill_md.py                      SKILL.md frontmatter linter
+tests/
+  test_asvs_chapters.py                ASVS chapter and level count check
+  test_quick_scan.py                   quick_scan.py regression tests
 LICENSE
 NOTICE                                 License scope and OWASP attribution
 README.md

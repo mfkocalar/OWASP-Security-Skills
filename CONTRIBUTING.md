@@ -95,14 +95,26 @@ it:
 python3 scripts/check_edition_consistency.py --format text
 ```
 
+### Running the tests
+
+The `tests/` directory holds stdlib `unittest` regression tests:
+`test_quick_scan.py` covers `quick_scan.py` rules, and
+`test_asvs_chapters.py` checks that the ASVS reference keeps every
+requirement at its level. Run them from the repository root; `-B` stops
+Python writing bytecode into the checkout:
+
+```bash
+python3 -B -m unittest discover
+```
+
 ### Cutting a release
 
 1. Bump `"version"` in `.claude-plugin/plugin.json` (semantic versioning).
 2. Update the version badge in `README.md` if present.
 3. Run `python3 scripts/check_version_drift.py --format text`,
-   `python3 scripts/lint_skill_md.py skills --format text` and
-   `python3 scripts/check_edition_consistency.py --format text` — all three
-   must pass.
+   `python3 scripts/lint_skill_md.py skills --format text`,
+   `python3 scripts/check_edition_consistency.py --format text` and
+   `python3 -B -m unittest discover` — all four must pass.
 4. Run `claude plugin validate .` — must exit 0.
 5. Commit, tag, and push. GitHub Releases document what changed for that
    version.
