@@ -1,0 +1,13 @@
+## Nit dispositions (DEBT-03)
+
+| Nit | Review finding | Disposition | Evidence |
+|-----|----------------|-------------|----------|
+| Phase 6 IN-01 | The "2025 category descriptions" table silently omits K06 and K08 without saying so | Fixed | e56d792: kubernetes-top10.md now says K06 and K08 are net-new in 2025 and described in the "New in 2025" table |
+| Phase 7 IN-02 | LLM09 overlong unwrapped line, and the vulnerable-patterns.md index row is wider than the table and its codes are out of numeric order | Closed | LLM09 line wrap fixed in 1716d77 and index-row code order made numeric in 3d5d59c; the remaining row-width mismatch is cosmetic, already present in 8 of the table's 9 data rows, and renders identically |
+| Phase 7 IN-03 | The first LLM01 messages snippet states "never string concatenation" without the "does not solve injection" caveat | Fixed | e4b00b7: two ASCII comment lines under the snippet's first comment say role separation reduces non-adaptive attacks only |
+| Phase 7 IN-04 | prompt-injection.txt sections ran LLM01, LLM10, LLM03, LLM06, in no numeric order | Closed | fixed in 3d5d59c: relabelling the data-leakage example to LLM02:2026 made the section order LLM01, LLM02, LLM03, LLM06 |
+| Phase 8 IN-01 | "About 70%" understates the ASVS L1+L2 share (253 of 345 is 73.3%) | Fixed | 38476b8: asvs.md now says about three quarters (253 of 345) |
+| Phase 8 IN-02 | Two asvs.md list items break the file's 80-column wrap | Fixed | d19e8b7: the two bullets (11.2.2 and 14.3.1) re-wrapped, words unchanged |
+| Phase 9 IN-01 | "namely" reads as an exhaustive MAS profile list (MAS-EUDIW omitted), and "moved them to the MAS Testing Profiles" differs from OWASP's wording | Fixed (exhaustiveness); closed (attribution) | 840afdd: fixes the exhaustiveness half. Attribution half closed: the reviewer judged "moved them to the MAS Testing Profiles" defensible but not OWASP's phrasing, since the v2.0.0 announcement says "We are moving the levels to the MASTG tests" and presents MAS Profiles as the way to select them, and proposed rewording; kept because the Profiles page supports the L1/L2/R/P mapping the sentence states (the reviewer's basis for "defensible") and the v1.1 Phase 9 research grounded it in the v2.0.0 release body |
+| Phase 9 IN-02 | MASWE-0001's single group cell hides its second MASVS mapping (MASVS-CRYPTO-2) | Fixed | 65a717d: a note under the MASWE table says MASWE-0001 also maps to MASVS-CRYPTO-2; no table cell changed |
+| Phase 9 IN-03 | "weakness catalogue" overstates what the skill ships (two of 78 MASWE IDs) | Fixed | 11469c4: SKILL.md and README.md now say weakness enumeration and that the skill cites two of its 78 IDs |
