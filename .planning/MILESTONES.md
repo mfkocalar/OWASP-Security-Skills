@@ -1,5 +1,30 @@
 # Milestones
 
+## v1.1 OWASP Edition Refresh (Shipped: 2026-11-09)
+
+**Phases completed:** 5 phases, 12 plans, 16 tasks
+**Delivered:** LLM Top 10 2026, ASVS 5.0.0 V1–V17 remap, MASWE v1.0.0 companion, Kubernetes 2025 crosswalk (2022 anchor kept), and an edition-consistency checker; plugin version 1.1.0. Shipped via PRs #5, #6, #7 (merged 2026-10-04 to 2026-11-09); archived 2026-11-14.
+**Requirements:** 13/13 complete
+**Git range:** `4857409` (start milestone, 2026-09-18) → `55b4edb` (README rewrite, 2026-11-09); 59 commits, 18 product files changed (+2205/−478)
+**Closeout type:** override_closeout
+**Known verification overrides:** 5 phases (6–10) flagged "verification stale" by GSD — each VERIFICATION.md reports `passed`, but files it covered were edited later in the milestone (Phase 10's sweep touched files verified in 6–9; the 1.1.0 README rewrite touched Phase 10's). At close: `check_edition_consistency.py` 36/36 and `check_version_drift.py` both pass. No open artifacts in the pre-close audit.
+
+**Key accomplishments:**
+- Rewrote `kubernetes-top10.md`'s Appendix from a 5-of-10-row prose bullet list with two open `[?]` markers into a complete, provenance-labeled crosswalk (10-row main table + "New in 2025" mini-table + 8-row descriptions table), and resolved all three remaining non-appendix `[?]` markers with sourced facts — leaving zero placeholder markers anywhere in the file.
+- Corrected four stale Kubernetes Top Ten comment labels in `k8s-rbac.yaml` (wildcard RBAC: K02 -> K03; plaintext Secret: K03 -> K08) so the example agrees with `quick_scan.py`'s already-correct 2022 numbering, and proved via six cross-file grep gates that no neighboring file drifted.
+- `llm.md` now cites the OWASP LLM Top 10 2026 edition with a sourced banner, ten `LLM0X:2026` headers in 2026 rank order, and LLM01:2026-LLM05:2026 paraphrased from the pinned official per-item files.
+- The scanner, URL map, SKILL.md example, legacy AG table, example index row, and prompt-injection example labels now cite topic-correct `LLM0X:2026` codes, and every cited code resolves in `owasp-urls.json`.
+- All ten `llm.md` entries now carry 2026 content from pinned official sources, LLM08:2026 reads as the broadened Hidden Context Exposure item, a ten-row evidence-labeled 2025-to-2026 crosswalk closes the file, and all seventeen Phase 7 gates pass across the seven sweep-set files.
+- asvs.md now follows the real ASVS 5.0.0 V1-V17 structure: pinned to OWASP/ASVS 2b30071, with V1, V2, V6, V7 and V8 citing all 122 of their official requirements as versioned `v5.0.0-X.Y.Z` IDs at their CSV levels
+- asvs.md now cites all 297 official requirements of fifteen ASVS 5.0.0 chapters (V1-V9 and V11-V16) as versioned `v5.0.0-X.Y.Z` bullets at their CSV levels, with cookies in V3, crypto in V11, logging and error hygiene in V16 at L2, and everything 08-01 built left byte-identical
+- SKILL.md description and index, the byte-identical SKILL-STRUCTURE mirror, README's ASVS row and owasp-urls.json provenance all re-synced to the rebuilt ASVS 5.0.0 V1-V17 reference, with zero previous-edition hits in the three prose files.
+- MASWE v1.0.0 added as a native-looking `## Related: MASWE` section in masvs.md (pipeline, own banner, MASWE-0001/MASWE-0026 table) and carried through owasp-urls.json, the SKILL.md index and the README MASVS row, with MASVS still cited at 2.1.0 and the Structure intro repointed from MASVS-native levels to the MAS Testing Profiles.
+- Standalone port of the three upstream web edits onto local main, the LLM Top 10 2026 label carried through SKILL.md, SKILL-STRUCTURE.md and the README matrix, and a stdlib edition-consistency checker that is red on the port commit and green at HEAD.
+- MASVS review tiers renamed to Baseline/Hardened/High-assurance, the Kubernetes 2025 status stamped with one re-fetched date and a pointer that resolves, ASVS structural notes reworded to the pinned mapping, and five checker rules that keep each fix from returning.
+- The audit skill description and its mirror now name MASVS 2.1.0 with MASWE v1.0.0, the README's Top 10 gap bullet uses 2025 labels guarded by a new checker rule, the checker is documented where the repo documents its scripts, and the phase gate suite is green with the evidence and ship recipe recorded below.
+
+---
+
 ## v1.0 OWASP Security Skills Modernization (Shipped: 2026-07-29)
 
 **Phases completed:** 5 phases, 20 plans, 42 tasks

@@ -2,38 +2,36 @@
 gsd_state_version: "1.0"
 milestone: v1.1
 milestone_name: OWASP Edition Refresh
-current_phase: 10
-status: completed
-stopped_at: Phase 10 complete — all phases complete
-last_updated: "2026-11-09T20:49:43.195Z"
-last_activity: 2026-11-09
-last_activity_desc: Completed quick task 261109-u4a
-state_head: ce69b51d8a54b353e3e70cde0976e49118624d73
+status: Awaiting next milestone
+stopped_at: Milestone v1.1 archived
+last_updated: "2026-11-14T17:38:01.998Z"
+last_activity: 2026-11-14
+last_activity_desc: Milestone v1.1 completed and archived
+state_head: 55b4edb1f310a166ff64257f2aeb0837a92d7414
 progress:
   total_phases: 5
   completed_phases: 5
   total_plans: 12
   completed_plans: 12
   percent: 100
+current_phase: 10
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-09-20)
+See: .planning/PROJECT.md (updated 2026-11-14)
 
 **Core value:** A security engineer or developer can install the collection into Claude Code and get accurate, current, OWASP-grounded security review — reference content matching the latest published OWASP editions, packaging matching the official skill spec.
-**Current focus:** Phase 10 — Cross-Cutting Consistency Sweep
+**Current focus:** Planning next milestone (v1.2)
 
 ## Current Position
 
-Phase: 10
-Plan: Not started
-Status: All phases complete
-Last activity: 2026-11-09 - Completed quick task 261109-u4a: Bump version to 1.1.0 and add What's new in 1.1 section to README
-
-Progress: [██████████] 100% (v1.1)
+Phase: Milestone v1.1 complete
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-11-14 — Milestone v1.1 completed and archived
 
 ## Performance Metrics
 
@@ -56,7 +54,7 @@ Progress: [██████████] 100% (v1.1)
 | 7 | v1.1 | 3 | Complete |
 | 8 | v1.1 | 3 | Complete |
 | 9 | v1.1 | 1 | Complete |
-| 10 | v1.1 | 3 | Executed, awaiting verification |
+| 10 | v1.1 | 3 | Complete |
 
 **Recent Trend:**
 
@@ -116,9 +114,6 @@ None yet.
 
 ### Blockers/Concerns
 
-- **Phase 7 — per-category content not yet gathered.** The 2026 ranked list/names are confirmed, but per-item detection/mitigation narrative requires fetching each `genai.owasp.org/llmrisk/llm0X2026-...` source individually. Flagged as in-phase work.
-- **Phase 8 — requirement-ID precision unverified.** Only chapter-level ASVS 4.0.3↔5.0.0 mapping is confirmed. Any inline requirement ID must be checked against the raw `mapping_v5.0.0_to_v4.0.3.yml`, or marked unverified.
-- **Phase 10 — no automated drift detection exists.** Nothing in the repo catches stale cross-references; the final sweep is the only backstop. It must also resist renumbering K-codes to 2025. Also pick up a small Phase 6 leftover: `kubernetes-top10.md` line 18 has a dead `(see Sources)` cross-reference (no `## Sources` heading exists in the file) — flagged non-blocking by both Phase 6's code review and verifier.
 - **Carried from v1.0:** a one-off post-merge Checkpoint-2 (true github-source install) remains an open confidence check, not a gate.
 - **Known tooling quirk (this repo):** `gsd state.planned-phase` silently no-ops against this prose-shaped STATE.md — reconcile STATE.md by hand after plan/execute. Sequential `gsd-execute-phase` runs here have also marked phases complete before verification; reconcile tracking when gaps are found.
 
@@ -126,7 +121,6 @@ None yet.
 
 | # | Description | Date | Commit | Directory |
 |---|-------------|------|--------|-----------|
-| 261109-u4a | Bump version to 1.1.0 and add What's new in 1.1 section to README | 2026-11-09 | ce69b51 | [261109-u4a-bump-version-to-1-1-0-and-add-what-s-new](./quick/261109-u4a-bump-version-to-1-1-0-and-add-what-s-new/) |
 
 ## Deferred Items
 
@@ -134,6 +128,7 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 | Category | Item | Status | Deferred At | Milestone |
 |----------|------|--------|-------------|-----------|
+| verification override | Phases 6–10 VERIFICATION.md flagged stale (covered files edited later in-milestone); closed as override_closeout with both repo checkers green | Accepted | Milestone close (2026-11-14) | v1.1 |
 | v1.2 backlog (urgent) | Phase 7 review WR-04..06: llm-exec-on-output regex word boundary, INVISIBLE_RE literal invisible chars, strip_invisible corrupts text (real code defects) | Deferred | Phase 10 discuss (2026-11-09) | v1.1 |
 | v1.2 backlog | Phase 8 review WR-01 (ASVS V10/V17 not enumerated), WR-02 (SKILL.md "read end-to-end" ASVS guidance); Phase 7 WR-03 (CC BY-SA notice in MIT repo) | Deferred | Phase 10 discuss (2026-11-09) | v1.1 |
 | v1.2 backlog | Wording nits: Phase 8 IN-01/02, Phase 9 IN-01..03, Phase 6 IN-01, Phase 7 IN-02..04 | Deferred | Phase 10 discuss (2026-11-09) | v1.1 |
@@ -148,12 +143,11 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-09T20:28:31.625Z
-Stopped at: Phase 10 complete — all phases complete
+Last session: 2026-11-14
+Stopped at: Milestone v1.1 archived (override closeout); tag v1.1 local
 Resume file: None
 
 ## Operator Next Steps
 
-- Plan Phase 10: `/gsd-plan-phase 10` (context gathered 2026-11-09 in 10-CONTEXT.md: D-01..D-15 cover the upstream web-edit port, MASVS tier rename, folded review items and the new check_edition_consistency.py).
-- Merge PR #6 (Phase 9) before shipping Phase 10 (D-03).
-- Optional (skipped in phases 6-9): `/gsd-validate-phase 9`, `/gsd-secure-phase 9`.
+
+- Start the next milestone with /gsd-new-milestone
