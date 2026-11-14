@@ -11,6 +11,16 @@ A pair of OWASP-focused security skills for Claude Code (and compatible AI codin
 
 A security engineer or developer can install the collection into Claude Code and get accurate, current, OWASP-grounded security review — with the reference content matching the *latest* published OWASP editions and the packaging matching the *official* skill spec so it installs cleanly and is worth sharing.
 
+## Current Milestone: v1.2 Measured Audit Core
+
+**Goal:** Turn the repo's OWASP knowledge into a verifiable, measurable audit-output layer that any auditor can consume — and prove each improvement against a baseline.
+
+**Target features:**
+- Pay down v1.1 review debt (`quick_scan.py` WR-04..06, ASVS V10/V17 enumeration, SKILL.md ASVS guidance WR-02, CC BY-SA notice WR-03, wording nits)
+- Baseline evaluation (EVAL-01): small in-repo vulnerable/secure fixture set with answer keys, stdlib scorer for precision / recall / false-positive rate, semi-automatic runs (manual or headless `claude -p`)
+- Auditor core inside `owasp-security-audit`: `findings.schema.json` (status confirmed / needs_validation / rejected; severity and confidence separate; OWASP IDs), coverage-ledger schema, a pre-report refutation step, stdlib validator script
+- Re-measure the core against the baseline and record the result
+
 ## Requirements
 
 ### Validated
@@ -35,12 +45,15 @@ A security engineer or developer can install the collection into Claude Code and
 
 ### Active
 
-<!-- No milestone in progress. Candidates for v1.2 — scope with /gsd-new-milestone. -->
+<!-- v1.2 Measured Audit Core — see REQUIREMENTS.md for REQ-IDs. -->
 
 - [ ] Fix `quick_scan.py` defects from Phase 7 review (WR-04..06: `llm-exec-on-output` word boundary, literal invisible chars in `INVISIBLE_RE`, `strip_invisible` corrupting text)
 - [ ] Enumerate ASVS V10/V17 requirements; fix SKILL.md "read end-to-end" ASVS guidance (Phase 8 WR-01/02)
 - [ ] Resolve CC BY-SA notice for OWASP-derived content in the MIT repo (Phase 7 WR-03)
 - [ ] Wording nits deferred from Phases 6–9 review
+- [ ] Baseline evaluation of the current audit skill on an in-repo fixture set (precision / recall / false-positive rate)
+- [ ] Structured, schema-validated findings and coverage ledger with a pre-report refutation step
+- [ ] Re-measurement showing the effect of the audit core against the baseline
 
 _v1.0 shipped 2026-07-29 via PR #4 (verification 16/16, security 12/12, Nyquist green). v1.1 shipped 2026-11-09 via PRs #5, #6, #7 (13/13 requirements; all phase verifications passed at execution time). A one-off post-merge Checkpoint-2 (true github-source install) remains as a confidence check, not a gate._
 
@@ -50,6 +63,8 @@ _v1.0 shipped 2026-07-29 via PR #4 (verification 16/16, security 12/12, Nyquist 
 - Importing or modernizing the 15 globally-installed cyber-domain skills (recon, malware, red-team, etc.) — they live outside this repo and are not in scope for this milestone
 - Adopting draft/release-candidate OWASP editions as if final (e.g. Kubernetes Top 10 2025 draft) — cite the current stable edition, footnote drafts only
 - CI/CD, version-control, or live-system integrations — reviews stay stateless and prompt/filesystem-scoped
+- Re-implementing audit orchestration (separate engine skill, multi-agent hunting, incremental audit, audit history) — existing auditors (Claude Security, Cloudflare security-audit-skill) already cover orchestration; this repo's differentiator is the OWASP mapping/schema/coverage layer they can consume (v1.2 identity decision)
+- Executing target code (sandbox, DAST, test harness) or wrapping external scanners (Semgrep, Trivy, Gitleaks) — runtime execution of untrusted code is a separate security responsibility; revisit only if v1.2 measurements justify it
 - Rewriting example code into new languages beyond those already represented (Python, JavaScript, YAML, HTML) unless required by an updated standard
 
 ## Context
@@ -97,6 +112,9 @@ _v1.0 shipped 2026-07-29 via PR #4 (verification 16/16, security 12/12, Nyquist 
 | MASWE as a companion section, MASVS stays 2.1.0 | MASWE is a weakness enumeration under MASVS, not a replacement edition | ✓ Good — v1.1 Phase 9 |
 | Add a stdlib edition-consistency checker | No automated drift detection existed; the final sweep was the only backstop | ✓ Good — v1.1 Phase 10 (`check_edition_consistency.py`, 36 checks green at ship) |
 | Close v1.1 as override closeout despite "stale" verification flags | Staleness came from later in-milestone edits (Phase 10 sweep, 1.1.0 README rewrite), not regressions; repo checkers pass | — Accepted 2026-11-14 |
+| Repo identity = OWASP knowledge/mapping layer that any auditor can consume, not a standalone audit platform | Multi-agent audit orchestration already exists elsewhere; the defensible asset is current, sourced, ID-verified OWASP content plus a verifiable output contract | — Pending (decided 2026-11-14 for v1.2) |
+| Measure before building: baseline eval precedes the audit core; each change judged against it | An "auditor" claim without precision/false-positive numbers is no better than a prompt collection | — Pending |
+| Eval runs are semi-automatic (manual or headless `claude -p`), scored by a stdlib script against in-repo answer keys | Keeps the repo dependency-free and API-key-free; fixtures stay licensable | — Pending |
 
 ## Evolution
 
@@ -116,4 +134,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context / Current State with shipped reality
 
 ---
-*Last updated: 2026-11-14 after v1.1 milestone*
+*Last updated: 2026-11-14 at v1.2 milestone start*

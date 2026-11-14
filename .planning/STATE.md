@@ -1,20 +1,16 @@
 ---
 gsd_state_version: "1.0"
-milestone: v1.1
-milestone_name: OWASP Edition Refresh
-status: Awaiting next milestone
-stopped_at: Milestone v1.1 archived
-last_updated: "2026-11-14T17:38:01.998Z"
+milestone: v1.2
+milestone_name: Measured Audit Core
+status: planning
+last_updated: "2026-11-14T17:51:16.969Z"
 last_activity: 2026-11-14
-last_activity_desc: Milestone v1.1 completed and archived
-state_head: 55b4edb1f310a166ff64257f2aeb0837a92d7414
 progress:
-  total_phases: 5
-  completed_phases: 5
-  total_plans: 12
-  completed_plans: 12
-  percent: 100
-current_phase: 10
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # Project State
@@ -24,14 +20,15 @@ current_phase: 10
 See: .planning/PROJECT.md (updated 2026-11-14)
 
 **Core value:** A security engineer or developer can install the collection into Claude Code and get accurate, current, OWASP-grounded security review — reference content matching the latest published OWASP editions, packaging matching the official skill spec.
-**Current focus:** Planning next milestone (v1.2)
+**Current focus:** v1.2 Measured Audit Core — defining requirements
 
 ## Current Position
 
-Phase: Milestone v1.1 complete
+Phase: Not started (defining requirements)
 Plan: —
-Status: Awaiting next milestone
-Last activity: 2026-11-14 — Milestone v1.1 completed and archived
+Status: Defining requirements
+Last activity: 2026-11-14 — Milestone v1.2 started
+
 
 ## Performance Metrics
 
