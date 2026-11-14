@@ -83,6 +83,8 @@ consequences side, see `LLM03:2026`; for what the model leaks, see
 **Mitigations**
 ```python
 # Role-separated messages API, never string concatenation
+# NOTE: role separation reduces non-adaptive attacks only;
+# it does not solve injection.
 messages = [
     {"role": "system", "content": SYSTEM_PROMPT},
     {"role": "user",   "content": user_input},
