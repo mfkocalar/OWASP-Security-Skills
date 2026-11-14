@@ -68,6 +68,10 @@ v1.0.0 weakness in the release's `OWASP_MASWE.yaml` asset.
 | MASWE-0001 | Sensitive Data Stored Unencrypted in Private Storage | MASVS-STORAGE |
 | MASWE-0026 | Network Traffic Not Encrypted                        | MASVS-NETWORK |
 
+The MASVS group column gives the group in each weakness's URL. A
+weakness can also map to controls in other groups; MASWE-0001 also
+maps to MASVS-CRYPTO-2.
+
 ## How to apply
 
 When reviewing a mobile app, pick the categories triggered by what
