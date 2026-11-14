@@ -41,7 +41,7 @@ L2 and 92 at L3.
   standard. These are the basic, first-line defenses against common attacks
   that need no other flaw to succeed.
 - **L2** — where most applications should aim. L1 plus L2 together make up
-  about 70% of the standard.
+  about three quarters (253 of 345) of the standard.
 - **L3** — the remaining defense-in-depth and harder-to-implement controls.
 
 Each requirement carries exactly one level: the lowest level at which it
