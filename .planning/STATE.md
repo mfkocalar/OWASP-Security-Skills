@@ -1,15 +1,16 @@
 ---
 gsd_state_version: "1.0"
 milestone: v1.2
-current_phase_name: defining requirements
+current_phase: "11"
+current_phase_name: Pre-Baseline Debt Paydown
 status: planning
-stopped_at: Milestone v1.1 archived (override closeout); tag v1.1 pushed (on public 034b933)
-last_updated: "2026-11-14T18:38:31.275Z"
+stopped_at: v1.2 roadmap created (Phases 11–16, 27/27 requirements mapped); awaiting approval
+last_updated: "2026-11-14T18:48:34.000Z"
 last_activity: 2026-11-14
-last_activity_desc: Milestone v1.2 started
+last_activity_desc: v1.2 roadmap created
 state_head: 37e457e65eff3d0e91d3afb20eda54f9606cad4d
 progress:
-  total_phases: 0
+  total_phases: 6
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
@@ -24,15 +25,18 @@ milestone_name: Measured Audit Core
 See: .planning/PROJECT.md (updated 2026-11-14)
 
 **Core value:** A security engineer or developer can install the collection into Claude Code and get accurate, current, OWASP-grounded security review — reference content matching the latest published OWASP editions, packaging matching the official skill spec.
-**Current focus:** v1.2 Measured Audit Core — defining requirements
+**Current focus:** v1.2 Measured Audit Core — Phase 11: Pre-Baseline Debt Paydown
 
 ## Current Position
 
-Phase: Not started (defining requirements)
-Plan: —
-Status: Defining requirements
-Last activity: 2026-11-14 - Completed quick task 261114-qxw: Split licensing: CC BY-SA 4.0 for OWASP-derived references, MIT for code
+Phase: 11 of 16 (Pre-Baseline Debt Paydown) — v1.2 phase 1 of 6 (Phases 11–16)
+Plan: Not started (plans TBD)
+Status: Ready to plan
+Last activity: 2026-11-14 - v1.2 roadmap created: 6 phases (11–16), 27/27 requirements mapped
 
+Progress: [░░░░░░░░░░] 0%
+
+Baseline SHA: not yet recorded (set at Phase 11's closing commit; see ROADMAP.md Roadmap Notes)
 
 ## Performance Metrics
 
@@ -109,6 +113,13 @@ Full v1.0 decision history (20 plans, Phases 1–5): see milestones/v1.0-ROADMAP
 - [Phase 10]: 10-03: audit description extended to name MASVS 2.1.0 with MASWE v1.0.0; README Top 10 gap bullet label-only to 2025 (strikeable, research OQ2); checker 156/160 non-blank lines; ship recipe recorded, nothing pushed
 - [Phase 10]: 10-01: check_readme_matrix (research check c) included in check_edition_consistency.py; checker is 150 non-blank lines, 10-03 cap is 160, later plans add ~20 lines
 
+v1.2 roadmap decisions (2026-11-14):
+
+- [v1.2 roadmap]: Six phases, 11–16: debt → harness ∥ contract → baseline → skill integration → re-measure/release. Phases 12 and 13 are independent; Phase 14 needs both.
+- [v1.2 roadmap]: The baseline SHA is Phase 11's closing commit, staged via `git archive` so later `benchmark/`, schema and validator commits never reach the baseline. Recorded here and in `benchmark/RESULTS.md`; never tagged on local `main`.
+- [v1.2 roadmap]: Baseline (Phase 14) depends on the contract phase (13) so the scorer's minimal profile (`file`, `line`, `code`, `status`) is frozen by CTR-05 before any baseline output is scored. CTR-05 stays whole in Phase 13.
+- [v1.2 roadmap]: WR-04..06 and the CC BY-SA 4.0 license split (quick tasks 261114-qo3, 261114-qxw) are done and not planned.
+
 ### Pending Todos
 
 None yet.
@@ -117,6 +128,7 @@ None yet.
 
 - **Carried from v1.0:** a one-off post-merge Checkpoint-2 (true github-source install) remains an open confidence check, not a gate.
 - **Known tooling quirk (this repo):** `gsd state.planned-phase` silently no-ops against this prose-shaped STATE.md — reconcile STATE.md by hand after plan/execute. Sequential `gsd-execute-phase` runs here have also marked phases complete before verification; reconcile tracking when gaps are found.
+- **v1.2 research flags (not blockers):** Phase 12 (fixtures, headless residual contamination, output extraction), Phase 14 (statistical protocol fixed before the first run), Phase 15 (refutation wording), Phase 16 (small-sample wording). See ROADMAP.md Roadmap Notes.
 
 ### Quick Tasks Completed
 
@@ -132,9 +144,9 @@ Items acknowledged and deferred at milestone close, most recent first:
 | Category | Item | Status | Deferred At | Milestone |
 |----------|------|--------|-------------|-----------|
 | verification override | Phases 6–10 VERIFICATION.md flagged stale (covered files edited later in-milestone); closed as override_closeout with both repo checkers green | Accepted | Milestone close (2026-11-14) | v1.1 |
-| v1.2 backlog (urgent) | Phase 7 review WR-04..06: llm-exec-on-output regex word boundary, INVISIBLE_RE literal invisible chars, strip_invisible corrupts text (real code defects) | Deferred | Phase 10 discuss (2026-11-09) | v1.1 |
-| v1.2 backlog | Phase 8 review WR-01 (ASVS V10/V17 not enumerated), WR-02 (SKILL.md "read end-to-end" ASVS guidance); Phase 7 WR-03 (CC BY-SA notice in MIT repo) | Deferred | Phase 10 discuss (2026-11-09) | v1.1 |
-| v1.2 backlog | Wording nits: Phase 8 IN-01/02, Phase 9 IN-01..03, Phase 6 IN-01, Phase 7 IN-02..04 | Deferred | Phase 10 discuss (2026-11-09) | v1.1 |
+| v1.2 backlog (urgent) | Phase 7 review WR-04..06: llm-exec-on-output regex word boundary, INVISIBLE_RE literal invisible chars, strip_invisible corrupts text (real code defects) | Resolved 2026-11-14 (quick task 261114-qo3) | Phase 10 discuss (2026-11-09) | v1.1 |
+| v1.2 backlog | Phase 8 review WR-01 (ASVS V10/V17 not enumerated), WR-02 (SKILL.md "read end-to-end" ASVS guidance); Phase 7 WR-03 (CC BY-SA notice in MIT repo) | WR-03 resolved 2026-11-14 (quick task 261114-qxw); WR-01/02 → v1.2 Phase 11 (DEBT-01/02) | Phase 10 discuss (2026-11-09) | v1.1 |
+| v1.2 backlog | Wording nits: Phase 8 IN-01/02, Phase 9 IN-01..03, Phase 6 IN-01, Phase 7 IN-02..04 | → v1.2 Phase 11 (DEBT-03); Phase 7 IN-01 resolved in 261114-qxw | Phase 10 discuss (2026-11-09) | v1.1 |
 | user decision | Public origin/main tracks ~102 .planning/ + .claude/CLAUDE.md files (via merge f5b7387) | Open | Phase 9 ship (2026-11-09) | v1.1 |
 | v1.1 out-of-scope | Promote Kubernetes Top Ten 2025 to primary citation | Deferred (explicit decision) | Requirements definition | v1.1 |
 | v1.1 out-of-scope | Deep per-item CWE/incident-data mapping for LLM 2026 categories | Deferred | Requirements definition | v1.1 |
@@ -147,10 +159,11 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-11-14
-Stopped at: Milestone v1.1 archived (override closeout); tag v1.1 pushed (on public 034b933)
+Stopped at: v1.2 roadmap created (Phases 11–16, 27/27 requirements mapped); awaiting approval
 Resume file: None
 
 ## Operator Next Steps
 
 
-- Start the next milestone with /gsd-new-milestone
+- Review and approve the v1.2 roadmap (.planning/ROADMAP.md)
+- Then start Phase 11 with /gsd-discuss-phase 11 (or /gsd-plan-phase 11)

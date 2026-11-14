@@ -78,16 +78,41 @@ Deferred; tracked but not in this roadmap.
 
 ## Traceability
 
-Filled by the roadmapper.
-
 | Requirement | Phase | Status |
 |-------------|-------|--------|
+| DEBT-01 | Phase 11 | Pending |
+| DEBT-02 | Phase 11 | Pending |
+| DEBT-03 | Phase 11 | Pending |
+| DEBT-04 | Phase 11 | Pending |
+| BENCH-01 | Phase 12 | Pending |
+| BENCH-02 | Phase 12 | Pending |
+| BENCH-03 | Phase 12 | Pending |
+| BENCH-04 | Phase 12 | Pending |
+| BENCH-05 | Phase 12 | Pending |
+| BENCH-06 | Phase 12 | Pending |
+| CTR-01 | Phase 13 | Pending |
+| CTR-02 | Phase 13 | Pending |
+| CTR-03 | Phase 13 | Pending |
+| CTR-04 | Phase 13 | Pending |
+| CTR-05 | Phase 13 | Pending |
+| CTR-06 | Phase 13 | Pending |
+| BASE-01 | Phase 14 | Pending |
+| BASE-02 | Phase 14 | Pending |
+| BASE-03 | Phase 14 | Pending |
+| SKL-01 | Phase 15 | Pending |
+| SKL-02 | Phase 15 | Pending |
+| SKL-03 | Phase 15 | Pending |
+| SKL-04 | Phase 15 | Pending |
+| MEAS-01 | Phase 16 | Pending |
+| MEAS-02 | Phase 16 | Pending |
+| MEAS-03 | Phase 16 | Pending |
+| MEAS-04 | Phase 16 | Pending |
 
 **Coverage:**
 - v1.2 requirements: 27 total
-- Mapped to phases: 0
-- Unmapped: 27
+- Mapped to phases: 27
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-11-14*
-*Last updated: 2026-11-14 after initial definition*
+*Last updated: 2026-11-14 after roadmap creation (traceability filled, Phases 11–16)*
