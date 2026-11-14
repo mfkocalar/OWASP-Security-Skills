@@ -20,10 +20,11 @@ No newer tag found.
 
 MASVS organizes requirements into **8 control groups**. Since v2.0.0
 the standard defines no verification levels of its own: OWASP moved
-them to the MAS Testing Profiles (<https://mas.owasp.org/Profiles/>),
-namely the security profiles MAS-L1 (Essential Security), MAS-L2
-(Advanced Security) and MAS-R (Resilient Security), and the privacy
-profile MAS-P (Baseline Privacy). The Baseline, Hardened and High-assurance
+them to the MAS Testing Profiles (<https://mas.owasp.org/Profiles/>).
+The default profiles are the security profiles MAS-L1 (Essential
+Security), MAS-L2 (Advanced Security) and MAS-R (Resilient Security),
+and the privacy profile MAS-P (Baseline Privacy); specialized profiles
+such as MAS-EUDIW also exist. The Baseline, Hardened and High-assurance
 tier subheadings in the group sections below are this skill's own
 review-depth checklist. They are not MASVS levels, and not MAS Testing
 Profiles such as MAS-L1, MAS-L2 or MAS-P.
