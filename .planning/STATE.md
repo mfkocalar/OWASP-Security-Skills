@@ -4,10 +4,10 @@ milestone: v1.2
 current_phase_name: defining requirements
 status: planning
 stopped_at: Milestone v1.1 archived (override closeout); tag v1.1 pushed (on public 034b933)
-last_updated: "2026-11-14T18:23:15.592Z"
+last_updated: "2026-11-14T18:38:31.275Z"
 last_activity: 2026-11-14
 last_activity_desc: Milestone v1.2 started
-state_head: 6c3f1d824ea00a0344966f25b217a83c37852387
+state_head: 37e457e65eff3d0e91d3afb20eda54f9606cad4d
 progress:
   total_phases: 0
   completed_phases: 0
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-11-14)
 Phase: Not started (defining requirements)
 Plan: —
 Status: Defining requirements
-Last activity: 2026-11-14 - Completed quick task 261114-qo3: Fix review findings WR-04..06 (quick_scan exec regex, llm.md invisible-char snippet)
+Last activity: 2026-11-14 - Completed quick task 261114-qxw: Split licensing: CC BY-SA 4.0 for OWASP-derived references, MIT for code
 
 
 ## Performance Metrics
@@ -123,6 +123,7 @@ None yet.
 | # | Description | Date | Commit | Directory |
 |---|-------------|------|--------|-----------|
 | 261114-qo3 | Fix review findings WR-04..06 (quick_scan exec regex, llm.md invisible-char snippet) | 2026-11-14 | 6c3f1d8 | [261114-qo3-fix-review-findings-wr-04-06-quick-scan-](./quick/261114-qo3-fix-review-findings-wr-04-06-quick-scan-/) |
+| 261114-qxw | Split licensing: CC BY-SA 4.0 for OWASP-derived references, MIT for code | 2026-11-14 | 37e457e | [261114-qxw-split-licensing-cc-by-sa-4-0-for-owasp-d](./quick/261114-qxw-split-licensing-cc-by-sa-4-0-for-owasp-d/) |
 
 ## Deferred Items
 
