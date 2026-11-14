@@ -1,6 +1,6 @@
 # OWASP Security Skills
 
-![License](https://img.shields.io/badge/license-MIT-green)
+![License](https://img.shields.io/badge/license-MIT%20%2B%20CC%20BY--SA%204.0-green)
 ![Version](https://img.shields.io/badge/version-1.1.0-blue)
 ![Claude Code](https://img.shields.io/badge/Claude%20Code-plugin-5A67D8)
 ![OWASP](https://img.shields.io/badge/OWASP-aligned-orange)
@@ -174,6 +174,7 @@ scripts/
   check_version_drift.py               Version single-source-of-truth check
   lint_skill_md.py                      SKILL.md frontmatter linter
 LICENSE
+NOTICE                                 License scope and OWASP attribution
 README.md
 CONTRIBUTING.md
 install.sh                             Alternative symlink-based installer
@@ -222,4 +223,16 @@ Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-Released under the [MIT License](LICENSE).
+This repository uses two licenses, split by directory. Details are in
+[NOTICE](NOTICE).
+
+- Code, scripts, tests, `SKILL.md` files, `assets/examples/` and original
+  documentation are under the [MIT License](LICENSE).
+- The OWASP-derived reference content in
+  `skills/owasp-security-audit/references/` and
+  `skills/secure-coding-practices/references/` is under
+  [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), adapted
+  from material by the OWASP Foundation. Each directory has its own
+  `LICENSE.md`.
+
+This project is not affiliated with or endorsed by the OWASP Foundation.

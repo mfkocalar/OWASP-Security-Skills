@@ -48,6 +48,18 @@ an example containing a credential-shaped literal, use one of the forms
 above (or an equally self-labeling variant) rather than inventing a
 plausible-looking value.
 
+## Licensing of contributions
+
+- A contribution is licensed under the license of the path it lands in:
+  CC BY-SA 4.0 for `skills/*/references/`, MIT for everything else (see
+  `NOTICE`).
+- A new or changed reference file that adapts OWASP material keeps the
+  one-line license header below its title and a **Source:** line naming the
+  OWASP project, edition and URL.
+- Do not copy OWASP text into MIT-licensed paths (scripts, `SKILL.md`,
+  `assets/examples/`) beyond category IDs and short titles used as
+  citations.
+
 ## Maintenance & versioning
 
 **`plugin.json`'s `version` field is the single canonical version source.**
