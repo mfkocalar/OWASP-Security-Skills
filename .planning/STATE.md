@@ -1,16 +1,20 @@
 ---
 gsd_state_version: "1.0"
 milestone: v1.2
-milestone_name: Measured Audit Core
+current_phase_name: defining requirements
 status: planning
-last_updated: "2026-11-14T17:51:16.969Z"
+stopped_at: Milestone v1.1 archived (override closeout); tag v1.1 pushed (on public 034b933)
+last_updated: "2026-11-14T18:23:15.592Z"
 last_activity: 2026-11-14
+last_activity_desc: Milestone v1.2 started
+state_head: 6c3f1d824ea00a0344966f25b217a83c37852387
 progress:
   total_phases: 0
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
   percent: 0
+milestone_name: Measured Audit Core
 ---
 
 # Project State
@@ -27,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-11-14)
 Phase: Not started (defining requirements)
 Plan: —
 Status: Defining requirements
-Last activity: 2026-11-14 — Milestone v1.2 started
+Last activity: 2026-11-14 - Completed quick task 261114-qo3: Fix review findings WR-04..06 (quick_scan exec regex, llm.md invisible-char snippet)
 
 
 ## Performance Metrics
@@ -118,6 +122,7 @@ None yet.
 
 | # | Description | Date | Commit | Directory |
 |---|-------------|------|--------|-----------|
+| 261114-qo3 | Fix review findings WR-04..06 (quick_scan exec regex, llm.md invisible-char snippet) | 2026-11-14 | 6c3f1d8 | [261114-qo3-fix-review-findings-wr-04-06-quick-scan-](./quick/261114-qo3-fix-review-findings-wr-04-06-quick-scan-/) |
 
 ## Deferred Items
 
