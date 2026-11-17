@@ -338,9 +338,33 @@ def _text_blocks(message):
             if isinstance(b, dict) and b.get("type") == "text" and isinstance(b.get("text"), str)]
 
 
-def skill_evidence(events, plugin, h1):
-    """`tool_use`, `heading` or None: how the stream shows the audit skill actually ran (research Pattern 2)."""
+def _tool_targets(block):
+    """Absolute strings that one assistant tool_use block aims at (Read file_path, Grep/Glob path, Bash scanner)."""
+    name, tool_input = block.get("name"), block.get("input")
+    if not isinstance(tool_input, dict):
+        return []
+    if name == "Read":
+        return [tool_input.get("file_path")]
+    if name in ("Grep", "Glob"):
+        return [tool_input.get("path")]
+    return []
+
+
+def _in_skill_dir(target, skill_dir):
+    """True when an absolute target resolves to the skill directory or inside it, other than its SKILL.md."""
+    if not isinstance(target, str) or not os.path.isabs(target):
+        return False
+    real = os.path.realpath(target)
+    if real == os.path.join(skill_dir, "SKILL.md"):
+        return False
+    return real == skill_dir or real.startswith(skill_dir + os.sep)
+
+
+def skill_evidence(events, plugin, h1, stage):
+    """`tool_use`, `heading`, `skill_resource` or None: how the stream shows the audit skill actually ran."""
     target = f"{plugin}:{AUDIT_SKILL}"
+    skill_dir = os.path.join(os.path.realpath(stage), "skills", AUDIT_SKILL)
+    scanners = [f"{form}/{SCANNER_REL}" for form in _forms(stage)]
     for ev in events:
         if ev.get("type") == "assistant":
             content = (ev.get("message") or {}).get("content")
@@ -356,11 +380,21 @@ def skill_evidence(events, plugin, h1):
             texts = [v for k, v in ev.items() if k in ("text", "content") and isinstance(v, str)]
         if any(h1 in t for t in texts):
             return "heading"
+    for ev in events:
+        if ev.get("type") != "assistant":
+            continue
+        content = (ev.get("message") or {}).get("content")
+        for block in content if isinstance(content, list) else []:
+            if not (isinstance(block, dict) and block.get("type") == "tool_use"):
+                continue
+            targets = _tool_targets(block)
+            if block.get("name") == "Bash":
+                command = (block.get("input") or {}).get("command")
+                if isinstance(command, str):
+                    targets += [path for path in scanners if path in command]
+            if any(_in_skill_dir(t, skill_dir) for t in targets):
+                return "skill_resource"
     return None
-
-
-def skill_invoked(events, plugin, h1):
-    return skill_evidence(events, plugin, h1) is not None
 
 
 def load_canaries(repo, split, fixture_name):
@@ -619,7 +653,7 @@ def _execute(args):
         ctx = {"plugin": plugin, "plugin_version": plugin_version, "stage": str(stage), "scratch": str(scratch),
                "model": args.model, "claude_version": version, "n_inits": len(stream["inits"]),
                "hooks_started": stream["hooks_started"]}
-        evidence = skill_evidence(stream["events"], plugin, h1)
+        evidence = skill_evidence(stream["events"], plugin, h1, str(stage))
         result = stream["result"]
         findings, extraction = None, {"attempted": False, "ok": False, "reason": "not-run"}
         denials, scanner_denied = denial_summary(result)

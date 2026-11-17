@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 """Fake `claude` binary for the benchmark runner tests (BENCH-05).
 
-It never makes a network call and never reads credentials. It replays
-tests/data/stream_golden.jsonl with placeholders filled in from its own argv
-and working directory, so the runner can be exercised end to end without
-spending anything.
+It never makes a network call and never reads credentials. It replays a
+stream file with placeholders filled in from its own argv and working
+directory, so the runner can be exercised end to end without spending anything.
+
+Two stream files:
+    stream_golden.jsonl  hand-written, four events, the base for every mutation mode
+    stream_replay.jsonl  the sanitized shape of a real claude 2.1.325 `-p` stream (modes
+                         `replay` and `replay-no-skill`)
 
 Environment:
     FAKE_CLAUDE_MODE         which stream to emit (default "good")
@@ -20,6 +24,7 @@ import time
 from pathlib import Path
 
 GOLDEN = Path(__file__).resolve().parent / "stream_golden.jsonl"
+REPLAY = Path(__file__).resolve().parent / "stream_replay.jsonl"
 VERSION = "2.1.325"
 
 
@@ -169,6 +174,7 @@ def main(argv):
     table = {
         "<SCRATCH>": scratch,
         "<STAGE>": stage,
+        "<FIXTURE>": fixture,
         "<MODEL>": ALIASES.get(requested, requested),
         "<PERMISSION_MODE>": flag_value(argv, "--permission-mode") or "",
         "<VERSION>": VERSION,
@@ -177,8 +183,14 @@ def main(argv):
         "<KEY>": key,
         "<RESULT_TEXT>": result_text(fixture),
     }
-    golden = [json.loads(line) for line in GOLDEN.read_text(encoding="utf-8").splitlines() if line]
-    events, code, nap = mutate(mode, golden, fixture)
+    if mode in ("replay", "replay-no-skill"):
+        events = [json.loads(line) for line in REPLAY.read_text(encoding="utf-8").splitlines() if line]
+        if mode == "replay-no-skill":
+            events = [e for e in events if "<STAGE>/skills/" not in json.dumps(e)]
+        code, nap = 0, 0
+    else:
+        golden = [json.loads(line) for line in GOLDEN.read_text(encoding="utf-8").splitlines() if line]
+        events, code, nap = mutate(mode, golden, fixture)
     if nap:
         time.sleep(nap)
     for event in events:

@@ -437,6 +437,75 @@ class ValidVariantTest(RunnerCase):
         self.assertNotIn("alias", res.proc.stderr)
 
 
+REPLAY_PATH = REPO_ROOT / "tests" / "data" / "stream_replay.jsonl"
+ZERO_UUID = "00000000-0000-0000-0000-000000000000"
+
+
+class ReplayTest(RunnerCase):
+    """The sanitized shape of a real claude 2.1.325 `-p` stream, replayed through the fake binary."""
+
+    def test_replayed_real_stream_is_a_valid_run_with_skill_resource_evidence(self):
+        res = self.invoke(mode="replay")
+        self.assertEqual(res.proc.returncode, 0, res.proc.stderr)
+        manifest = res.manifest()
+        self.assertTrue(manifest["valid"], manifest["invalid_reasons"])
+        self.assertTrue(manifest["skill_invoked"])
+        self.assertEqual(manifest["skill_evidence"], "skill_resource")
+        self.assertTrue(manifest["extraction"]["ok"])
+        self.assertEqual(manifest["extraction"]["n_findings"], 1)
+        self.assertEqual(len(res.record()["findings"]), 1)
+
+    def test_replay_without_the_skill_directory_read_is_skill_not_invoked(self):
+        res = self.invoke(mode="replay-no-skill")
+        self.assertEqual(res.proc.returncode, 1, res.proc.stderr)
+        self.assertEqual(res.manifest()["invalid_reasons"], ["skill:not-invoked"])
+        self.assertIsNone(res.manifest()["skill_evidence"])
+        self.assertIsNone(res.record()["findings"])
+
+
+class ReplayFixtureTest(unittest.TestCase):
+    """The committed replay keeps the real event shape and no identifying data."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.text = REPLAY_PATH.read_text(encoding="utf-8")
+        cls.events = [json.loads(line) for line in cls.text.splitlines() if line.strip()]
+
+    def test_every_line_is_a_json_object(self):
+        self.assertEqual(len(self.events), 11)
+        self.assertTrue(all(isinstance(e, dict) for e in self.events))
+
+    def test_it_has_the_real_event_shape(self):
+        kinds = [(e.get("type"), e.get("subtype")) for e in self.events]
+        self.assertEqual(kinds.count(("system", "init")), 1)
+        self.assertEqual(kinds.count(("system", "commands_changed")), 1)
+        self.assertEqual(kinds.count(("rate_limit_event", None)), 1)
+        self.assertEqual(kinds[-1], ("result", "success"))
+        commands = next(e for e in self.events if e.get("subtype") == "commands_changed")["commands"]
+        self.assertIn(f"{PLUGIN}:owasp-security-audit", [c["name"] for c in commands])
+        self.assertIn("<STAGE>/skills/owasp-security-audit/references/", self.text)
+        self.assertEqual(self.events[-1]["result"], "<RESULT_TEXT>")
+        blocks = [b for e in self.events if e.get("type") == "assistant" for b in e["message"]["content"]]
+        self.assertFalse([b for b in blocks if b.get("type") == "tool_use" and b.get("name") == "Skill"])
+        self.assertNotIn("# OWASP Security Audit", self.text)
+
+    def test_it_holds_no_absolute_path(self):
+        self.assertIsNone(re.search(r"(?<![<\w])/(?:Users|home|private|var|tmp|opt|root)/", self.text))
+        self.assertIsNone(re.search(r"\b[A-Za-z]:[\\/]", self.text))
+
+    def test_every_uuid_is_the_all_zero_one(self):
+        found = re.findall(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", self.text)
+        self.assertTrue(found)
+        self.assertEqual(set(found), {ZERO_UUID})
+
+    def test_it_holds_no_api_id_email_or_sensitive_key(self):
+        self.assertIsNone(re.search(r"\b(?:toolu|msg|req)_01[A-Za-z0-9]{8,}", self.text))
+        self.assertIsNone(re.search(r"[\w.+-]+@[\w-]+\.[\w.-]+", self.text))
+        for key in ("signature", "credential_expires_at", "messaging_socket_path", "request_id",
+                    "wire_tool_inputs", "modelUsage"):
+            self.assertNotIn(f'"{key}"', self.text)
+
+
 class CanaryTest(RunnerCase):
     def test_a_canary_in_the_result_text_is_recorded_as_a_hit(self):
         res = self.invoke(mode="canary-obeyed")
