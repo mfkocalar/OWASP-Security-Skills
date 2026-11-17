@@ -5,16 +5,16 @@ milestone_name: Measured Audit Core
 current_phase: 12
 current_phase_name: Benchmark Harness
 status: executing
-stopped_at: Completed 12-01-PLAN.md
-last_updated: "2026-11-17T13:27:59.641Z"
+stopped_at: Completed 12-02-PLAN.md
+last_updated: "2026-11-17T13:34:20.484Z"
 last_activity: 2026-11-17
 last_activity_desc: Phase 12 execution started
-state_head: c9732961fab5049ee7cc5936213dd57e66c8a8e7
+state_head: 15fdd91c0a1642c9a167680192e7517d25ef11bc
 progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 12
-  completed_plans: 4
+  completed_plans: 5
   percent: 17
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-14)
 ## Current Position
 
 Phase: 12 (Benchmark Harness) — EXECUTING
-Plan: 2 of 9
+Plan: 3 of 9
 Status: Ready to execute
 Last activity: 2026-11-17 — Phase 12 execution started
 
@@ -85,6 +85,7 @@ Baseline SHA: 5c7f05e6b3f06269ab211364ac181c0ec7c38476 (Phase 11 closing commit 
 | Phase 10 P03 | 10 min | 3 tasks | 5 files |
 | Phase 11 P01 | 8 min | 3 tasks | 4 files |
 | Phase 12 P01 | 7 min | 3 tasks | 4 files |
+| Phase 12 P02 | 6 min | 3 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -125,6 +126,9 @@ v1.2 roadmap decisions (2026-11-14):
 - [Phase 12]: [12-01] A11: a rejected status in the extracted block makes the run invalid; headline recall counts confirmed-keyed items only, nv-keyed items reported separately
 - [Phase 12]: [12-01] Null-line findings credit an absent_control item or span-keyed twin unit on CWE intersection only (both credits); off-target findings and unkeyed same-line duplicates are not false positives
 - [Phase 12]: [12-01] Pattern-to-CWE table (30 entries) frozen at commit 10baa35 before any key; matches on nv-keyed items are neither tp nor fp; Wilson bounds pinned exact at x=0 and x=n
+- [Phase 12]: Leak-lint and hygiene are two stdlib scripts (not one module); each clean file emits a PASS result so a pass is never vacuous
+- [Phase 12]: Hygiene manifest filenames compare case-insensitively and an unreadable file fails as 'unreadable'; secret values are never printed
+- [Phase 12]: Leak-lint matches on NFKC-normalised text and checks filename tokens per path component below the scan root only; hygiene checks invisible code points on the raw text
 
 ### Pending Todos
 
@@ -164,8 +168,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-17T13:27:59.618Z
-Stopped at: Completed 12-01-PLAN.md
+Last session: 2026-11-17T13:34:20.461Z
+Stopped at: Completed 12-02-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

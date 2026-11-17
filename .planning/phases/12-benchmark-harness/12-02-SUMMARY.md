@@ -135,7 +135,7 @@ _Note: the plan is `type: execute` with `tdd="true"` tasks and requires one comm
 
 - Task 1: 8 tests, 14 failures or errors (script not found, so each subprocess returned 2 with empty stdout). Semantic assessment: the targeted tests failed because the scripts did not exist, which is the planned reason.
 - Task 2: 51 tests, 35 failures or errors (22 rule probes, 9 filename tokens, filename-in-directory, fullwidth, table-coverage tests). The pass-case tests (lowercase option, 0-byte, CRLF, dev/holdout) passed already, as expected, since they assert behaviour the tracer already had.
-- Task 3: 78 tests, 21 failures or errors (9 secret probes, 3 manifest probes, 5 invisible code points, table and manifest-list tests, secret-never-printed, repo-guard test failing only on the import of missing tables is not the case: it passed, as the guards were already green).
+- Task 3: 78 tests, 21 failures or errors (9 secret probes, 3 manifest probes, 5 invisible code points, the table and manifest-list tests, the secret-never-printed test). The repo-guard test passed at RED time because the guards were already green; it guards against regression, not against a missing feature.
 
 ## Files Created/Modified
 
