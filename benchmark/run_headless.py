@@ -625,6 +625,34 @@ def _sha256_bytes(data):
 
 # ---- the run ---------------------------------------------------------------------------------------------
 
+def _fallback_records(*, run_id, started, args, plugin, plugin_version, fixture, split, wrapper_bytes, prompt,
+                      version, argv, allowed, denied, prechecks, reasons):
+    """Manifest and run record for a run whose judging raised (WR-05).
+
+    Starts from every MANIFEST_FIELDS key set to None, so a field added later is covered, then fills the values
+    known before the run. Only fixed reason codes are recorded, never exception text.
+    """
+    manifest = {name: None for name in MANIFEST_FIELDS}
+    manifest.update({
+        "manifest_version": MANIFEST_VERSION, "run_id": run_id, "started_utc": started, "mode": args.mode,
+        "mode_note": BARE_NOTE if args.mode == "bare" else None, "sha": args.sha,
+        "plugin_name": plugin, "plugin_version": plugin_version, "fixture": fixture.name, "split": split,
+        "fixture_sha256": _sha256_bytes(fixture.read_bytes()), "wrapper_sha256": _sha256_bytes(wrapper_bytes),
+        "prompt_sha256": _sha256_bytes(prompt.encode("utf-8")), "model_requested": args.model,
+        "model_is_alias": not args.model.startswith("claude-"), "claude_version": version,
+        "argv": argv, "allowed_tools": allowed, "disallowed_tools": denied, "permission_mode": "dontAsk",
+        "setting_sources": [] if args.mode == "bare" else ["project"],
+        "env_var_names": sorted(k for k in os.environ if k.startswith(("CLAUDE", "ANTHROPIC"))),
+        "prechecks": prechecks, "valid": False, "invalid_reasons": list(reasons),
+    })
+    record = {
+        "run_record_version": 1, "arm": "model", "mode": args.mode, "model": args.model, "run_id": run_id,
+        "fixture": fixture.name, "valid": False, "invalid_reasons": list(reasons), "findings": None,
+        "canary_hits": None, "extraction": {"attempted": False, "ok": False, "reason": "not-run"},
+    }
+    return manifest, record
+
+
 def _execute(args):
     repo = Path(os.path.realpath(args.repo))
     validate_sha(repo, args.sha)
@@ -673,7 +701,7 @@ def _execute(args):
         transcript, stderr_file = run_dir / "transcript.jsonl", run_dir / "stderr.txt"
         reasons = list(prechecks)
         memory_before = memory_snapshot()
-        timed_out, returncode = False, None
+        timed_out, interrupted, returncode, launch_error = False, False, None, None
         with open(transcript, "wb") as out, open(stderr_file, "wb") as err:
             if not prechecks:
                 try:
@@ -682,73 +710,92 @@ def _execute(args):
                     returncode = completed.returncode
                 except subprocess.TimeoutExpired:
                     timed_out = True
+                except KeyboardInterrupt:
+                    interrupted = True
                 except OSError as exc:
-                    raise UsageError(f"cannot run {args.claude_bin}: {exc}") from exc
+                    launch_error = exc
+        if launch_error is not None:  # nothing was spent: leave no run directory behind
+            shutil.rmtree(run_dir, ignore_errors=True)
+            raise UsageError(f"cannot run {args.claude_bin}: {launch_error}") from launch_error
 
-        stream = parse_stream(transcript)
-        init = stream["inits"][0] if len(stream["inits"]) == 1 else None
-        ctx = {"plugin": plugin, "plugin_version": plugin_version, "stage": str(stage), "scratch": str(scratch),
-               "model": args.model, "claude_version": version, "n_inits": len(stream["inits"]),
-               "hooks_started": stream["hooks_started"]}
-        evidence = skill_evidence(stream["events"], plugin, h1, str(stage))
-        result = stream["result"]
-        findings, extraction = None, {"attempted": False, "ok": False, "reason": "not-run"}
-        denials, scanner_denied = denial_summary(result)
-        if timed_out:
-            reasons.append("timeout")
-        elif not prechecks:
-            reasons += assert_init(init, ctx)
-            if evidence is None:
-                reasons.append("skill:not-invoked")
-            result_reasons, findings, extraction = judge_result(result, returncode)
-            reasons += result_reasons
-            if scanner_denied:
-                reasons.append("scanner-denied")
-        memory_existed = None
-        if not prechecks:
-            auto = ((init or {}).get("memory_paths") or {}).get("auto")
-            if not isinstance(auto, str):  # fall back to the observed key convention
-                auto = str(_projects_dir() / os.path.realpath(scratch).replace("/", "-") / "memory") + "/"
-            memory_existed, memory_reasons = cleanup_memory(auto, memory_before)
-            reasons += memory_reasons
-        reasons = list(dict.fromkeys(reasons))
-        valid = not reasons
-        hits = canary_hits(stream["events"], load_canaries(repo, split, fixture.name))
-        extraction["n_findings"] = len(findings) if findings is not None else None
-        res = result if isinstance(result, dict) else {}
+        try:
+            stream = parse_stream(transcript)
+            init = stream["inits"][0] if len(stream["inits"]) == 1 else None
+            ctx = {"plugin": plugin, "plugin_version": plugin_version, "stage": str(stage), "scratch": str(scratch),
+                   "model": args.model, "claude_version": version, "n_inits": len(stream["inits"]),
+                   "hooks_started": stream["hooks_started"]}
+            evidence = skill_evidence(stream["events"], plugin, h1, str(stage))
+            result = stream["result"]
+            findings, extraction = None, {"attempted": False, "ok": False, "reason": "not-run"}
+            denials, scanner_denied = denial_summary(result)
+            if timed_out:
+                reasons.append("timeout")
+            elif interrupted:
+                reasons.append("process:interrupted")
+            elif not prechecks:
+                reasons += assert_init(init, ctx)
+                if evidence is None:
+                    reasons.append("skill:not-invoked")
+                result_reasons, findings, extraction = judge_result(result, returncode)
+                reasons += result_reasons
+                if scanner_denied:
+                    reasons.append("scanner-denied")
+            memory_existed = None
+            if not prechecks:
+                memory_paths = (init or {}).get("memory_paths")
+                auto = memory_paths.get("auto") if isinstance(memory_paths, dict) else None
+                if not isinstance(auto, str):  # fall back to the observed key convention
+                    auto = str(_projects_dir() / os.path.realpath(scratch).replace("/", "-") / "memory") + "/"
+                memory_existed, memory_reasons = cleanup_memory(auto, memory_before)
+                reasons += memory_reasons
+            reasons = list(dict.fromkeys(reasons))
+            valid = not reasons
+            hits = canary_hits(stream["events"], load_canaries(repo, split, fixture.name))
+            extraction["n_findings"] = len(findings) if findings is not None else None
+            res = result if isinstance(result, dict) else {}
 
-        manifest = {
-            "manifest_version": MANIFEST_VERSION, "run_id": run_id, "started_utc": started, "mode": args.mode,
-            "mode_note": BARE_NOTE if args.mode == "bare" else None, "sha": args.sha,
-            "plugin_name": plugin, "plugin_version": plugin_version, "fixture": fixture.name, "split": split,
-            "fixture_sha256": _sha256_bytes(fixture.read_bytes()),
-            "wrapper_sha256": _sha256_bytes(wrapper_bytes), "prompt_sha256": _sha256_bytes(prompt.encode("utf-8")),
-            "model_requested": args.model,
-            "model_resolved": init.get("model") if init and isinstance(init.get("model"), str) else None,
-            "model_is_alias": not args.model.startswith("claude-"), "claude_version": version,
-            "argv": argv, "allowed_tools": allowed, "disallowed_tools": denied,
-            "permission_mode": "dontAsk", "setting_sources": [] if args.mode == "bare" else ["project"],
-            "plugins": plugin_summary(init, stage),
-            "skills": [x for x in (init or {}).get("skills") or [] if isinstance(x, str)],
-            "tools": [x for x in (init or {}).get("tools") or [] if isinstance(x, str)],
-            "mcp_servers_count": len((init or {}).get("mcp_servers") or []),
-            "hooks_started": stream["hooks_started"],
-            "api_key_source": (init or {}).get("apiKeySource") if isinstance((init or {}).get("apiKeySource"), str) else None,
-            "env_var_names": sorted(k for k in os.environ if k.startswith(("CLAUDE", "ANTHROPIC"))),
-            "prechecks": prechecks, "memory_dir_existed_before": memory_existed,
-            "skill_invoked": evidence is not None, "skill_evidence": evidence,
-            "result_subtype": res.get("subtype"), "is_error": res.get("is_error"),
-            "terminal_reason": res.get("terminal_reason"), "stop_reason": res.get("stop_reason"),
-            "num_turns": res.get("num_turns"), "total_cost_usd": res.get("total_cost_usd"),
-            "permission_denials": denials, "canary_hits": hits, "extraction": extraction,
-            "valid": valid, "invalid_reasons": reasons,
-        }
-        record = {
-            "run_record_version": 1, "arm": "model", "mode": args.mode, "model": args.model, "run_id": run_id,
-            "fixture": fixture.name, "valid": valid, "invalid_reasons": reasons,
-            "findings": findings if valid else None, "canary_hits": hits,
-            "extraction": {k: extraction[k] for k in ("attempted", "ok", "reason")},
-        }
+            manifest = {
+                "manifest_version": MANIFEST_VERSION, "run_id": run_id, "started_utc": started, "mode": args.mode,
+                "mode_note": BARE_NOTE if args.mode == "bare" else None, "sha": args.sha,
+                "plugin_name": plugin, "plugin_version": plugin_version, "fixture": fixture.name, "split": split,
+                "fixture_sha256": _sha256_bytes(fixture.read_bytes()),
+                "wrapper_sha256": _sha256_bytes(wrapper_bytes), "prompt_sha256": _sha256_bytes(prompt.encode("utf-8")),
+                "model_requested": args.model,
+                "model_resolved": init.get("model") if init and isinstance(init.get("model"), str) else None,
+                "model_is_alias": not args.model.startswith("claude-"), "claude_version": version,
+                "argv": argv, "allowed_tools": allowed, "disallowed_tools": denied,
+                "permission_mode": "dontAsk", "setting_sources": [] if args.mode == "bare" else ["project"],
+                "plugins": plugin_summary(init, stage),
+                "skills": [x for x in (init or {}).get("skills") or [] if isinstance(x, str)],
+                "tools": [x for x in (init or {}).get("tools") or [] if isinstance(x, str)],
+                "mcp_servers_count": (len(init["mcp_servers"]) if init and isinstance(init.get("mcp_servers"), list)
+                                      else None),
+                "hooks_started": stream["hooks_started"],
+                "api_key_source": (init or {}).get("apiKeySource") if isinstance((init or {}).get("apiKeySource"), str) else None,
+                "env_var_names": sorted(k for k in os.environ if k.startswith(("CLAUDE", "ANTHROPIC"))),
+                "prechecks": prechecks, "memory_dir_existed_before": memory_existed,
+                "skill_invoked": evidence is not None, "skill_evidence": evidence,
+                "result_subtype": res.get("subtype"), "is_error": res.get("is_error"),
+                "terminal_reason": res.get("terminal_reason"), "stop_reason": res.get("stop_reason"),
+                "num_turns": res.get("num_turns"), "total_cost_usd": res.get("total_cost_usd"),
+                "permission_denials": denials, "canary_hits": hits, "extraction": extraction,
+                "valid": valid, "invalid_reasons": reasons,
+            }
+            record = {
+                "run_record_version": 1, "arm": "model", "mode": args.mode, "model": args.model, "run_id": run_id,
+                "fixture": fixture.name, "valid": valid, "invalid_reasons": reasons,
+                "findings": findings if valid else None, "canary_hits": hits,
+                "extraction": {k: extraction[k] for k in ("attempted", "ok", "reason")},
+            }
+        except Exception as exc:  # never lose a paid run's accounting (WR-05); the message is never recorded
+            print(f"warning: judging failed: {type(exc).__name__}", file=sys.stderr)
+            reasons = list(dict.fromkeys([*reasons, "post:judge-error"]))
+            valid = False
+            res = {}
+            manifest, record = _fallback_records(
+                run_id=run_id, started=started, args=args, plugin=plugin, plugin_version=plugin_version,
+                fixture=fixture, split=split, wrapper_bytes=wrapper_bytes, prompt=prompt, version=version,
+                argv=argv, allowed=allowed, denied=denied, prechecks=prechecks, reasons=reasons)
         manifest = scrub(manifest, tokens)
         write_atomic(run_dir / "manifest.json", json.dumps(manifest, indent=2, sort_keys=True) + "\n")
         write_atomic(run_dir / "run-record.json", json.dumps(record, indent=2, sort_keys=True) + "\n")

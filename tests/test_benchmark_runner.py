@@ -12,6 +12,7 @@ Run from the repo root:
     python3 -B -m unittest tests.test_benchmark_runner -v
 """
 
+import contextlib
 import hashlib
 import importlib.util
 import io
@@ -373,6 +374,7 @@ INVALID_MODES = {
     "prefixed-duplicate-skill": ["init:foreign-skill"],
     "foreign-plugin": ["init:foreign-plugin"],
     "mcp-present": ["init:mcp-servers"],
+    "odd-init-shape": ["init:mcp-servers"],
     "hook-event": ["init:hooks"],
     "wrong-cwd": ["init:cwd"],
     "wrong-permission-mode": ["init:permission-mode"],
@@ -421,6 +423,13 @@ class InvalidModeTest(RunnerCase):
         for mode, reasons in INVALID_MODES.items():
             for reason in reasons:
                 self.assertTrue(reason.startswith(runner.INVALID_PREFIXES), (mode, reason))
+
+    def test_odd_init_shape_is_judged_without_the_judge_guard_firing(self):
+        res = self.invoke(mode="odd-init-shape")
+        manifest = res.manifest()
+        self.assertIsNone(manifest["mcp_servers_count"])
+        self.assertNotIn("post:judge-error", manifest["invalid_reasons"])
+        self.assertNotIn("Traceback", res.proc.stderr)
 
     def test_scanner_denied_keeps_only_the_count_and_tool_names(self):
         res = self.invoke(mode="scanner-denied")
@@ -884,6 +893,81 @@ class TimeoutTest(RunnerCase):
         self.assertEqual(res.summary()["invalid_reasons"], ["timeout"])
         self.assertEqual(res.record()["invalid_reasons"], ["timeout"])
         self.assertIsNone(res.record()["findings"])
+
+
+class InProcessCase(RunnerCase):
+    """Calls runner.main in-process so a test can patch runner internals; the fake binary stays the only claude."""
+
+    def call_main(self, patches=()):
+        out_dir = self.tmp / "out"
+        home = self.tmp / "home"
+        home.mkdir(exist_ok=True)
+        env = {"HOME": str(home), "FAKE_CLAUDE_MODE": "good",
+               "FAKE_CLAUDE_ARGV_OUT": str(self.tmp / "argv.jsonl"),
+               "FAKE_CLAUDE_LISTING_OUT": str(self.tmp / "listing.json")}
+        argv = ["--repo", str(self.repo), "--sha", self.sha, "--fixture", str(self.fixture),
+                "--claude-bin", str(self.fake_bin()), "--out", str(out_dir), "--model", "claude-test-model"]
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with contextlib.ExitStack() as stack:
+            stack.enter_context(mock.patch.dict(os.environ, env))
+            for patcher in patches:
+                stack.enter_context(patcher)
+            stack.enter_context(contextlib.redirect_stdout(stdout))
+            stack.enter_context(contextlib.redirect_stderr(stderr))
+            code = runner.main(argv)
+        return code, stdout.getvalue(), stderr.getvalue(), Result(None, self.tmp, home)
+
+    def run_patch(self, exc):
+        """Wrap runner.subprocess.run: raise `exc` for the `-p` call, delegate every other call."""
+        real_run = subprocess.run
+
+        def wrapper(cmd, *args, **kwargs):
+            if isinstance(cmd, (list, tuple)) and "-p" in cmd[:3]:
+                raise exc
+            return real_run(cmd, *args, **kwargs)
+        return mock.patch.object(runner.subprocess, "run", wrapper)
+
+
+class JudgeErrorTest(InProcessCase):
+    def test_a_judging_crash_still_writes_a_complete_manifest_and_record(self):
+        boom = mock.patch.object(runner, "plugin_summary", side_effect=RuntimeError("SENTINEL-judge-detail"))
+        code, stdout, stderr, res = self.call_main([boom])
+        self.assertEqual(code, 1)
+        manifest, rec = res.manifest(), res.record()
+        self.assertEqual(set(manifest), set(runner.MANIFEST_FIELDS))
+        self.assertIs(manifest["valid"], False)
+        self.assertIn("post:judge-error", manifest["invalid_reasons"])
+        self.assertIn("post:judge-error", rec["invalid_reasons"])
+        self.assertIsNone(rec["findings"])
+        self.assertIs(rec["extraction"]["attempted"], False)
+        self.assertEqual(manifest["mcp_servers_count"], None)
+        self.assertEqual(manifest["model_requested"], "claude-test-model")
+        for name in ("manifest.json", "run-record.json"):
+            self.assertNotIn("SENTINEL-judge-detail", (res.run_dir() / name).read_text(encoding="utf-8"))
+        self.assertIn("RuntimeError", stderr)
+        self.assertNotIn("SENTINEL-judge-detail", stderr)
+        self.assertNotIn("SENTINEL-judge-detail", stdout)
+        self.assertFalse(json.loads(stdout.strip().splitlines()[-1])["valid"])
+
+
+class InterruptTest(InProcessCase):
+    def test_an_interrupt_while_claude_runs_is_recorded_as_process_interrupted(self):
+        code, stdout, stderr, res = self.call_main([self.run_patch(KeyboardInterrupt())])
+        self.assertEqual(code, 1)
+        manifest, rec = res.manifest(), res.record()
+        self.assertEqual(set(manifest), set(runner.MANIFEST_FIELDS))
+        self.assertEqual(manifest["invalid_reasons"], ["process:interrupted"])
+        self.assertEqual(rec["invalid_reasons"], ["process:interrupted"])
+        self.assertIs(manifest["valid"], False)
+        self.assertIsNone(rec["findings"])
+
+
+class LaunchErrorTest(InProcessCase):
+    def test_an_oserror_launching_claude_exits_two_and_leaves_no_run_directory(self):
+        code, stdout, stderr, res = self.call_main([self.run_patch(OSError("cannot exec"))])
+        self.assertEqual(code, 2)
+        self.assertIn("cannot run", stderr)
+        self.assertEqual(res.run_dirs(), [])
 
 
 class ConcurrencyAndAtomicityTest(RunnerCase):

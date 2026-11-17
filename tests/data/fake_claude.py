@@ -145,6 +145,9 @@ def mutate(mode, events, fixture):
         init["plugins"] = init["plugins"] + [{"name": "other", "path": "/x", "source": "other@marketplace"}]
     elif mode == "mcp-present":
         init["mcp_servers"] = [{"name": "extra", "status": "connected"}]
+    elif mode == "odd-init-shape":
+        init["memory_paths"] = "unexpected-string"
+        init["mcp_servers"] = 5
     elif mode == "wrong-cwd":
         init["cwd"] = "/nonexistent/elsewhere"
     elif mode == "wrong-permission-mode":
