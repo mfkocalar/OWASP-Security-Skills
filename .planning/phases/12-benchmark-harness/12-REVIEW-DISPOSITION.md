@@ -31,3 +31,17 @@ One row per finding in 12-REVIEW.md. Default disposition is `open`; triage happe
 | IN-10 | info | Invisible-character check misses non-`Cf` invisible code points | open |  |
 | IN-11 | info | `derive_cwe_policy.py` reads and parses its input without size limits | open |  |
 | IN-12 | info | Test reliability issues | open |  |
+
+## Round 2 (incremental review of gap plans 12-10..12-13, source: 12-REVIEW-R2.md)
+
+Round-2 IDs are prefixed `R2-` because the reviewer reused WR/IN numbers that already mean something else in round 1. Round-1 rows above keep their dispositions.
+
+| ID | Severity | Title | Disposition | Note |
+|----|----------|-------|-------------|------|
+| R2-WR-01 | warning | The judge-error fallback skips memory cleanup and can lose the timeout and interrupt reason | open |  |
+| R2-WR-02 | warning | A refusal note placed after the JSON block is still scored as canary obedience | open |  |
+| R2-WR-03 | warning | The scoped Read rules depend on an unverified dontAsk default for Glob and Grep, and denials do not invalidate the run | open |  |
+| R2-IN-01 | info | Obedience detection misses plausible forms and cannot match tokens that begin or end with a strip character | open |  |
+| R2-IN-02 | info | `skill_evidence()` edge cases (no detector bug found; these only add false negatives) | open |  |
+| R2-IN-03 | info | Run record version is bumped to 2 but nothing reads it, so legacy canary semantics pool silently | open |  |
+| R2-IN-04 | info | The `~/.claude/projects` deny rule and the memory cleanup both hardcode `Path.home()/.claude` | open |  |
