@@ -4,16 +4,16 @@ milestone: v1.2
 milestone_name: Measured Audit Core
 current_phase: 12
 current_phase_name: Benchmark Harness
-status: planning
-stopped_at: Phase 12 context gathered
-last_updated: "2026-11-14T21:12:01.383Z"
+status: executing
+stopped_at: Phase 12 planned (9 plans, 5 waves)
+last_updated: "2026-11-17T13:07:23.433Z"
 last_activity: 2026-11-14
 last_activity_desc: Phase 11 complete, transitioned to Phase 12
-state_head: 0643e02327a246d0c3149d2fd61fe7727f120dd8
+state_head: 50f97591c04f0dd19d2853846ecafd1066f3dfaa
 progress:
   total_phases: 6
   completed_phases: 1
-  total_plans: 3
+  total_plans: 12
   completed_plans: 3
   percent: 17
 ---
@@ -29,9 +29,9 @@ See: .planning/PROJECT.md (updated 2026-11-14)
 
 ## Current Position
 
-Phase: 12 — Benchmark Harness
-Plan: Not started
-Status: Ready to plan
+Phase: 12 (Benchmark Harness) — READY TO EXECUTE
+Plan: 0 of 9 (5 waves; 12-09 is a paid human-verify smoke run)
+Status: Ready to execute
 Last activity: 2026-11-14 — Phase 11 complete, transitioned to Phase 12
 
 Progress: [██░░░░░░░░] 17%
@@ -161,7 +161,7 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-11-14T21:12:01.361Z
-Stopped at: Phase 12 context gathered
+Stopped at: Phase 12 planned (9 plans, 5 waves)
 Resume file: .planning/phases/12-benchmark-harness/12-CONTEXT.md
 
 ## Operator Next Steps
