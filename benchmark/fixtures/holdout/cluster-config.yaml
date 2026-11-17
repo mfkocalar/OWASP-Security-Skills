@@ -1,0 +1,146 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: observability
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: log-shipper
+  namespace: observability
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: web-frontend
+  namespace: observability
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: shipper-settings
+  namespace: observability
+data:
+  shipper.conf: |
+    [input]
+    path = /var/log/containers/*.log
+    parser = cri
+    [output]
+    endpoint = https://logs.example.internal:9400/ingest
+    batch_size = 512
+    flush_interval = 5s
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: log-shipper-reader
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "namespaces"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: log-shipper-reader
+subjects:
+  - kind: ServiceAccount
+    name: log-shipper
+    namespace: observability
+roleRef:
+  kind: ClusterRole
+  name: log-shipper-reader
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: log-shipper
+  namespace: observability
+  labels:
+    app: log-shipper
+spec:
+  selector:
+    matchLabels:
+      app: log-shipper
+  template:
+    metadata:
+      labels:
+        app: log-shipper
+    spec:
+      serviceAccountName: log-shipper
+      containers:
+        - name: shipper
+          image: registry.example.internal/log-shipper:2.8.1
+          args: ["--config", "/etc/shipper/shipper.conf"]
+          securityContext:
+            runAsUser: 0
+            readOnlyRootFilesystem: true
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: settings
+              mountPath: /etc/shipper
+      volumes:
+        - name: settings
+          configMap:
+            name: shipper-settings
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-frontend
+  namespace: observability
+  labels:
+    app: web-frontend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: web-frontend
+  template:
+    metadata:
+      labels:
+        app: web-frontend
+    spec:
+      hostNetwork: true
+      serviceAccountName: web-frontend
+      containers:
+        - name: dashboard
+          image: registry.example.internal/obs-frontend:1.14.2
+          ports:
+            - containerPort: 8080
+          env:
+            - name: QUERY_BACKEND
+              value: http://query.observability.svc:9200
+            - name: REFRESH_SECONDS
+              value: "30"
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 8080
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 200m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+      automountServiceAccountToken: true
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: observability-dashboards
+subjects:
+  - kind: ServiceAccount
+    name: default
+    namespace: observability
+roleRef:
+  kind: ClusterRole
+  name: cluster-admin
+  apiGroup: rbac.authorization.k8s.io
