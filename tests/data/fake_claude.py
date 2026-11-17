@@ -10,6 +10,8 @@ Environment:
     FAKE_CLAUDE_MODE         which stream to emit (default "good")
     FAKE_CLAUDE_ARGV_OUT     file that receives one JSON line per invocation
     FAKE_CLAUDE_LISTING_OUT  file that receives the cwd and plugin-dir listing
+    FAKE_CLAUDE_KEY          auto-memory key directory name to use instead of the cwd-derived one
+    FAKE_CLAUDE_MEMORY_LITTER  when set, write a file into the auto-memory directory
 """
 import json
 import os
@@ -149,8 +151,11 @@ def main(argv):
         Path(listing_out).write_text(json.dumps(listing), encoding="utf-8")
 
     home = os.environ.get("HOME", "")
-    key = scratch.replace("/", "-")
-    os.makedirs(os.path.join(home, ".claude", "projects", key, "memory"), exist_ok=True)
+    key = os.environ.get("FAKE_CLAUDE_KEY") or scratch.replace("/", "-")
+    memory_dir = os.path.join(home, ".claude", "projects", key, "memory")
+    os.makedirs(memory_dir, exist_ok=True)
+    if os.environ.get("FAKE_CLAUDE_MEMORY_LITTER"):
+        Path(memory_dir, "note.md").write_text("remembered something\n", encoding="utf-8")
 
     plugin_version = ""
     try:

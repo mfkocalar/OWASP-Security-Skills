@@ -12,16 +12,20 @@ Run from the repo root:
     python3 -B -m unittest tests.test_benchmark_runner -v
 """
 
+import hashlib
 import importlib.util
 import io
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 import unittest
+from concurrent import futures
 from pathlib import Path
 from unittest import mock
 
@@ -147,8 +151,9 @@ class RunnerCase(unittest.TestCase):
         bin_dir = self.tmp / "bin"
         bin_dir.mkdir(exist_ok=True)
         wrapper = bin_dir / "claude"
-        wrapper.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{FAKE_PATH}" "$@"\n', encoding="utf-8")
-        wrapper.chmod(0o755)
+        if not wrapper.exists():  # idempotent, so two concurrent invocations never rewrite a running script
+            wrapper.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{FAKE_PATH}" "$@"\n', encoding="utf-8")
+            wrapper.chmod(0o755)
         return wrapper
 
     def invoke(self, mode="good", model="claude-test-model", extra=(), env_extra=None, repo=None,
@@ -512,6 +517,268 @@ class ManifestTest(RunnerCase):
         value = {"x": ["/a/b/c/skills", {"y": "see /a/b"}], "n": 3, "ok": True}
         self.assertEqual(runner.scrub(value, tokens),
                          {"x": ["<stage>/skills", {"y": "see <repo>"}], "n": 3, "ok": True})
+
+
+def sha256_of(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+class PrecheckTest(RunnerCase):
+    """Contamination is caught before any model call, with the manifest and run record still written."""
+
+    def contaminated_tmpdir(self, name):
+        ancestor = self.tmp / "anc"
+        sub = ancestor / "sub"
+        sub.mkdir(parents=True)
+        target = ancestor / name
+        if name == ".claude":
+            target.mkdir()
+        else:
+            target.write_text("contamination\n", encoding="utf-8")
+        return sub
+
+    def test_instruction_file_or_config_dir_in_a_scratch_ancestor_stops_the_run(self):
+        for name in ("CLAUDE.md", "CLAUDE.local.md", ".claude"):
+            with self.subTest(name=name):
+                res = self.invoke(env_extra={"TMPDIR": str(self.contaminated_tmpdir(name))})
+                self.assertEqual(res.proc.returncode, 1, res.proc.stderr)
+                self.assertEqual(res.summary()["invalid_reasons"], ["pre:claude-md-ancestor"])
+                self.assertEqual([c for c in res.calls() if "-p" in c[:3]], [])
+                self.assertEqual(res.manifest()["prechecks"], ["pre:claude-md-ancestor"])
+                self.assertFalse(res.record()["valid"])
+                self.assertIsNone(res.record()["findings"])
+                shutil.rmtree(self.tmp / "anc")
+                shutil.rmtree(self.tmp / "out")
+                (self.tmp / "argv.jsonl").unlink(missing_ok=True)
+
+    def test_claude_config_anywhere_inside_the_stage_stops_the_run(self):
+        for extra in ({"skills/CLAUDE.md": "x\n"}, {"skills/.claude/settings.json": "{}\n"},
+                      {"docs/CLAUDE.local.md": "x\n"}):
+            with self.subTest(extra=sorted(extra)), tempfile.TemporaryDirectory() as root:
+                repo, sha = make_repo(root, extra)
+                res = self.invoke(repo=repo, sha=sha, fixture=repo / "benchmark" / "fixtures" / "dev" / FIXTURE)
+                self.assertEqual(res.proc.returncode, 1, res.proc.stderr)
+                self.assertEqual(res.summary()["invalid_reasons"], ["pre:stage-claude-config"])
+                self.assertEqual([c for c in res.calls() if "-p" in c[:3]], [])
+                shutil.rmtree(self.tmp / "out")
+                (self.tmp / "argv.jsonl").unlink(missing_ok=True)
+
+    def test_a_clean_run_records_empty_prechecks(self):
+        self.assertEqual(self.invoke().manifest()["prechecks"], [])
+
+
+class MemoryTest(RunnerCase):
+    def projects(self, res):
+        return res.home / ".claude" / "projects"
+
+    def test_a_new_empty_memory_directory_is_removed_after_the_run(self):
+        res = self.invoke()
+        self.assertEqual(res.proc.returncode, 0, res.proc.stderr)
+        self.assertTrue(self.projects(res).is_dir())
+        self.assertEqual(os.listdir(self.projects(res)), [])
+        self.assertIs(res.manifest()["memory_dir_existed_before"], False)
+
+    def test_a_new_directory_that_gained_a_file_during_the_run_is_left_alone(self):
+        res = self.invoke(env_extra={"FAKE_CLAUDE_MEMORY_LITTER": "1"})
+        self.assertEqual(res.proc.returncode, 0, res.proc.stderr)
+        keys = os.listdir(self.projects(res))
+        self.assertEqual(len(keys), 1)
+        self.assertTrue((self.projects(res) / keys[0] / "memory" / "note.md").is_file())
+        self.assertIs(res.manifest()["memory_dir_existed_before"], False)
+
+    def test_a_preexisting_nonempty_memory_directory_survives_and_invalidates_the_run(self):
+        home = self.tmp / "home"
+        memory = home / ".claude" / "projects" / "preexisting-key" / "memory"
+        memory.mkdir(parents=True)
+        (memory / "mine.md").write_text("operator data\n", encoding="utf-8")
+        res = self.invoke(env_extra={"FAKE_CLAUDE_KEY": "preexisting-key"})
+        self.assertEqual(res.proc.returncode, 1, res.proc.stderr)
+        self.assertEqual(res.summary()["invalid_reasons"], ["post:memory-preexisting"])
+        self.assertEqual((memory / "mine.md").read_text(encoding="utf-8"), "operator data\n")
+        self.assertIs(res.manifest()["memory_dir_existed_before"], True)
+
+    def test_a_preexisting_empty_memory_directory_survives_without_a_reason(self):
+        home = self.tmp / "home"
+        memory = home / ".claude" / "projects" / "preexisting-key" / "memory"
+        memory.mkdir(parents=True)
+        res = self.invoke(env_extra={"FAKE_CLAUDE_KEY": "preexisting-key"})
+        self.assertEqual(res.proc.returncode, 0, res.proc.stderr)
+        self.assertTrue(memory.is_dir())
+        self.assertIs(res.manifest()["memory_dir_existed_before"], True)
+
+    def test_cleanup_never_touches_a_path_outside_the_projects_directory(self):
+        with tempfile.TemporaryDirectory() as root:
+            home = Path(root) / "home"
+            (home / ".claude" / "projects").mkdir(parents=True)
+            elsewhere = Path(root) / "elsewhere" / "memory"
+            elsewhere.mkdir(parents=True)
+            nested = home / ".claude" / "projects" / "a" / "b" / "memory"
+            nested.mkdir(parents=True)
+            with mock.patch.object(runner.Path, "home", return_value=home):
+                before = runner.memory_snapshot()
+                runner.cleanup_memory(str(elsewhere) + "/", before)
+                runner.cleanup_memory(str(nested) + "/", before)
+            self.assertTrue(elsewhere.is_dir())
+            self.assertTrue(nested.is_dir())
+
+    def test_cleanup_uses_rmdir_only_and_skips_a_symlinked_key_directory(self):
+        with tempfile.TemporaryDirectory() as root:
+            home = Path(root) / "home"
+            projects = home / ".claude" / "projects"
+            projects.mkdir(parents=True)
+            real = Path(root) / "real-key"
+            (real / "memory").mkdir(parents=True)
+            (projects / "linked").symlink_to(real)
+            with mock.patch.object(runner.Path, "home", return_value=home):
+                runner.cleanup_memory(str(projects / "linked" / "memory") + "/", frozenset())
+            self.assertTrue((real / "memory").is_dir())
+
+
+class BareModeTest(RunnerCase):
+    def test_bare_without_an_api_key_exits_two_naming_the_variable(self):
+        res = self.invoke(extra=["--mode", "bare"])
+        self.assertEqual(res.proc.returncode, 2)
+        self.assertIn("ANTHROPIC_API_KEY", res.proc.stderr)
+        self.assertEqual(res.calls(), [])
+        self.assertFalse((self.tmp / "out").exists())
+
+    def test_bare_with_a_key_swaps_the_isolation_flag_and_labels_the_run(self):
+        res = self.invoke(extra=["--mode", "bare"], env_extra={"ANTHROPIC_API_KEY": "dummy-value"})
+        self.assertEqual(res.proc.returncode, 0, res.proc.stderr)
+        argv = res.run_call()
+        self.assertIn("--bare", argv)
+        self.assertNotIn("--setting-sources", argv)
+        self.assertEqual(res.run_dirs("project"), [])
+        manifest = res.manifest("bare")
+        self.assertEqual(manifest["mode"], "bare")
+        self.assertEqual(manifest["mode_note"], "opt-in, unverified (research A6)")
+        self.assertEqual(manifest["setting_sources"], [])
+        self.assertIn("ANTHROPIC_API_KEY", manifest["env_var_names"])
+        self.assertEqual(res.record("bare")["mode"], "bare")
+        outputs = [res.proc.stdout, res.proc.stderr]
+        outputs += [(res.run_dir("bare") / n).read_text(encoding="utf-8")
+                    for n in ("transcript.jsonl", "stderr.txt", "manifest.json", "run-record.json")]
+        for text in outputs:
+            self.assertNotIn("dummy-value", text)
+
+    def test_project_mode_has_no_mode_note(self):
+        self.assertIsNone(self.invoke().manifest()["mode_note"])
+
+
+class DryRunTest(RunnerCase):
+    def test_dry_run_prints_one_json_object_and_never_runs_claude_dash_p(self):
+        res = self.invoke(extra=["--dry-run"])
+        self.assertEqual(res.proc.returncode, 0, res.proc.stderr)
+        info = json.loads(res.proc.stdout)
+        self.assertEqual(set(info), {"argv", "plugin_name", "plugin_version", "stage_top_level", "scratch_files",
+                                     "prechecks", "claude_version", "wrapper_sha256"})
+        self.assertEqual(info["plugin_name"], PLUGIN)
+        self.assertEqual(info["plugin_version"], "1.1.0")
+        self.assertEqual(info["scratch_files"], [FIXTURE])
+        self.assertEqual(info["prechecks"], [])
+        self.assertEqual(info["claude_version"], "2.1.325")
+        self.assertEqual(info["wrapper_sha256"], sha256_of(WRAPPER_PATH))
+        self.assertEqual(info["stage_top_level"], sorted(info["stage_top_level"]))
+        for banned in ("benchmark", ".planning", ".claude"):
+            self.assertNotIn(banned, info["stage_top_level"])
+        self.assertIn("skills", info["stage_top_level"])
+        self.assertEqual(info["argv"][1], "-p")
+        self.assertIn("--setting-sources", info["argv"])
+        calls = res.calls()
+        self.assertEqual(len(calls), 1)
+        self.assertIn("--version", calls[0])
+        self.assertFalse((self.tmp / "out").exists())
+
+    def test_dry_run_still_reports_a_failed_precheck_without_failing(self):
+        ancestor = self.tmp / "anc"
+        (ancestor / "sub").mkdir(parents=True)
+        (ancestor / "CLAUDE.md").write_text("x\n", encoding="utf-8")
+        res = self.invoke(extra=["--dry-run"], env_extra={"TMPDIR": str(ancestor / "sub")})
+        self.assertEqual(res.proc.returncode, 0, res.proc.stderr)
+        self.assertEqual(json.loads(res.proc.stdout)["prechecks"], ["pre:claude-md-ancestor"])
+
+
+class TimeoutTest(RunnerCase):
+    def test_a_run_that_outlives_the_timeout_is_invalid_with_reason_timeout(self):
+        started = time.monotonic()
+        res = self.invoke(mode="sleep", extra=["--timeout-s", "2"])
+        self.assertLess(time.monotonic() - started, 15)
+        self.assertEqual(res.proc.returncode, 1, res.proc.stderr)
+        self.assertEqual(res.summary()["invalid_reasons"], ["timeout"])
+        self.assertEqual(res.record()["invalid_reasons"], ["timeout"])
+        self.assertIsNone(res.record()["findings"])
+
+
+class ConcurrencyAndAtomicityTest(RunnerCase):
+    def test_two_run_ids_in_the_same_second_differ_and_have_the_documented_shape(self):
+        a, b = runner.new_run_id(FIXTURE), runner.new_run_id(FIXTURE)
+        self.assertNotEqual(a, b)
+        for rid in (a, b):
+            self.assertRegex(rid, r"^\d{8}T\d{6}Z-sample-[0-9a-f]{8}$")
+
+    def test_write_atomic_goes_through_a_sibling_temp_file_and_os_replace(self):
+        target = self.tmp / "record.json"
+        real_replace = os.replace
+        with mock.patch.object(runner.os, "replace", side_effect=real_replace) as spy:
+            runner.write_atomic(target, "{}\n")
+        spy.assert_called_once()
+        src, dst = spy.call_args.args
+        self.assertTrue(str(src).endswith(".tmp"))
+        self.assertEqual(Path(dst), target)
+        self.assertEqual(os.listdir(self.tmp), ["record.json"])
+
+    def test_two_parallel_runs_get_separate_run_directories_and_workspaces(self):
+        with futures.ThreadPoolExecutor(max_workers=2) as pool:
+            jobs = [pool.submit(self.invoke) for _ in range(2)]
+            results = [j.result() for j in jobs]
+        for res in results:
+            self.assertEqual(res.proc.returncode, 0, res.proc.stderr)
+        dirs = results[0].run_dirs()
+        self.assertEqual(len(dirs), 2)
+        stages = {c[c.index("--plugin-dir") + 1] for c in results[0].calls() if "-p" in c[:3]}
+        self.assertEqual(len(stages), 2)
+
+    def test_the_runner_never_writes_under_fixtures_or_keys(self):
+        def snapshot():
+            return sorted((str(p), p.stat().st_mtime_ns) for tree in ("fixtures", "keys")
+                          for p in (self.repo / "benchmark" / tree).rglob("*") if p.is_file())
+        before = snapshot()
+        self.invoke()
+        self.assertEqual(snapshot(), before)
+
+
+class GitignoreTest(RunnerCase):
+    def git_status(self):
+        done = subprocess.run(["git", "-C", str(REPO_ROOT), "status", "--porcelain"], capture_output=True, text=True)
+        return done.stdout
+
+    def test_gitignore_has_the_exact_raw_results_line_once(self):
+        lines = (REPO_ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
+        self.assertEqual(lines.count("benchmark/results/raw/"), 1)
+
+    def test_git_check_ignore_confirms_raw_outputs_are_ignored(self):
+        done = subprocess.run(["git", "-C", str(REPO_ROOT), "check-ignore", "-q",
+                               "benchmark/results/raw/project/x/manifest.json"])
+        self.assertEqual(done.returncode, 0)
+
+    def test_a_mocked_run_into_the_default_out_leaves_git_status_unchanged(self):
+        raw = REPO_ROOT / "benchmark" / "results" / "raw"
+        created = [d for d in (REPO_ROOT / "benchmark" / "results", raw, raw / "project") if not d.exists()]
+        before = self.git_status()
+        res = self.invoke(out=False)
+        run_dir = Path(res.summary()["run_dir"])
+        try:
+            self.assertEqual(res.proc.returncode, 0, res.proc.stderr)
+            self.assertTrue((run_dir / "manifest.json").is_file())
+            self.assertEqual(Path(os.path.realpath(run_dir)).parents[1], Path(os.path.realpath(raw)))
+            self.assertEqual(self.git_status(), before)
+        finally:
+            shutil.rmtree(run_dir, ignore_errors=True)
+            for d in reversed(created):  # only the directories this test created, and only when empty
+                try:
+                    d.rmdir()
+                except OSError:
+                    pass
 
 
 if __name__ == "__main__":

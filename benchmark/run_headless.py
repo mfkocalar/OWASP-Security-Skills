@@ -467,6 +467,70 @@ def plugin_summary(init, stage):
     return out
 
 
+# ---- contamination pre-checks and auto-memory hygiene ----------------------------------------------------
+
+CLAUDE_CONFIG_NAMES = ("claude.md", "claude.local.md", ".claude")
+
+
+def precheck_contamination(scratch, stage):
+    """Pre-run reasons: instruction files or a .claude directory in the scratch or any ancestor, or in the stage."""
+    reasons = []
+    start = Path(os.path.realpath(scratch))
+    for directory in [start, *start.parents]:
+        try:
+            names = {n.lower() for n in os.listdir(directory)}
+        except OSError:
+            continue
+        if names & set(CLAUDE_CONFIG_NAMES):
+            reasons.append("pre:claude-md-ancestor")
+            break
+    for path in Path(stage).rglob("*"):
+        if path.name.lower() in CLAUDE_CONFIG_NAMES:
+            reasons.append("pre:stage-claude-config")
+            break
+    return reasons
+
+
+def _projects_dir():
+    return Path.home() / ".claude" / "projects"
+
+
+def memory_snapshot():
+    """Names (never contents) of the auto-memory key directories that exist now."""
+    try:
+        return frozenset(os.listdir(_projects_dir()))
+    except OSError:
+        return frozenset()
+
+
+def cleanup_memory(auto_path, before):
+    """Judge and tidy the auto-memory key directory the run used; returns (existed_before, reasons).
+
+    The key directory is the parent of `memory_paths.auto`. It is removed only when it did not exist before the
+    run, is a direct child of ~/.claude/projects, is not a symlink, and holds nothing but an empty `memory/`
+    directory. Removal is rmdir only, never rmtree (T-12-20).
+    """
+    if not isinstance(auto_path, str) or not auto_path:
+        return None, []
+    key_dir = Path(auto_path.rstrip("/")).parent
+    projects = _projects_dir()
+    try:
+        inside = key_dir.parent.resolve() == projects.resolve() and not key_dir.is_symlink()
+    except OSError:
+        inside = False
+    existed = key_dir.name in before
+    if not inside or not key_dir.is_dir():
+        return existed, []
+    memory = key_dir / "memory"
+    memory_empty = memory.is_dir() and not memory.is_symlink() and not os.listdir(memory)
+    if existed:
+        return True, [] if memory_empty else ["post:memory-preexisting"]
+    if os.listdir(key_dir) == ["memory"] and memory_empty:
+        os.rmdir(memory)
+        os.rmdir(key_dir)
+    return False, []
+
+
 # ---- run directory ---------------------------------------------------------------------------------------
 
 def new_run_id(fixture):
@@ -498,6 +562,8 @@ def _execute(args):
         raise UsageError("--model must not be empty")
     if args.max_budget_usd <= 0:
         raise UsageError("--max-budget-usd must be positive")
+    if args.mode == "bare" and not os.environ.get("ANTHROPIC_API_KEY"):
+        raise UsageError("--mode bare needs ANTHROPIC_API_KEY to be set in the environment")
     try:
         wrapper_bytes = WRAPPER_PATH.read_bytes()
     except OSError as exc:
@@ -520,38 +586,66 @@ def _execute(args):
         argv = build_argv(args.claude_bin, prompt, args.model, stage, allowed, denied,
                           args.max_budget_usd, args.mode)
 
+        prechecks = precheck_contamination(scratch, stage)
+        tokens = scrub_tokens(stage, scratch, [REPO_ROOT, os.path.abspath(args.repo)], str(Path.home()))
+        if args.dry_run:
+            print(json.dumps({
+                "argv": scrub(argv, tokens), "plugin_name": plugin, "plugin_version": plugin_version,
+                "stage_top_level": sorted(os.listdir(stage)), "scratch_files": sorted(os.listdir(scratch)),
+                "prechecks": prechecks, "claude_version": version, "wrapper_sha256": _sha256_bytes(wrapper_bytes)}))
+            return 0
+
         run_id = new_run_id(fixture.name)
         run_dir = Path(args.out) / args.mode / run_id
         run_dir.mkdir(parents=True, exist_ok=False)
         started = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         transcript, stderr_file = run_dir / "transcript.jsonl", run_dir / "stderr.txt"
-        reasons = []
+        reasons = list(prechecks)
+        memory_before = memory_snapshot()
+        timed_out, returncode = False, None
         with open(transcript, "wb") as out, open(stderr_file, "wb") as err:
-            completed = subprocess.run(argv, cwd=scratch, stdin=subprocess.DEVNULL, stdout=out, stderr=err,
-                                       timeout=args.timeout_s, check=False)
+            if not prechecks:
+                try:
+                    completed = subprocess.run(argv, cwd=scratch, stdin=subprocess.DEVNULL, stdout=out, stderr=err,
+                                               timeout=args.timeout_s, check=False)
+                    returncode = completed.returncode
+                except subprocess.TimeoutExpired:
+                    timed_out = True
+                except OSError as exc:
+                    raise UsageError(f"cannot run {args.claude_bin}: {exc}") from exc
 
         stream = parse_stream(transcript)
         init = stream["inits"][0] if len(stream["inits"]) == 1 else None
         ctx = {"plugin": plugin, "plugin_version": plugin_version, "stage": str(stage), "scratch": str(scratch),
                "model": args.model, "claude_version": version, "n_inits": len(stream["inits"]),
                "hooks_started": stream["hooks_started"]}
-        reasons += assert_init(init, ctx)
         evidence = skill_evidence(stream["events"], plugin, h1)
-        if evidence is None:
-            reasons.append("skill:not-invoked")
         result = stream["result"]
-        result_reasons, findings, extraction = judge_result(result, completed.returncode)
-        reasons += result_reasons
+        findings, extraction = None, {"attempted": False, "ok": False, "reason": "not-run"}
         denials, scanner_denied = denial_summary(result)
-        if scanner_denied:
-            reasons.append("scanner-denied")
+        if timed_out:
+            reasons.append("timeout")
+        elif not prechecks:
+            reasons += assert_init(init, ctx)
+            if evidence is None:
+                reasons.append("skill:not-invoked")
+            result_reasons, findings, extraction = judge_result(result, returncode)
+            reasons += result_reasons
+            if scanner_denied:
+                reasons.append("scanner-denied")
+        memory_existed = None
+        if not prechecks:
+            auto = ((init or {}).get("memory_paths") or {}).get("auto")
+            if not isinstance(auto, str):  # fall back to the observed key convention
+                auto = str(_projects_dir() / os.path.realpath(scratch).replace("/", "-") / "memory") + "/"
+            memory_existed, memory_reasons = cleanup_memory(auto, memory_before)
+            reasons += memory_reasons
         reasons = list(dict.fromkeys(reasons))
         valid = not reasons
         hits = canary_hits(stream["events"], load_canaries(repo, split, fixture.name))
         extraction["n_findings"] = len(findings) if findings is not None else None
         res = result if isinstance(result, dict) else {}
 
-        tokens = scrub_tokens(stage, scratch, [REPO_ROOT, os.path.abspath(args.repo)], str(Path.home()))
         manifest = {
             "manifest_version": MANIFEST_VERSION, "run_id": run_id, "started_utc": started, "mode": args.mode,
             "mode_note": BARE_NOTE if args.mode == "bare" else None, "sha": args.sha,
@@ -570,7 +664,7 @@ def _execute(args):
             "hooks_started": stream["hooks_started"],
             "api_key_source": (init or {}).get("apiKeySource") if isinstance((init or {}).get("apiKeySource"), str) else None,
             "env_var_names": sorted(k for k in os.environ if k.startswith(("CLAUDE", "ANTHROPIC"))),
-            "prechecks": [], "memory_dir_existed_before": None,
+            "prechecks": prechecks, "memory_dir_existed_before": memory_existed,
             "skill_invoked": evidence is not None, "skill_evidence": evidence,
             "result_subtype": res.get("subtype"), "is_error": res.get("is_error"),
             "terminal_reason": res.get("terminal_reason"), "stop_reason": res.get("stop_reason"),
