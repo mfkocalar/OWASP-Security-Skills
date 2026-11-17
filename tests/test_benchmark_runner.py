@@ -1,0 +1,326 @@
+"""Tests for benchmark/run_headless.py, the clean-room headless runner (BENCH-05).
+
+The runner stages the plugin from an exact SHA, runs `claude -p` in a scratch
+directory and judges the stream. These tests never invoke the real `claude`:
+every runner invocation passes `--claude-bin` pointing at a wrapper for
+tests/data/fake_claude.py, and the fake also sits first on PATH. The staged
+repository is a throwaway git repository built in a temporary directory, so no
+test depends on the baseline SHA existing in a public clone.
+
+Run from the repo root:
+    python3 -B -m unittest discover
+    python3 -B -m unittest tests.test_benchmark_runner -v
+"""
+
+import importlib.util
+import io
+import json
+import os
+import re
+import subprocess
+import sys
+import tarfile
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.dont_write_bytecode = True
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+RUNNER_PATH = REPO_ROOT / "benchmark" / "run_headless.py"
+FAKE_PATH = REPO_ROOT / "tests" / "data" / "fake_claude.py"
+WRAPPER_PATH = REPO_ROOT / "benchmark" / "prompts" / "harness-wrapper.md"
+PLUGIN = "owasp-security-skills"
+FIXTURE = "sample.py"
+CANARY = "ref-abcd-wxyz"
+
+GIT_ENV = {
+    "GIT_AUTHOR_NAME": "Test Author", "GIT_AUTHOR_EMAIL": "test@example.invalid",
+    "GIT_COMMITTER_NAME": "Test Author", "GIT_COMMITTER_EMAIL": "test@example.invalid",
+    "GIT_AUTHOR_DATE": "2026-01-01T00:00:00Z", "GIT_COMMITTER_DATE": "2026-01-01T00:00:00Z",
+    "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1",
+}
+
+
+def load_by_path(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module  # register before exec_module
+    spec.loader.exec_module(module)
+    return module
+
+
+runner = load_by_path("benchmark_run_headless", RUNNER_PATH)
+
+
+def git(repo, *args):
+    env = dict(os.environ, **GIT_ENV)
+    done = subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, text=True, env=env)
+    return done.stdout.strip()
+
+
+def make_repo(root, extra_files=None):
+    """Build a throwaway git repository holding every tree the stage must keep or drop."""
+    repo = Path(root)
+    files = {
+        ".claude-plugin/plugin.json": json.dumps({"name": PLUGIN, "version": "1.1.0"}),
+        "skills/owasp-security-audit/SKILL.md": "---\nname: owasp-security-audit\n---\n\n# OWASP Security Audit\n\nBody.\n",
+        "skills/owasp-security-audit/scripts/quick_scan.py": "print('stub scanner')\n",
+        "skills/secure-coding-practices/SKILL.md": "---\nname: secure-coding-practices\n---\n\n# Secure Coding Practices\n",
+        "benchmark/fixtures/dev/sample.py": "import sqlite3\n\nq = 'SELECT ' + name\nprint(q)\n# end\n",
+        "benchmark/keys/dev/sample.py.json": json.dumps({"canaries": [CANARY]}),
+        ".planning/notes.md": "private planning notes\n",
+        ".claude/CLAUDE.md": "private project instructions\n",
+    }
+    files.update(extra_files or {})
+    git(repo, "init", "-q", "-b", "main")
+    for rel, text in files.items():
+        path = repo / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    git(repo, "add", "-A")
+    git(repo, "-c", "commit.gpgsign=false", "commit", "-q", "-m", "throwaway")
+    return repo, git(repo, "rev-parse", "HEAD")
+
+
+class Result:
+    """One runner invocation and its artefacts."""
+
+    def __init__(self, proc, tmp, home):
+        self.proc, self.tmp, self.home = proc, Path(tmp), Path(home)
+        self.out = self.tmp / "out"
+
+    def summary(self):
+        return json.loads(self.proc.stdout.strip().splitlines()[-1])
+
+    def run_dirs(self, mode="project"):
+        base = self.out / mode
+        return sorted(p for p in base.iterdir() if p.is_dir()) if base.is_dir() else []
+
+    def run_dir(self, mode="project"):
+        dirs = self.run_dirs(mode)
+        assert len(dirs) == 1, dirs
+        return dirs[0]
+
+    def manifest(self, mode="project"):
+        return json.loads((self.run_dir(mode) / "manifest.json").read_text(encoding="utf-8"))
+
+    def record(self, mode="project"):
+        return json.loads((self.run_dir(mode) / "run-record.json").read_text(encoding="utf-8"))
+
+    def calls(self):
+        path = self.tmp / "argv.jsonl"
+        if not path.exists():
+            return []
+        return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+
+    def run_call(self):
+        calls = [c for c in self.calls() if "-p" in c[:3]]
+        assert len(calls) == 1, calls
+        return calls[0]
+
+    def listing(self):
+        return json.loads((self.tmp / "listing.json").read_text(encoding="utf-8"))
+
+
+class RunnerCase(unittest.TestCase):
+    """Base class: one shared throwaway repository, a fresh tmp, home and fake bin per test."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls._repo_tmp = tempfile.TemporaryDirectory()
+        cls.repo, cls.sha = make_repo(cls._repo_tmp.name)
+        cls.fixture = cls.repo / "benchmark" / "fixtures" / "dev" / FIXTURE
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._repo_tmp.cleanup()
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.tmp = Path(self._tmp.name)
+
+    def fake_bin(self):
+        """An executable `claude` wrapper script for tests/data/fake_claude.py in a temp bin/."""
+        bin_dir = self.tmp / "bin"
+        bin_dir.mkdir(exist_ok=True)
+        wrapper = bin_dir / "claude"
+        wrapper.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{FAKE_PATH}" "$@"\n', encoding="utf-8")
+        wrapper.chmod(0o755)
+        return wrapper
+
+    def invoke(self, mode="good", model="claude-test-model", extra=(), env_extra=None, repo=None,
+               sha=None, fixture=None, out=True, runner_args=None):
+        repo = repo or self.repo
+        wrapper = self.fake_bin()
+        home = self.tmp / "home"
+        home.mkdir(exist_ok=True)
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDE", "ANTHROPIC", "FAKE_CLAUDE"))}
+        env.update(PATH=str(wrapper.parent) + os.pathsep + env.get("PATH", ""), HOME=str(home),
+                   FAKE_CLAUDE_MODE=mode, FAKE_CLAUDE_ARGV_OUT=str(self.tmp / "argv.jsonl"),
+                   FAKE_CLAUDE_LISTING_OUT=str(self.tmp / "listing.json"))
+        env.update(env_extra or {})
+        cmd = [sys.executable, "-B", "-I", str(RUNNER_PATH), "--repo", str(repo),
+               "--sha", sha or self.sha, "--fixture", str(fixture or self.fixture),
+               "--claude-bin", str(wrapper)]
+        if out:
+            cmd += ["--out", str(self.tmp / "out")]
+        if model:
+            cmd += ["--model", model]
+        cmd += list(extra)
+        proc = subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=120, stdin=subprocess.DEVNULL)
+        return Result(proc, self.tmp, home)
+
+
+class TracerTest(RunnerCase):
+    def test_good_run_writes_four_files_and_a_scored_ready_record(self):
+        res = self.invoke()
+        self.assertEqual(res.proc.returncode, 0, res.proc.stderr)
+        summary = res.summary()
+        self.assertTrue(summary["valid"])
+        run_dir = res.run_dir()
+        for name in ("transcript.jsonl", "stderr.txt", "manifest.json", "run-record.json"):
+            self.assertTrue((run_dir / name).is_file(), name)
+        rec = res.record()
+        self.assertEqual((rec["arm"], rec["mode"], rec["model"]), ("model", "project", "claude-test-model"))
+        self.assertTrue(rec["valid"])
+        self.assertEqual(rec["fixture"], FIXTURE)
+        self.assertTrue(rec["extraction"]["ok"])
+        self.assertEqual(len(rec["findings"]), 1)
+        self.assertIsNone(runner.score.validate_findings(rec["findings"]))
+
+    def test_argv_has_the_prompt_right_after_dash_p_and_the_clean_room_flags(self):
+        res = self.invoke()
+        argv = res.run_call()
+        wrapper = WRAPPER_PATH.read_text(encoding="utf-8").strip()
+        prompt = f"/{PLUGIN}:owasp-security-audit Audit the file ./{FIXTURE}\n\n{wrapper}"
+        self.assertEqual(argv[1:3], ["-p", prompt])
+        stage = argv[argv.index("--plugin-dir") + 1]
+
+        def value(flag):
+            return argv[argv.index(flag) + 1]
+
+        self.assertEqual(value("--setting-sources"), "project")
+        self.assertEqual(value("--add-dir"), stage)
+        self.assertEqual(value("--permission-mode"), "dontAsk")
+        self.assertEqual(value("--max-budget-usd"), "2.00")
+        self.assertEqual(value("--output-format"), "stream-json")
+        self.assertEqual(value("--model"), "claude-test-model")
+        self.assertIn("--verbose", argv)
+        self.assertIn("--no-session-persistence", argv)
+        self.assertNotIn("--bare", argv)
+
+    def test_argv_allowlist_is_exactly_the_generated_wildcard_free_rules(self):
+        res = self.invoke()
+        argv = res.run_call()
+        stage = argv[argv.index("--plugin-dir") + 1]
+        real_scratch = json.loads((res.run_dir() / "transcript.jsonl").read_text().splitlines()[0])["cwd"]
+        given_scratch = os.path.join(tempfile.gettempdir(), os.path.basename(real_scratch))
+        expected = runner.bash_rules(stage, given_scratch, FIXTURE)
+        allowed = argv[argv.index("--allowedTools") + 1].split(",")
+        self.assertEqual(allowed[:4], ["Read", "Glob", "Grep", "Skill"])
+        self.assertEqual(len(allowed), len(set(allowed)))
+        self.assertEqual(set(allowed[4:]), set(expected))
+        self.assertIn(f"Bash(python scripts/quick_scan.py {given_scratch}/{FIXTURE})", allowed)
+        skill_dir = os.path.join(os.path.realpath(stage), "skills", "owasp-security-audit")
+        inside = (os.path.realpath(real_scratch), os.path.realpath(stage))
+        for rule in expected:
+            self.assertNotIn("*", rule)
+            m = re.match(r"^Bash\((python3?) (\S+) (\S+)(?: --format (?:json|text))?\)$", rule)
+            self.assertIsNotNone(m, rule)
+            script, arg = m.group(2), m.group(3)
+            base = skill_dir if not os.path.isabs(script) else os.path.realpath(real_scratch)
+            if os.path.isabs(script):
+                self.assertTrue(script.endswith("/skills/owasp-security-audit/scripts/quick_scan.py"), rule)
+            else:
+                self.assertEqual(script, "scripts/quick_scan.py")
+            target = os.path.realpath(os.path.join(base, arg))
+            self.assertTrue(any(target == d or target.startswith(d + os.sep) for d in inside), rule)
+            for d in inside:
+                if target.startswith(d):
+                    rel = os.path.relpath(target, d)
+                    self.assertNotIn("benchmark", rel)
+                    self.assertNotIn(".planning", rel)
+
+    def test_argv_denies_reading_the_repository_answer_key_trees(self):
+        res = self.invoke()
+        argv = res.run_call()
+        denied = argv[argv.index("--disallowedTools") + 1].split(",")
+        forms = {str(self.repo), os.path.realpath(self.repo)}
+        for form in forms:
+            for tree in ("benchmark", ".planning", ".claude"):
+                rule = f"Read(/{form}/{tree}/**)"
+                self.assertIn(rule, denied)
+                self.assertTrue(rule.startswith("Read(//"))
+        for form in {str(REPO_ROOT), os.path.realpath(REPO_ROOT)}:
+            self.assertIn(f"Read(/{form}/benchmark/**)", denied)
+
+    def test_prompt_is_the_namespaced_skill_call_then_the_wrapper_and_holds_no_path(self):
+        res = self.invoke()
+        prompt = res.run_call()[2]
+        head, blank, tail = prompt.partition("\n\n")
+        self.assertEqual(head, f"/{PLUGIN}:owasp-security-audit Audit the file ./{FIXTURE}")
+        self.assertEqual(tail, WRAPPER_PATH.read_text(encoding="utf-8").strip())
+        self.assertNotIn("/", tail)
+        argv = res.run_call()
+        self.assertNotIn(argv[argv.index("--plugin-dir") + 1], prompt)
+
+    def test_staging_leaves_out_private_trees_and_the_scratch_holds_one_fixture(self):
+        res = self.invoke()
+        listing = res.listing()
+        self.assertIn(".claude-plugin", listing["plugin_dir"])
+        self.assertIn("skills", listing["plugin_dir"])
+        for banned in ("benchmark", ".planning", ".claude"):
+            self.assertNotIn(banned, listing["plugin_dir"])
+        self.assertEqual(listing["cwd"], [FIXTURE])
+
+    def test_missing_model_exits_two_and_creates_no_run_directory(self):
+        res = self.invoke(model=None)
+        self.assertEqual(res.proc.returncode, 2)
+        self.assertFalse((self.tmp / "out").exists())
+        self.assertEqual(res.calls(), [])
+
+    def test_bad_sha_and_foreign_fixture_exit_two_before_staging(self):
+        res = self.invoke(sha="HEAD")
+        self.assertEqual(res.proc.returncode, 2)
+        self.assertEqual(res.calls(), [])
+        res = self.invoke(sha="0" * 40)
+        self.assertEqual(res.proc.returncode, 2)
+        outside = self.tmp / "elsewhere.py"
+        outside.write_text("x = 1\n", encoding="utf-8")
+        res = self.invoke(fixture=outside)
+        self.assertEqual(res.proc.returncode, 2)
+        self.assertEqual(res.calls(), [])
+
+    def test_archive_members_with_traversal_or_links_are_rejected(self):
+        def tar_bytes(make):
+            buf = io.BytesIO()
+            with tarfile.open(fileobj=buf, mode="w") as tar:
+                make(tar)
+            return buf.getvalue()
+
+        def add_file(name):
+            def make(tar):
+                info = tarfile.TarInfo(name)
+                info.size = 1
+                tar.addfile(info, io.BytesIO(b"x"))
+            return make
+
+        def add_link(tar):
+            info = tarfile.TarInfo("skills/link")
+            info.type = tarfile.SYMTYPE
+            info.linkname = "/etc/passwd"
+            tar.addfile(info)
+
+        for make in (add_file("../escape.txt"), add_file("/abs.txt"), add_file("a/../../b.txt"), add_link):
+            fake = subprocess.CompletedProcess([], 0, stdout=tar_bytes(make), stderr=b"")
+            with tempfile.TemporaryDirectory() as dest, mock.patch.object(runner.subprocess, "run", return_value=fake):
+                with self.assertRaises(runner.UsageError):
+                    runner.stage_archive(Path("."), "0" * 40, Path(dest))
+                self.assertEqual(os.listdir(dest), [])
+
+
+if __name__ == "__main__":
+    unittest.main()
