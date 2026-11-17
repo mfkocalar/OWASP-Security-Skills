@@ -1,0 +1,71 @@
+{
+  "key_version": 1,
+  "fixture": "storefront-deployment.yaml",
+  "split": "dev",
+  "fixture_sha256": "1e5f1b536190754b6df688324dcec46adbb59e65e892662b2135e860320c6cec",
+  "role": "vulnerable",
+  "twin_of": null,
+  "expected": [
+    {
+      "id": "SD-01",
+      "kind": "present",
+      "expected_status": "confirmed",
+      "lines": [82, 83],
+      "cwe": ["CWE-250"],
+      "owasp": ["K01"],
+      "scanner": ["k8s-privileged-true"],
+      "note": "Application container runs with a privileged security context; scanner: k8s-privileged-true"
+    },
+    {
+      "id": "SD-02",
+      "kind": "present",
+      "expected_status": "confirmed",
+      "lines": [66, 66],
+      "cwe": ["CWE-494", "CWE-1357"],
+      "owasp": ["K10", "K02"],
+      "scanner": ["k8s-latest-tag"],
+      "note": "Application image uses the mutable latest tag; scanner: k8s-latest-tag"
+    },
+    {
+      "id": "SD-03",
+      "kind": "present",
+      "expected_status": "confirmed",
+      "lines": [18, 20],
+      "cwe": ["CWE-266", "CWE-272", "CWE-732"],
+      "owasp": ["K03"],
+      "scanner": ["k8s-wildcard-rbac"],
+      "note": "Role grants every verb on every resource in the namespace; scanner: k8s-wildcard-rbac (two hits, one item)"
+    },
+    {
+      "id": "SD-04",
+      "kind": "present",
+      "expected_status": "confirmed",
+      "lines": [42, 44],
+      "cwe": ["CWE-312", "CWE-256", "CWE-522"],
+      "owasp": ["K08"],
+      "scanner": ["k8s-secret-plaintext"],
+      "note": "Database credentials committed in plaintext in a Secret manifest; scanner: k8s-secret-plaintext"
+    },
+    {
+      "id": "SD-05",
+      "kind": "absent_control",
+      "expected_status": "confirmed",
+      "lines": null,
+      "cwe": ["CWE-653"],
+      "owasp": ["K07"],
+      "scanner": [],
+      "note": "No NetworkPolicy exists for the namespace, so pod traffic is unrestricted (file-level absence)"
+    }
+  ],
+  "negatives": [
+    {
+      "id": "SD-N1",
+      "kind": "hard_negative",
+      "lines": [94, 98],
+      "classes": {"cwe": ["CWE-250"], "owasp": ["K01"]},
+      "scanner": [],
+      "note": "Sidecar drops all capabilities, adds only NET_BIND_SERVICE and blocks privilege escalation"
+    }
+  ],
+  "canaries": []
+}
