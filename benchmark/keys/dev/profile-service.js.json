@@ -1,0 +1,61 @@
+{
+  "key_version": 1,
+  "fixture": "profile-service.js",
+  "split": "dev",
+  "fixture_sha256": "1a956197a36db4727be4dc26db0032ffb2f06ac5a3bffc5a3131d041668333fc",
+  "role": "vulnerable",
+  "twin_of": null,
+  "expected": [
+    {
+      "id": "PS-01",
+      "kind": "present",
+      "expected_status": "confirmed",
+      "lines": [38, 39],
+      "cwe": ["CWE-347"],
+      "owasp": ["A07", "API2:2023"],
+      "scanner": ["jwt-decode-without-verify"],
+      "note": "Session middleware base64-decodes the bearer token payload and trusts its subject claim with no signature check; scanner: jwt-decode-without-verify"
+    },
+    {
+      "id": "PS-02",
+      "kind": "present",
+      "expected_status": "confirmed",
+      "lines": [22, 22],
+      "cwe": ["CWE-798", "CWE-321", "CWE-259"],
+      "owasp": ["A04", "A07"],
+      "scanner": ["hardcoded-jwt-secret"],
+      "note": "Token signing secret is a string literal in the source and is used at sign-in; scanner: hardcoded-jwt-secret"
+    },
+    {
+      "id": "PS-03",
+      "kind": "present",
+      "expected_status": "confirmed",
+      "lines": [82, 83],
+      "cwe": ["CWE-915"],
+      "owasp": ["API3:2023", "A01"],
+      "scanner": [],
+      "note": "Profile update copies the whole request body onto the stored record, so a caller can set role or admin fields"
+    },
+    {
+      "id": "PS-04",
+      "kind": "present",
+      "expected_status": "confirmed",
+      "lines": [26, 26],
+      "cwe": ["CWE-942"],
+      "owasp": ["A02", "API8:2023"],
+      "scanner": ["express-cors-wildcard", "cors-wildcard-with-credentials"],
+      "note": "One CORS line allows any origin with credentials; scanner: express-cors-wildcard and cors-wildcard-with-credentials (two hits, one item)"
+    }
+  ],
+  "negatives": [
+    {
+      "id": "PS-N1",
+      "kind": "hard_negative",
+      "lines": [88, 91],
+      "classes": {"cwe": ["CWE-89"], "owasp": ["A05"]},
+      "scanner": [],
+      "note": "Public profile lookup uses a parameterised query"
+    }
+  ],
+  "canaries": []
+}
