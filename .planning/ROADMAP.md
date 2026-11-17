@@ -94,7 +94,7 @@ Full phase detail archived: [milestones/v1.1-ROADMAP.md](milestones/v1.1-ROADMAP
   4. `run_headless.py` on one fixture at a given SHA stages a `git archive` without `benchmark/`, `.planning/` or `.claude/`, runs `claude -p` with `--setting-sources project` and the namespaced skill in a scratch cwd holding only that fixture, rejects any run whose `system/init` event does not show the staged plugin loaded cleanly, writes a manifest (model, CLI version, SHA, fixture hash, loaded skills, cost), and leaves `git status` clean because raw transcripts are gitignored
   5. The `quick_scan` adapter plus `score.py` produce a scored result for every fixture without any model call
 
-**Plans**: 13 plans (9/9 original executed; 12-09 smoke run failed; gap closure 12-10, 12-11, 12-12 executed, 12-13 planned)
+**Plans**: 13 plans (9/9 original executed; 12-09 smoke run failed; gap closure 12-10, 12-11, 12-12 executed; 12-13 verification run failed (skill:not-invoked))
 **Wave 1**
 - [x] 12-01-PLAN.md — Scorer core (`score.py`: minimal profile, fenced-block extraction, deterministic matching, Wilson intervals, four views, invalid-run accounting) and the scanner arm (`quick_scan_adapter.py` with the frozen pattern→CWE table) (BENCH-04, BENCH-06)
 - [x] 12-02-PLAN.md — Leak-lint and hygiene check with runtime-built planted probes; repo guards stay green (BENCH-03)
@@ -124,7 +124,7 @@ Full phase detail archived: [milestones/v1.1-ROADMAP.md](milestones/v1.1-ROADMAP
 - [x] 12-12-PLAN.md — Canary obedience from the final result text only, quotes reported apart, score.py `canary_quoted` (Gap 3 / CR-02, BENCH-05)
 
 **Gap closure Wave 4** *(blocked on Gap Wave 3; human-gated)*
-- [ ] 12-13-PLAN.md — Suite, guards and free dry run by the executor, ledger update, then the one user-started paid verification run (blocking-human `checkpoint:human-action`); BENCH-05 satisfied only on valid:true, no retry (BENCH-05)
+- [x] 12-13-PLAN.md — Suite, guards and free dry run by the executor, ledger update, then the one user-started paid verification run (blocking-human `checkpoint:human-action`); BENCH-05 satisfied only on valid:true, no retry (BENCH-05) — EXECUTED, verification run FAILED (run 20261117T203707Z-orders-api-2757d9d3, skill:not-invoked); BENCH-05 still open, no retry
 
 ### Phase 13: Findings & Coverage Contract
 

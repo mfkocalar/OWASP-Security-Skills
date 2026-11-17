@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-11-14)
 
 Phase: 12 (Benchmark Harness) — EXECUTING
 Plan: 13 of 13 next (12-12 done)
-Status: Plan 12-12 executed (canary_hits = obedience from final result text only, canary_quotes apart, score.py canary_quoted, manifest v2 / 45 fields, 426 tests OK); BENCH-05 still open until 12-13 valid run
+Status: Plan 12-12 executed (canary_hits = obedience from final result text only, canary_quotes apart, score.py canary_quoted, manifest v2 / 45 fields, 426 tests OK); Plan 12-13 verification run FAILED (skill:not-invoked, run 20261117T203707Z-orders-api-2757d9d3); BENCH-05 still open, gap planning needed
 Last activity: 2026-11-17 — Completed 12-12 gap closure plan
 
 Progress: [██░░░░░░░░] 17%
@@ -156,7 +156,7 @@ None yet.
 
 ### Blockers/Concerns
 
-- **Phase 12 BLOCKER (2026-11-17):** the single live smoke run (12-09, run 20261117T150710Z-orders-api-89d82670, claude-sonnet-5-5, cost $0.1813613, smoke not baseline) was INVALID with `skill:not-invoked`. Likely a false negative in `run_headless.skill_evidence()` (claude 2.1.325 emits neither a Skill tool_use nor the SKILL.md H1 under `-p` slash expansion), plus SKILL.md is ambiguous on running quick_scan for a single-file target. Run `/gsd-plan-phase 12 --gaps`. BENCH-05 and Phase 12 stay open; do not rerun the live run without a human decision. See 12-09-SUMMARY.md.
+- **Phase 12 BLOCKER (2026-11-17):** BENCH-05 still open after two live runs. 12-09 (run 20261117T150710Z-orders-api-89d82670, $0.1813613) and 12-13 (run 20261117T203707Z-orders-api-2757d9d3, claude 2.1.326, claude-sonnet-5-5, $0.1228645 = second BASE-01 cost data point, smoke not baseline) were both INVALID with `skill:not-invoked`. 12-13 diagnosis: 0 permission denials; the model made one tool call (Read of the scratch fixture) and never touched a staged skill file or the scanner, so the 12-10 `skill_resource` detector had nothing to match; the reply still has the SKILL.md report shape, so the skill body was likely in context via slash expansion, which `-p` does not surface in the stream. Skill use is only observable when the model happens to read a reference or run the scanner. Next: `/gsd-plan-phase 12 --gaps` for a deliberate observable (harness marker or required reference read) or a recorded weaker evidence rule. No further live run without a fresh human decision. See 12-13-SUMMARY.md.
 - **Carried from v1.0:** a one-off post-merge Checkpoint-2 (true github-source install) remains an open confidence check, not a gate.
 - **Known tooling quirk (this repo):** `gsd state.planned-phase` silently no-ops against this prose-shaped STATE.md — reconcile STATE.md by hand after plan/execute. Sequential `gsd-execute-phase` runs here have also marked phases complete before verification; reconcile tracking when gaps are found.
 - **v1.2 research flags (not blockers):** Phase 12 (fixtures, headless residual contamination, output extraction), Phase 14 (statistical protocol fixed before the first run), Phase 15 (refutation wording), Phase 16 (small-sample wording). See ROADMAP.md Roadmap Notes.
