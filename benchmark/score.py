@@ -9,6 +9,8 @@ lenient). Every rate is reported as `{x, n, rate, wilson95}`, never as a bare pe
 Design rules:
 - Stdlib only. Deterministic: findings and records are sorted before matching, JSON uses sorted keys.
 - JSON by default. Exit 0 on success, 2 for usage errors, bad keys, mixed arms or oversize records.
+- `--check-keys` validates the answer keys against owasp-urls.json, the CWE deny list and the fixture bytes;
+  it exits 0 or 1 and never raises on a bad key (BENCH-02).
 - Never executes file content; keys and run records are parsed as JSON only.
 """
 from __future__ import annotations
@@ -18,6 +20,7 @@ import json
 import posixpath
 import re
 import sys
+from dataclasses import asdict, dataclass
 from math import sqrt
 from pathlib import Path
 
@@ -219,6 +222,111 @@ def load_run_records(paths):
         records.append(rec)
     return records
 
+
+
+# ---- key validation (BENCH-02) ---------------------------------------------------------------------------
+
+OWASP_URLS_PATH = REPO_ROOT / "skills" / "owasp-security-audit" / "references" / "owasp-urls.json"
+DEFAULT_POLICY_PATH = REPO_ROOT / "benchmark" / "cwe-policy.json"
+DEFAULT_FIXTURES_DIR = REPO_ROOT / "benchmark" / "fixtures"
+
+
+@dataclass
+class CheckResult:
+    file: str
+    check: str
+    passed: bool
+    message: str
+
+
+def load_policy(path):
+    """Load the CWE deny policy; returns {"deny": set of ints, "reason": {...}, ...}."""
+    doc = _load_json(path)
+    if not isinstance(doc, dict) or not isinstance(doc.get("deny"), list):
+        raise ScoreError(f"malformed CWE policy {path}: no deny list")
+    doc["deny"] = {int(i) for i in doc["deny"]}
+    return doc
+
+
+def load_owasp_codes():
+    """Valid OWASP codes: the keys of owasp-urls.json that do not start with an underscore."""
+    doc = _load_json(OWASP_URLS_PATH)
+    return {k for k in doc if not k.startswith("_")}
+
+
+def _key_files(keys_dir):
+    """Key files under whichever of <keys>/dev and <keys>/holdout exist, as (split, path), sorted."""
+    found = []
+    for split in SPLITS:
+        directory = Path(keys_dir) / split
+        if directory.is_dir():
+            found += [(split, p) for p in sorted(directory.glob("*.json")) if p.name not in SKIP_KEY_FILES]
+    return found
+
+
+def _codes_of(entry):
+    """The (cwe, owasp) lists of an expected item or of a negative's `classes`."""
+    codes = entry.get("classes", entry) if isinstance(entry, dict) else {}
+    codes = codes if isinstance(codes, dict) else {}
+    return codes.get("cwe"), codes.get("owasp")
+
+
+def _check_codes(rel, entry, label, policy, owasp, out):
+    cwe, owasp_codes = _codes_of(entry)
+    for code in cwe if isinstance(cwe, list) else []:
+        if not (isinstance(code, str) and CWE_RE.match(code)):
+            out.append(CheckResult(rel, "cwe-format", False, f"{label}: {code!r} is not CWE-<n> with n >= 1"))
+        elif int(code[4:]) in policy["deny"]:
+            reason = policy.get("reason", {}).get(code[4:], "denied")
+            out.append(CheckResult(rel, "cwe-denied", False, f"{label}: {code} is {reason} in CWE "
+                                   f"{policy.get('cwe_version', '?')}; cite a precise child"))
+    for code in owasp_codes if isinstance(owasp_codes, list) else []:
+        if code not in owasp:
+            out.append(CheckResult(rel, "owasp-unknown", False,
+                                   f"{label}: {code!r} is not a key of owasp-urls.json"))
+
+
+def check_keys(keys_dir, fixtures_dir, policy_path):
+    """Validate every answer key; returns a sorted list of CheckResult and never raises on a bad key."""
+    policy, owasp = load_policy(policy_path), load_owasp_codes()
+    results = []
+    files = _key_files(keys_dir)
+    if not files:
+        results.append(CheckResult("-", "no-keys", False, f"no key files under {keys_dir}/dev or /holdout"))
+    for split, path in files:
+        rel = f"{split}/{path.name}"
+        found = []
+        try:
+            key = _load_json(path)
+        except (OSError, ValueError, RecursionError) as exc:
+            results.append(CheckResult(rel, "json-parse", False, str(exc)))
+            continue
+        results.append(CheckResult(rel, "json-parse", True, "valid JSON"))
+        problem = _key_problem(key)
+        if problem:
+            results.append(CheckResult(rel, "required-fields", False, problem))
+            continue
+        for item in key["expected"]:
+            _check_codes(rel, item, f"expected {item.get('id')}", policy, owasp, found)
+        for item in key["negatives"]:
+            _check_codes(rel, item, f"negative {item.get('id')}", policy, owasp, found)
+        for rule in ("cwe-format", "cwe-denied", "owasp-unknown"):
+            if not any(r.check == rule for r in found):
+                found.append(CheckResult(rel, rule, True, "ok"))
+        results += found
+    return sorted(results, key=lambda r: (r.file, r.check, r.message))
+
+
+def _emit(results, fmt, title="Key check"):
+    failed = any(not r.passed for r in results)
+    if fmt == "json":
+        print(json.dumps({"results": [asdict(r) for r in results], "passed": not failed}, indent=2))
+    else:
+        print(f"{title}: {len(results)} result(s).")
+        for r in results:
+            print(f"  [{'PASS' if r.passed else 'FAIL'}] {r.file} :: {r.check} - {r.message}")
+        print("\nRESULT: " + ("FAIL - one or more checks failed." if failed else "PASS - all checks passed."))
+    return 1 if failed else 0
 
 
 
@@ -512,8 +620,24 @@ def main(argv=None):
                         help=f"Line tolerance (default {DEFAULT_TOLERANCE}, provisional).")
     parser.add_argument("--tolerance-sweep", default=None, metavar="LIST",
                         help="Comma-separated tolerances; adds a recall-per-tolerance section.")
+    parser.add_argument("--check-keys", action="store_true",
+                        help="Validate the answer keys (OWASP codes, CWE deny list, fixture hashes) and exit.")
+    parser.add_argument("--fixtures", default=str(DEFAULT_FIXTURES_DIR),
+                        help="Fixture tree used by --check-keys (default: benchmark/fixtures).")
+    parser.add_argument("--cwe-policy", default=str(DEFAULT_POLICY_PATH),
+                        help="CWE deny policy used by --check-keys (default: benchmark/cwe-policy.json).")
     parser.add_argument("--format", choices=("json", "text"), default="json")
     args = parser.parse_args(argv)
+    if args.check_keys:
+        if args.runs is not None or args.echo_keys:
+            print("error: --check-keys cannot be combined with --runs or --echo-keys", file=sys.stderr)
+            return 2
+        try:
+            results = check_keys(args.keys, args.fixtures, args.cwe_policy)
+        except (ScoreError, OSError) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        return _emit(results, args.format)
     try:
         if (args.runs is None) == (not args.echo_keys):
             raise ScoreError("give exactly one of --runs and --echo-keys")
