@@ -12,12 +12,16 @@ Design rules:
 - Every scanner hit becomes status `confirmed` (D-14). Hits are not deduplicated (D-15): two hits on one
   line stay two findings, and the scorer decides which one is the duplicate.
 - The pattern-to-CWE table below is frozen before any answer key is written (research A7).
+- A scanner failure never reads as a clean file: a non-zero exit, unparseable output, an unknown pattern or
+  standard, or a timeout yields an invalid record with an `adapter:` reason, and the CLI exits 1.
 """
 from __future__ import annotations
 
 import argparse
 import hashlib
 import json
+import os
+import re
 import shutil
 import subprocess
 import sys
@@ -66,49 +70,59 @@ PATTERN_TO_CWE = {
 }
 
 SCANNER_TIMEOUT_SECONDS = 120
+# Codes the scanner can emit, by prefix: Top 10 A01-A10, Kubernetes K01-K10, LLM01-LLM10 on the 2026 edition.
+_CODE_PATTERNS = (("Top10:", re.compile(r"^A(?:0[1-9]|10)$")), ("K8s:", re.compile(r"^K(?:0[1-9]|10)$")))
+_LLM_RE = re.compile(r"^LLM(?:0[1-9]|10):2026$")
+SPLIT_DIRS = ("dev", "holdout")
 
 
 def translate_standard(code):
     """Map a scanner `standard` value to an owasp-urls.json key, or None if it is not one we know."""
     if not isinstance(code, str):
         return None
-    for prefix in ("Top10:", "K8s:"):
+    for prefix, pattern in _CODE_PATTERNS:
         if code.startswith(prefix):
-            return code[len(prefix):] or None
-    if code.startswith("LLM") and code.endswith(":2026"):
-        return code
-    return None
+            rest = code[len(prefix):]
+            return rest if pattern.match(rest) else None
+    return code if _LLM_RE.match(code) else None
 
 
 def _sha256(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def scan_fixture(path, scanner=DEFAULT_SCANNER):
-    """Scan one fixture file and return one run record (a dict)."""
-    path = Path(path)
-    scratch = Path(tempfile.mkdtemp(prefix="bench-scan-"))
+def _is_int(value):
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _translate_hits(stdout):
+    """Turn the scanner's JSON stdout into (findings, None), or (None, reason) when it cannot be trusted."""
     try:
-        copy = scratch / path.name
-        shutil.copyfile(path, copy)
-        proc = subprocess.run(
-            [sys.executable, "-I", str(scanner), str(copy), "--format", "json"],
-            capture_output=True, stdin=subprocess.DEVNULL, check=False,
-            timeout=SCANNER_TIMEOUT_SECONDS,
-        )
-        hits = json.loads(proc.stdout.decode("utf-8"))["findings"]
-    finally:
-        shutil.rmtree(scratch, ignore_errors=True)
-    findings = [
-        {
-            "file": path.name,
-            "line": hit["line"],
-            "cwe": [PATTERN_TO_CWE[hit["pattern"]]],
-            "owasp": [translate_standard(hit["standard"])],
-            "status": "confirmed",
-        }
-        for hit in hits
-    ]
+        doc = json.loads(stdout.decode("utf-8"))
+    except ValueError:
+        return None, "adapter:scanner-json"
+    hits = doc.get("findings") if isinstance(doc, dict) else None
+    if not isinstance(hits, list):
+        return None, "adapter:scanner-json"
+    findings = []
+    for hit in hits:
+        if not (isinstance(hit, dict) and _is_int(hit.get("line"))
+                and isinstance(hit.get("pattern"), str) and isinstance(hit.get("standard"), str)):
+            return None, "adapter:scanner-json"
+        if hit["pattern"] not in PATTERN_TO_CWE:
+            return None, f"adapter:unknown-pattern:{hit['pattern']}"
+        owasp = translate_standard(hit["standard"])
+        if owasp is None:
+            return None, f"adapter:unknown-standard:{hit['standard']}"
+        findings.append({"line": hit["line"], "cwe": [PATTERN_TO_CWE[hit["pattern"]]],
+                         "owasp": [owasp], "status": "confirmed"})
+    return findings, None
+
+
+def _record(path, scanner, findings, reason):
+    """One run record: valid when `reason` is None, otherwise an invalid record carrying the reason."""
+    if reason is None:
+        findings = [dict(f, file=path.name) for f in findings]
     return {
         "run_record_version": 1,
         "arm": "scanner",
@@ -116,47 +130,107 @@ def scan_fixture(path, scanner=DEFAULT_SCANNER):
         "model": "quick_scan",
         "run_id": f"scanner-{path.name}",
         "fixture": path.name,
-        "valid": True,
-        "invalid_reasons": [],
-        "findings": findings,
+        "valid": reason is None,
+        "invalid_reasons": [] if reason is None else [reason],
+        "findings": findings if reason is None else None,
         "canary_hits": None,
-        "extraction": {"attempted": True, "ok": True, "reason": "ok"},
+        "extraction": {"attempted": True, "ok": reason is None, "reason": reason or "ok"},
         "scanner_sha256": _sha256(scanner),
     }
 
 
+def scan_fixture(path, scanner=DEFAULT_SCANNER):
+    """Scan one fixture file and return one run record (a dict). Scanner failures give an invalid record."""
+    path = Path(path)
+    scratch = Path(tempfile.mkdtemp(prefix="bench-scan-"))
+    try:
+        copy = scratch / path.name
+        shutil.copyfile(path, copy)
+        try:
+            proc = subprocess.run(
+                [sys.executable, "-I", str(scanner), str(copy), "--format", "json"],
+                capture_output=True, stdin=subprocess.DEVNULL, check=False,
+                timeout=SCANNER_TIMEOUT_SECONDS,
+            )
+        except subprocess.TimeoutExpired:
+            return _record(path, scanner, None, "adapter:timeout")
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
+    if proc.returncode != 0:
+        return _record(path, scanner, None, f"adapter:scanner-exit-{proc.returncode}")
+    findings, reason = _translate_hits(proc.stdout)
+    return _record(path, scanner, findings, reason)
+
+
 def _write_record(out_dir, record):
+    """Write atomically: a temporary file in the same directory, then os.replace."""
     target_dir = Path(out_dir) / "scanner"
     target_dir.mkdir(parents=True, exist_ok=True)
     target = target_dir / f"{record['fixture']}.run-record.json"
-    target.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    tmp = target.with_name(target.name + ".tmp")
+    tmp.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    os.replace(tmp, target)
+
+
+def _fixtures_under(root):
+    """Every regular, non-hidden file under whichever of <root>/dev and <root>/holdout exist."""
+    files = []
+    for split in SPLIT_DIRS:
+        directory = Path(root) / split
+        if directory.is_dir():
+            files += sorted(p for p in directory.rglob("*")
+                            if p.is_file() and not any(part.startswith(".") for part in p.relative_to(directory).parts))
+    return files
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--fixture", action="append", default=[], metavar="PATH",
                         help="Fixture file to scan (repeatable).")
+    parser.add_argument("--all", action="store_true",
+                        help="Scan every file under <fixtures-root>/dev and <fixtures-root>/holdout.")
+    parser.add_argument("--fixtures-root", default=str(REPO_ROOT / "benchmark" / "fixtures"),
+                        help="Fixture tree for --all (default: benchmark/fixtures).")
     parser.add_argument("--out", default=None, metavar="DIR",
-                        help="Write <DIR>/scanner/<fixture>.run-record.json; without it, print the record.")
+                        help="Write <DIR>/scanner/<fixture>.run-record.json; without it, print a JSON list.")
     parser.add_argument("--scanner", default=str(DEFAULT_SCANNER),
                         help="Path to quick_scan.py (default: the skill's copy).")
     args = parser.parse_args(argv)
 
-    if not args.fixture:
-        print("error: give at least one --fixture", file=sys.stderr)
+    if not args.fixture and not args.all:
+        print("error: give at least one --fixture, or --all", file=sys.stderr)
         return 2
-    records = []
-    for name in args.fixture:
-        if not Path(name).is_file():
-            print(f"error: fixture not found: {name}", file=sys.stderr)
+    scanner = Path(args.scanner)
+    if not scanner.is_file():
+        print(f"error: scanner not found: {scanner}", file=sys.stderr)
+        return 2
+    paths = [Path(name) for name in args.fixture]
+    for path in paths:
+        if not path.is_file():
+            print(f"error: fixture not found: {path}", file=sys.stderr)
             return 2
-        records.append(scan_fixture(name, Path(args.scanner)))
+    if args.all:
+        found = _fixtures_under(args.fixtures_root)
+        if not found and not paths:
+            print(f"error: no fixture files under {args.fixtures_root}/dev or /holdout", file=sys.stderr)
+            return 2
+        paths += found
+    names = [p.name for p in paths]
+    if len(set(names)) != len(names):
+        print("error: two fixtures share a basename; run records are named by basename", file=sys.stderr)
+        return 2
+
+    records = [scan_fixture(path, scanner) for path in paths]
     if args.out:
         for record in records:
             _write_record(args.out, record)
     else:
-        print(json.dumps(records[0] if len(records) == 1 else records, indent=2, sort_keys=True))
-    return 0
+        print(json.dumps(records, indent=2, sort_keys=True))
+    invalid = [r for r in records if not r["valid"]]
+    for record in invalid:
+        print(f"invalid: {record['fixture']}: {', '.join(record['invalid_reasons'])}", file=sys.stderr)
+    print(f"adapter: {len(records)} record(s), {len(invalid)} invalid", file=sys.stderr)
+    return 1 if invalid else 0
 
 
 if __name__ == "__main__":
