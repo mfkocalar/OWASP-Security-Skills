@@ -5,7 +5,7 @@ milestone_name: Measured Audit Core
 current_phase: 12
 current_phase_name: Benchmark Harness
 status: executing
-stopped_at: Completed 12-08-PLAN.md
+stopped_at: Completed 12-09-PLAN.md (smoke run FAILED, skill:not-invoked)
 last_updated: "2026-11-17T14:26:03.000Z"
 last_activity: 2026-11-17
 last_activity_desc: Phase 12 execution started
@@ -14,7 +14,7 @@ progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 12
-  completed_plans: 11
+  completed_plans: 12
   percent: 17
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-11-14)
 
 Phase: 12 (Benchmark Harness) — EXECUTING
 Plan: 9 of 9
-Status: Ready to execute
+Status: Plan 12-09 executed, live smoke run FAILED (skill:not-invoked); gap planning needed, BENCH-05 open
 Last activity: 2026-11-17 — Phase 12 execution started
 
 Progress: [██░░░░░░░░] 17%
@@ -92,6 +92,7 @@ Baseline SHA: 5c7f05e6b3f06269ab211364ac181c0ec7c38476 (Phase 11 closing commit 
 | Phase 12 P06 | 20 min | 3 tasks | 10 files |
 | Phase 12 P07 | 25 min | 3 tasks | 12 files |
 | Phase 12 P08 | 22 min | 2 tasks | 4 files |
+| Phase 12 P09 | n/a (human-gated) | 2 tasks | 0 files |
 
 ## Accumulated Context
 
@@ -144,6 +145,7 @@ v1.2 roadmap decisions (2026-11-14):
 - [Phase 12]: 12-05: password digest check and prompt interpolation live in helper functions so absent-control spans (OA-04, AT-04) hold no scanner hit declared by another entry
 - [Phase 12]: 12-06: webhook target host and path come from the tenant database row so no unkeyed request-forgery flaw competes with NW-01; both CORS and wildcard-RBAC lines fire two scanner patterns and are keyed as one item each (D-15 duplicates)
 - [Phase 12]: 12-07: payment webhook query, RAG prompt call and HTML render live in helpers so absent-control route spans (BS-02, SC-04) hold no scanner hit declared by another entry; cluster-admin binding targets the default ServiceAccount while the frontend has its own, keeping CL-04 undecidable
+- [Phase 12]: 12-09: smoke run failed skill:not-invoked (A1: no Skill tool_use and no H1 in stream under -p slash expansion; A2: 0 permission denials); detection fix must be deliberate, not a blind loosening
 - [Phase 12]: 12-08: corpus helper lives in the test module; the scanner arm runs once per module and is cached; RESULTS.md carries only the public-holdout disclosure and the baseline SHA, no metric values; release pathspec now ends in benchmark
 
 ### Pending Todos
@@ -152,6 +154,7 @@ None yet.
 
 ### Blockers/Concerns
 
+- **Phase 12 BLOCKER (2026-11-17):** the single live smoke run (12-09, run 20261117T150710Z-orders-api-89d82670, claude-sonnet-5-5, cost $0.1813613, smoke not baseline) was INVALID with `skill:not-invoked`. Likely a false negative in `run_headless.skill_evidence()` (claude 2.1.325 emits neither a Skill tool_use nor the SKILL.md H1 under `-p` slash expansion), plus SKILL.md is ambiguous on running quick_scan for a single-file target. Run `/gsd-plan-phase 12 --gaps`. BENCH-05 and Phase 12 stay open; do not rerun the live run without a human decision. See 12-09-SUMMARY.md.
 - **Carried from v1.0:** a one-off post-merge Checkpoint-2 (true github-source install) remains an open confidence check, not a gate.
 - **Known tooling quirk (this repo):** `gsd state.planned-phase` silently no-ops against this prose-shaped STATE.md — reconcile STATE.md by hand after plan/execute. Sequential `gsd-execute-phase` runs here have also marked phases complete before verification; reconcile tracking when gaps are found.
 - **v1.2 research flags (not blockers):** Phase 12 (fixtures, headless residual contamination, output extraction), Phase 14 (statistical protocol fixed before the first run), Phase 15 (refutation wording), Phase 16 (small-sample wording). See ROADMAP.md Roadmap Notes.
@@ -185,7 +188,7 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-11-17T14:26:03.000Z
-Stopped at: Completed 12-08-PLAN.md
+Stopped at: Completed 12-09-PLAN.md (smoke run FAILED, skill:not-invoked)
 Resume file: None
 
 ## Operator Next Steps
