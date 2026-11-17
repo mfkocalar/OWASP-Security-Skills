@@ -5,16 +5,16 @@ milestone_name: Measured Audit Core
 current_phase: 12
 current_phase_name: Benchmark Harness
 status: executing
-stopped_at: Completed 12-09-PLAN.md (smoke run FAILED, skill:not-invoked)
-last_updated: "2026-11-17T14:26:03.000Z"
+stopped_at: "Completed 12-10-PLAN.md (skill_resource evidence, real-shape replay)"
+last_updated: "2026-11-17T20:20:29.584Z"
 last_activity: 2026-11-17
 last_activity_desc: Phase 12 execution started
-state_head: 9c0ba7601696b6a9bffe641b61e3075f65385a2a
+state_head: 892412dac927fb01861d12f24882031ef92d1344
 progress:
   total_phases: 6
   completed_phases: 1
-  total_plans: 12
-  completed_plans: 12
+  total_plans: 16
+  completed_plans: 13
   percent: 17
 ---
 
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-11-14)
 ## Current Position
 
 Phase: 12 (Benchmark Harness) — EXECUTING
-Plan: 9 of 9
-Status: Plan 12-09 executed, live smoke run FAILED (skill:not-invoked); gap planning needed, BENCH-05 open
-Last activity: 2026-11-17 — Phase 12 execution started
+Plan: 11 of 13 next (12-10 done)
+Status: Plan 12-10 executed (skill_resource evidence, replay fixture, 404 tests OK); BENCH-05 still open until 12-13 valid run
+Last activity: 2026-11-17 — Completed 12-10 gap closure plan
 
 Progress: [██░░░░░░░░] 17%
 
