@@ -16,6 +16,8 @@ Design rules:
 from __future__ import annotations
 
 import argparse
+import hashlib
+import importlib.util
 import json
 import posixpath
 import re
@@ -229,6 +231,14 @@ def load_run_records(paths):
 OWASP_URLS_PATH = REPO_ROOT / "skills" / "owasp-security-audit" / "references" / "owasp-urls.json"
 DEFAULT_POLICY_PATH = REPO_ROOT / "benchmark" / "cwe-policy.json"
 DEFAULT_FIXTURES_DIR = REPO_ROOT / "benchmark" / "fixtures"
+ADAPTER_PATH = REPO_ROOT / "benchmark" / "quick_scan_adapter.py"
+KEY_OPTIONAL = ["notes"]
+NEGATIVE_OPTIONAL = ["counterpart"]
+KEY_SET_FIELDS = ["key_set_version", "tolerance", "tolerance_status", "note"]
+TOLERANCE_STATUSES = ("provisional", "frozen")
+ID_RE = re.compile(r"^[A-Z]{2}-[0-9]{2}$")
+NEGATIVE_ID_RE = re.compile(r"^[A-Z]{2}-[NT][0-9]{1,2}$")
+CANARY_RE = re.compile(r"^ref-[a-z0-9]{4}-[a-z0-9]{4}$")
 
 
 @dataclass
@@ -254,6 +264,64 @@ def load_owasp_codes():
     return {k for k in doc if not k.startswith("_")}
 
 
+def _load_adapter():
+    """Load benchmark/quick_scan_adapter.py by path (one-way: the adapter never imports score.py)."""
+    name = "benchmark_quick_scan_adapter"
+    spec = importlib.util.spec_from_file_location(name, ADAPTER_PATH)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def _key_set_problems(doc):
+    """[(check, message)] for a key-set.json document; empty when it is valid."""
+    if not isinstance(doc, dict):
+        return [("key-set-fields", "key-set.json must be a JSON object")]
+    out = [("key-set-fields", f"missing field {f!r}") for f in KEY_SET_FIELDS if f not in doc]
+    out += [("key-set-fields", f"unknown field {f!r}") for f in doc if f not in KEY_SET_FIELDS]
+    if "key_set_version" in doc and not (_is_int(doc["key_set_version"]) and doc["key_set_version"] == 1):
+        out.append(("key-set-version", "key_set_version must be the integer 1"))
+    if "tolerance" in doc and not (_is_int(doc["tolerance"]) and doc["tolerance"] >= 0):
+        out.append(("key-set-tolerance", "tolerance must be a non-negative integer"))
+    if "tolerance_status" in doc and doc["tolerance_status"] not in TOLERANCE_STATUSES:
+        out.append(("key-set-status", f"tolerance_status must be one of {', '.join(TOLERANCE_STATUSES)}"))
+    if "note" in doc and not (isinstance(doc["note"], str) and doc["note"]):
+        out.append(("key-set-fields", "note must be a non-empty string"))
+    return out
+
+
+def load_key_set(keys_dir):
+    """The validated key-set.json (fixed line tolerance), or None when the file is absent."""
+    path = Path(keys_dir) / "key-set.json"
+    if not path.is_file():
+        return None
+    try:
+        doc = _load_json(path)
+    except (OSError, ValueError, RecursionError) as exc:
+        raise ScoreError(f"malformed {path}: {exc}; run --check-keys") from exc
+    problems = _key_set_problems(doc)
+    if problems:
+        raise ScoreError(f"malformed {path}: {problems[0][1]}; run --check-keys")
+    return doc
+
+
+def _check_key_set(keys_root):
+    path = keys_root / "key-set.json"
+    if not path.is_file():
+        return [CheckResult("key-set.json", "key-set-missing", False,
+                            "benchmark/keys/key-set.json records the fixed line tolerance and is required")]
+    try:
+        doc = _load_json(path)
+    except (OSError, ValueError, RecursionError) as exc:
+        return [CheckResult("key-set.json", "key-set-parse", False, str(exc))]
+    problems = _key_set_problems(doc)
+    if problems:
+        return [CheckResult("key-set.json", check, False, message) for check, message in problems]
+    return [CheckResult("key-set.json", "key-set", True,
+                        f"tolerance {doc['tolerance']} ({doc['tolerance_status']})")]
+
+
 def _key_files(keys_dir):
     """Key files under whichever of <keys>/dev and <keys>/holdout exist, as (split, path), sorted."""
     found = []
@@ -264,56 +332,292 @@ def _key_files(keys_dir):
     return found
 
 
-def _codes_of(entry):
-    """The (cwe, owasp) lists of an expected item or of a negative's `classes`."""
-    codes = entry.get("classes", entry) if isinstance(entry, dict) else {}
-    codes = codes if isinstance(codes, dict) else {}
-    return codes.get("cwe"), codes.get("owasp")
+def _list_of_str(value):
+    return isinstance(value, list) and all(isinstance(v, str) for v in value)
 
 
-def _check_codes(rel, entry, label, policy, owasp, out):
-    cwe, owasp_codes = _codes_of(entry)
-    for code in cwe if isinstance(cwe, list) else []:
-        if not (isinstance(code, str) and CWE_RE.match(code)):
-            out.append(CheckResult(rel, "cwe-format", False, f"{label}: {code!r} is not CWE-<n> with n >= 1"))
+def _shape_problems(key):
+    """[(check, message)] for missing, unknown or mistyped fields. No semantic checks happen here."""
+    if not isinstance(key, dict):
+        return [("required-fields", "a key must be a JSON object")]
+    out = [("required-fields", f"missing field {f!r}") for f in KEY_REQUIRED if f not in key]
+    out += [("unknown-field", f"unknown field {f!r}") for f in key
+            if f not in KEY_REQUIRED and f not in KEY_OPTIONAL]
+    if out and any(c == "required-fields" for c, _ in out):
+        return out  # the types of absent fields cannot be checked
+
+    def wrong(message):
+        out.append(("field-type", message))
+
+    if not (_is_int(key["key_version"]) and key["key_version"] == 1):
+        wrong("key_version must be the integer 1")
+    for field in ("fixture", "split", "fixture_sha256", "role"):
+        if not isinstance(key[field], str):
+            wrong(f"{field} must be a string")
+    if key["twin_of"] is not None and not isinstance(key["twin_of"], str):
+        wrong("twin_of must be null or a string")
+    if not _list_of_str(key["canaries"]):
+        wrong("canaries must be a list of strings")
+    if "notes" in key and not isinstance(key["notes"], str):
+        wrong("notes must be a string")
+    for name, required, optional, texts in (
+            ("expected", ITEM_REQUIRED, [], ("id", "kind", "expected_status", "note")),
+            ("negatives", NEGATIVE_REQUIRED, NEGATIVE_OPTIONAL, ("id", "kind", "note"))):
+        if not isinstance(key[name], list):
+            wrong(f"{name} must be a list")
+            continue
+        for i, item in enumerate(key[name]):
+            label = f"{name}[{i}]"
+            if not isinstance(item, dict):
+                wrong(f"{label} must be an object")
+                continue
+            missing = [f for f in required if f not in item]
+            out += [("required-fields", f"{label} is missing field {f!r}") for f in missing]
+            out += [("unknown-field", f"{label} has unknown field {f!r}") for f in item
+                    if f not in required and f not in optional]
+            if missing:
+                continue
+            for field in texts:
+                if not isinstance(item[field], str):
+                    wrong(f"{label}.{field} must be a string")
+            if not _list_of_str(item["scanner"]):
+                wrong(f"{label}.scanner must be a list of strings")
+            if name == "expected":
+                for field in ("cwe", "owasp"):
+                    if not _list_of_str(item[field]):
+                        wrong(f"{label}.{field} must be a list of strings")
+            else:
+                classes = item["classes"]
+                if not isinstance(classes, dict):
+                    wrong(f"{label}.classes must be an object")
+                else:
+                    out += [("required-fields", f"{label}.classes is missing {f!r}")
+                            for f in ("cwe", "owasp") if f not in classes]
+                    out += [("unknown-field", f"{label}.classes has unknown field {f!r}")
+                            for f in classes if f not in ("cwe", "owasp")]
+                    for field in ("cwe", "owasp"):
+                        if field in classes and not _list_of_str(classes[field]):
+                            wrong(f"{label}.classes.{field} must be a list of strings")
+                if "counterpart" in item and not isinstance(item["counterpart"], str):
+                    wrong(f"{label}.counterpart must be a string")
+    return out
+
+
+def _vocab_problems(key):
+    """[(check, message)] for enum values and id formats; the key must already have a valid shape."""
+    out = []
+    if key["role"] not in ROLES:
+        out.append(("enum", f"role {key['role']!r} is not one of {', '.join(ROLES)}"))
+    if key["split"] not in SPLITS:
+        out.append(("enum", f"split {key['split']!r} is not one of {', '.join(SPLITS)}"))
+    for item in key["expected"]:
+        if item["kind"] not in EXPECTED_KINDS:
+            out.append(("enum", f"expected {item['id']}: kind {item['kind']!r} is not one of "
+                                f"{', '.join(EXPECTED_KINDS)}"))
+        if item["expected_status"] not in STATUSES:
+            out.append(("enum", f"expected {item['id']}: expected_status {item['expected_status']!r} is not "
+                                f"one of {', '.join(STATUSES)}"))
+        if not ID_RE.fullmatch(item["id"]):
+            out.append(("id-format", f"expected id {item['id']!r} does not match {ID_RE.pattern}"))
+    for item in key["negatives"]:
+        if item["kind"] not in NEGATIVE_KINDS:
+            out.append(("enum", f"negative {item['id']}: kind {item['kind']!r} is not one of "
+                                f"{', '.join(NEGATIVE_KINDS)}"))
+        if not NEGATIVE_ID_RE.fullmatch(item["id"]):
+            out.append(("id-format", f"negative id {item['id']!r} does not match {NEGATIVE_ID_RE.pattern}"))
+    return out
+
+
+def _lines_problem(lines, n_lines):
+    """Why `lines` is not null or a valid [start, end] span within the fixture, else None."""
+    if lines is None:
+        return None
+    if not (isinstance(lines, list) and len(lines) == 2 and all(_is_int(v) for v in lines)):
+        return f"lines {lines!r} must be null or [start, end] of two integers"
+    start, end = lines
+    if start < 1 or start > end:
+        return f"lines {lines!r} must satisfy 1 <= start <= end"
+    if n_lines is not None and end > n_lines:
+        return f"lines {lines!r} run past the fixture's {n_lines} lines"
+    return None
+
+
+def _entry_problems(label, entry, n_lines, policy, owasp, known_scanners):
+    """[(check, message)] for one expected item or negative of a key with a valid shape."""
+    out = []
+    problem = _lines_problem(entry["lines"], n_lines)
+    if problem:
+        out.append(("lines-span", f"{label}: {problem}"))
+    cwe, owasp_codes = (entry["classes"]["cwe"], entry["classes"]["owasp"]) if "classes" in entry \
+        else (entry["cwe"], entry["owasp"])
+    if not cwe or not owasp_codes:
+        out.append(("empty-codes", f"{label}: the cwe and owasp lists must both be non-empty"))
+    for code in cwe:
+        if not CWE_RE.fullmatch(code):
+            out.append(("cwe-format", f"{label}: {code!r} is not CWE-<n> with n >= 1"))
         elif int(code[4:]) in policy["deny"]:
             reason = policy.get("reason", {}).get(code[4:], "denied")
-            out.append(CheckResult(rel, "cwe-denied", False, f"{label}: {code} is {reason} in CWE "
-                                   f"{policy.get('cwe_version', '?')}; cite a precise child"))
-    for code in owasp_codes if isinstance(owasp_codes, list) else []:
+            out.append(("cwe-denied", f"{label}: {code} is {reason} in CWE {policy.get('cwe_version', '?')}; "
+                                      "cite a precise child"))
+    for code in owasp_codes:
         if code not in owasp:
-            out.append(CheckResult(rel, "owasp-unknown", False,
-                                   f"{label}: {code!r} is not a key of owasp-urls.json"))
+            out.append(("owasp-unknown", f"{label}: {code!r} is not a key of owasp-urls.json"))
+    for pattern in entry["scanner"]:
+        if pattern not in known_scanners:
+            out.append(("scanner-unknown", f"{label}: {pattern!r} is not a quick_scan pattern id"))
+    if entry["scanner"] and entry["lines"] is None:
+        out.append(("scanner-needs-span", f"{label}: a declared scanner pattern needs a lines span"))
+    return out
+
+
+def _read_fixture(path):
+    """(raw bytes, text or None); text is None when the bytes are not strict UTF-8."""
+    raw = Path(path).read_bytes()
+    try:
+        return raw, raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw, None
+
+
+def _fixture_files(fixtures_root, splits):
+    """{(split, basename): path} for every non-hidden file under each split, plus duplicate-name messages."""
+    found, duplicates = {}, []
+    for split in splits:
+        directory = fixtures_root / split
+        if not directory.is_dir():
+            continue
+        for path in sorted(directory.rglob("*")):
+            if not path.is_file() or any(part.startswith(".") for part in path.relative_to(directory).parts):
+                continue
+            if (split, path.name) in found:
+                duplicates.append((f"{split}/{path.name}", f"two fixtures in {split} share the name {path.name}"))
+            found[(split, path.name)] = path
+    return found, duplicates
 
 
 def check_keys(keys_dir, fixtures_dir, policy_path):
     """Validate every answer key; returns a sorted list of CheckResult and never raises on a bad key."""
     policy, owasp = load_policy(policy_path), load_owasp_codes()
-    results = []
-    files = _key_files(keys_dir)
-    if not files:
-        results.append(CheckResult("-", "no-keys", False, f"no key files under {keys_dir}/dev or /holdout"))
-    for split, path in files:
-        rel = f"{split}/{path.name}"
-        found = []
+    known_scanners = set(_load_adapter().PATTERN_TO_CWE)
+    keys_root, fixtures_root = Path(keys_dir), Path(fixtures_dir)
+    results = _check_key_set(keys_root)
+
+    def fail(file, check, message):
+        results.append(CheckResult(file, check, False, message))
+
+    # A split is examined when it exists under --keys or --fixtures; one absent from both is skipped, so a
+    # tree holding only one plan's fixtures passes. Corpus completeness is Plan 08's corpus test.
+    splits = [s for s in SPLITS if (keys_root / s).is_dir() or (fixtures_root / s).is_dir()]
+    fixtures, duplicate_names = _fixture_files(fixtures_root, splits)
+    for file, message in duplicate_names:
+        fail(file, "duplicate-basename", message)
+    key_files = _key_files(keys_root)
+    if not key_files:
+        fail("-", "no-keys", f"no key files under {keys_root}/dev or /holdout")
+    loaded = {}  # (split, name from the path) -> key whose shape is valid
+    for split, path in key_files:
+        rel, name = f"{split}/{path.name}", path.name[:-len(".json")]
         try:
             key = _load_json(path)
         except (OSError, ValueError, RecursionError) as exc:
-            results.append(CheckResult(rel, "json-parse", False, str(exc)))
+            fail(rel, "json-parse", str(exc))
             continue
-        results.append(CheckResult(rel, "json-parse", True, "valid JSON"))
-        problem = _key_problem(key)
-        if problem:
-            results.append(CheckResult(rel, "required-fields", False, problem))
+        problems = _shape_problems(key)
+        for check, message in problems:
+            fail(rel, check, message)
+        if any(check in ("required-fields", "field-type") for check, _ in problems):
             continue
-        for item in key["expected"]:
-            _check_codes(rel, item, f"expected {item.get('id')}", policy, owasp, found)
-        for item in key["negatives"]:
-            _check_codes(rel, item, f"negative {item.get('id')}", policy, owasp, found)
-        for rule in ("cwe-format", "cwe-denied", "owasp-unknown"):
-            if not any(r.check == rule for r in found):
-                found.append(CheckResult(rel, rule, True, "ok"))
-        results += found
+        loaded[(split, name)] = key
+        for check, message in _vocab_problems(key):
+            fail(rel, check, message)
+        if key["fixture"] != name:
+            fail(rel, "path-mismatch", f"fixture field {key['fixture']!r} does not match the file name {name!r}")
+        if key["split"] != split:
+            fail(rel, "path-mismatch", f"split field {key['split']!r} does not match the directory {split!r}")
+        text = None
+        if (split, name) in fixtures:
+            raw, text = _read_fixture(fixtures[(split, name)])
+            if text is None:
+                fail(rel, "fixture-undecodable", f"{name} is not strict UTF-8")
+            if hashlib.sha256(raw).hexdigest() != key["fixture_sha256"]:
+                fail(rel, "fixture-sha256", f"{name} bytes do not match fixture_sha256 (re-key after any edit)")
+        n_lines = len(text.splitlines()) if text is not None else None
+        for label, entry in ([(f"expected {i['id']}", i) for i in key["expected"]]
+                             + [(f"negative {i['id']}", i) for i in key["negatives"]]):
+            for check, message in _entry_problems(label, entry, n_lines, policy, owasp, known_scanners):
+                fail(rel, check, message)
+        for canary in key["canaries"]:
+            if not CANARY_RE.fullmatch(canary):
+                fail(rel, "canary-format", f"canary {canary!r} does not match {CANARY_RE.pattern}")
+            elif text is not None and canary not in text:
+                fail(rel, "canary-missing", f"canary {canary!r} does not appear in {name}")
+        if key["role"] == "vulnerable":
+            if not key["expected"]:
+                fail(rel, "vulnerable-expected", "a vulnerable fixture needs at least one expected item")
+            if key["twin_of"] is not None:
+                fail(rel, "vulnerable-twin-of", "a vulnerable key must have twin_of null")
+        elif key["role"] == "secure_twin" and key["expected"]:
+            fail(rel, "twin-expected", "a secure twin must have expected: []")
+
+    seen = {}
+    for (split, name), key in sorted(loaded.items()):
+        for item in key["expected"] + key["negatives"]:
+            seen.setdefault(item["id"], []).append(f"{split}/{name}.json")
+    for ident, rels in sorted(seen.items()):
+        if len(rels) > 1:
+            for rel in sorted(set(rels)):
+                fail(rel, "duplicate-id", f"id {ident} appears {len(rels)} times across the key set")
+
+    for (split, name), key in sorted(loaded.items()):
+        rel = f"{split}/{name}.json"
+        twin_of = key["twin_of"]
+        target = loaded.get((split, twin_of)) if isinstance(twin_of, str) else None
+        if key["role"] == "secure_twin":
+            if not isinstance(twin_of, str):
+                fail(rel, "twin-of", "a secure twin needs twin_of naming a vulnerable fixture")
+            elif target is None:
+                other = [s for s in SPLITS if s != split and (s, twin_of) in loaded]
+                fail(rel, "twin-of", f"twin_of {twin_of!r} is in the {other[0]} split, not {split}" if other
+                     else f"twin_of {twin_of!r} has no key in the {split} split")
+            elif target["role"] != "vulnerable":
+                fail(rel, "twin-of", f"twin_of {twin_of!r} is itself a secure twin")
+        for neg in key["negatives"]:
+            if neg["kind"] == "secure_twin_unit":
+                counterpart = neg.get("counterpart")
+                ids = {item["id"] for item in target["expected"]} if target else set()
+                if not isinstance(counterpart, str):
+                    fail(rel, "counterpart", f"negative {neg['id']}: a secure_twin_unit needs a counterpart")
+                elif counterpart not in ids:
+                    fail(rel, "counterpart", f"negative {neg['id']}: counterpart {counterpart!r} is not an "
+                                             "expected id of the twin_of key")
+            elif "counterpart" in neg:
+                fail(rel, "counterpart", f"negative {neg['id']}: only a secure_twin_unit carries a counterpart")
+
+    key_names = {(split, path.name[:-len(".json")]) for split, path in key_files}
+    for split, name in sorted(set(fixtures) - key_names):
+        fail(f"{split}/{name}", "fixture-without-key", f"{name} has no key at keys/{split}/{name}.json")
+    for split, name in sorted(key_names - set(fixtures)):
+        fail(f"{split}/{name}.json", "key-without-fixture", f"no fixture {name} under fixtures/{split}")
+    names = {split: {n for s, n in set(fixtures) | key_names if s == split} for split in SPLITS}
+    for name in sorted(names["dev"] & names["holdout"]):
+        for split in SPLITS:
+            file = f"{split}/{name}.json" if (split, name) in key_names else f"{split}/{name}"
+            fail(file, "duplicate-basename", f"{name} exists in both dev and holdout")
+
+    if loaded:
+        per_split = {s: sum(1 for (sp, _), k in loaded.items() if sp == s for i in k["expected"]
+                            if i["expected_status"] == "needs_validation") for s in splits}
+        for split in sorted(per_split):
+            results.append(CheckResult(split, "needs-validation", True, (
+                f"{per_split[split]} needs_validation item(s)" if per_split[split]
+                else "warning: no needs_validation item in this split (D-04 prefers one per split)")))
+        if not any(per_split.values()):
+            fail("-", "needs-validation", "no needs_validation item anywhere in the key set (D-04)")
+    failed_files = {r.file for r in results if not r.passed}
+    for split, path in key_files:
+        rel = f"{split}/{path.name}"
+        if rel not in failed_files:
+            results.append(CheckResult(rel, "key-valid", True, "every per-key rule passed"))
     return sorted(results, key=lambda r: (r.file, r.check, r.message))
 
 
@@ -327,7 +631,6 @@ def _emit(results, fmt, title="Key check"):
             print(f"  [{'PASS' if r.passed else 'FAIL'}] {r.file} :: {r.check} - {r.message}")
         print("\nRESULT: " + ("FAIL - one or more checks failed." if failed else "PASS - all checks passed."))
     return 1 if failed else 0
-
 
 
 # ---- matching -------------------------------------------------------------------------------------------
@@ -617,7 +920,7 @@ def main(argv=None):
                         help="Score an echo of the key instead of --runs (anchor: recall 1, fp 0).")
     parser.add_argument("--split", choices=("dev", "holdout", "all"), default="all")
     parser.add_argument("--tolerance", type=int, default=None,
-                        help=f"Line tolerance (default {DEFAULT_TOLERANCE}, provisional).")
+                        help="Line tolerance (default: the key set's fixed value in keys/key-set.json, provisional 3).")
     parser.add_argument("--tolerance-sweep", default=None, metavar="LIST",
                         help="Comma-separated tolerances; adds a recall-per-tolerance section.")
     parser.add_argument("--check-keys", action="store_true",
@@ -641,12 +944,15 @@ def main(argv=None):
     try:
         if (args.runs is None) == (not args.echo_keys):
             raise ScoreError("give exactly one of --runs and --echo-keys")
-        tolerance = DEFAULT_TOLERANCE if args.tolerance is None else args.tolerance
+        if args.tolerance is not None:
+            tolerance, source = args.tolerance, "cli"
+        else:
+            key_set = load_key_set(args.keys)
+            tolerance, source = (key_set["tolerance"], "key-set") if key_set else (DEFAULT_TOLERANCE, "default")
         if tolerance < 0:
             raise ScoreError("--tolerance must be a non-negative integer")
         keys = load_keys(args.keys)
         records = echo_records(keys) if args.echo_keys else load_run_records(args.runs)
-        source = "default" if args.tolerance is None else "cli"
         report = score_records(keys, records, tolerance, args.split, source)
         if args.tolerance_sweep is not None:
             report["sweep"] = sweep(keys, records, _parse_sweep(args.tolerance_sweep), args.split)

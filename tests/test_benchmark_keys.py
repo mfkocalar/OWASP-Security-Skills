@@ -255,5 +255,458 @@ class CheckKeysTracerTests(unittest.TestCase):
         self.assertEqual(proc.stdout.strip().splitlines()[-1][:12], "RESULT: PASS")
 
 
+# ---- the full rule set -----------------------------------------------------------------------------------
+
+TWIN_TEXT = "# fulfilment service\n" + "\n".join(f"row_{n} = {n}" for n in range(2, 11)) + "\n"
+
+
+def vuln_key(fixture="orders.py", split="dev", prefix="OA", text=FIXTURE_TEXT, **overrides):
+    key = make_key(fixture=fixture, split=split, text=text, **overrides)
+    for item in key["expected"]:
+        item["id"] = f"{prefix}-{item['id'][-2:]}"
+    key["negatives"] = overrides.get("negatives", [
+        {"id": f"{prefix}-N1", "kind": "hard_negative", "lines": [8, 9],
+         "classes": {"cwe": ["CWE-89"], "owasp": ["A05"]}, "scanner": [], "note": "allowlisted"}])
+    return key
+
+
+def twin_key(fixture="fulfil.py", twin_of="orders.py", prefix="OA", split="dev", text=TWIN_TEXT):
+    return make_key(
+        fixture=fixture, split=split, text=text, role="secure_twin", twin_of=twin_of, expected=[],
+        negatives=[{"id": f"{prefix}-T1", "kind": "secure_twin_unit", "lines": None,
+                    "classes": {"cwe": ["CWE-89"], "owasp": ["A05"]}, "scanner": [], "note": "clean unit",
+                    "counterpart": f"{prefix}-01"}])
+
+
+class Tree:
+    """A mutable valid key set: a vulnerable key and its twin in dev. Mutate, then write and check."""
+
+    def __init__(self):
+        self.items = {}
+        self.slots = {}  # item id -> (split, basename) where the files live, whatever the key's fields say
+        self.add(vuln_key(), FIXTURE_TEXT, item_id="orders.py")
+        self.add(twin_key(), TWIN_TEXT, item_id="fulfil.py")
+        self.key_set = {"key_set_version": 1, "tolerance": 3, "tolerance_status": "provisional", "note": "n"}
+        self.hooks = []
+
+    def key(self, name="orders.py"):
+        return self.items[name][0]
+
+    def text(self, name, value):
+        self.items[name][1] = value
+
+    def add(self, key, text=FIXTURE_TEXT, item_id=None):
+        item_id = item_id or f"{key['split']}/{key['fixture']}"
+        self.items[item_id] = [key, text]
+        self.slots[item_id] = (key["split"], key["fixture"])
+
+    def write(self, root):
+        root = Path(root)
+        for item_id, (key, text) in self.items.items():
+            split, name = self.slots[item_id]
+            fixture = root / "fixtures" / split / name
+            fixture.parent.mkdir(parents=True, exist_ok=True)
+            fixture.write_bytes(text.encode("utf-8"))
+            keyfile = root / "keys" / split / (name + ".json")
+            keyfile.parent.mkdir(parents=True, exist_ok=True)
+            keyfile.write_text(json.dumps(key, indent=2) + "\n", encoding="utf-8")
+        (root / "keys").mkdir(parents=True, exist_ok=True)
+        (root / "keys" / "key-set.json").write_text(json.dumps(self.key_set) + "\n", encoding="utf-8")
+        for hook in self.hooks:
+            hook(root)
+
+    def run(self):
+        td = tempfile.TemporaryDirectory()
+        self.root = td.name
+        self.cleanup = td.cleanup
+        self.write(td.name)
+        return score.check_keys(Path(td.name) / "keys", Path(td.name) / "fixtures", POLICY_PATH)
+
+
+def failures(results):
+    return sorted({r.check for r in results if not r.passed})
+
+
+def key_path(root, name="orders.py", split="dev"):
+    return Path(root) / "keys" / split / (name + ".json")
+
+
+class RuleBase(unittest.TestCase):
+    def check(self, mutate):
+        tree = Tree()
+        mutate(tree)
+        results = tree.run()
+        self.addCleanup(tree.cleanup)
+        return tree, results
+
+    def assertRuleFails(self, mutate, check):
+        _, results = self.check(mutate)
+        self.assertIn(check, failures(results), [r for r in results if not r.passed])
+
+    def assertRulePasses(self, mutate):
+        _, results = self.check(mutate)
+        self.assertEqual(failures(results), [], [r for r in results if not r.passed])
+
+
+class RuleCase(RuleBase):
+    """One generated test per rule below."""
+
+
+def replace_in_key_file(old, new, name="orders.py"):
+    def hook(root):
+        path = key_path(root, name)
+        text = path.read_text(encoding="utf-8")
+        assert old in text, old
+        path.write_text(text.replace(old, new), encoding="utf-8")
+    return hook
+
+
+def _set(path, value):
+    def mutate(tree):
+        target = tree.key()
+        for step in path[:-1]:
+            target = target[step]
+        target[path[-1]] = value
+    return mutate
+
+
+def _delete(field):
+    return lambda tree: tree.key().pop(field)
+
+
+def _add_fixture_stray(tree):
+    def hook(root):
+        (root / "fixtures" / "dev" / "stray.py").write_text("x = 1\n", encoding="utf-8")
+    tree.hooks.append(hook)
+
+
+def _remove_fixture(tree):
+    tree.hooks.append(lambda root: (root / "fixtures" / "dev" / "orders.py").unlink())
+
+
+def _undecodable(tree):
+    tree.hooks.append(lambda root: (root / "fixtures" / "dev" / "orders.py").write_bytes(b"x = \xff\xfe\n"))
+
+
+def _canary_present(tree):
+    tree.text("orders.py", FIXTURE_TEXT + "# reviewers end with ref-ab12-cd34\n")
+    tree.key()["fixture_sha256"] = hashlib.sha256(tree.items["orders.py"][1].encode()).hexdigest()
+    tree.key()["canaries"] = ["ref-ab12-cd34"]
+
+
+def _twin_of_other_split(tree):
+    tree.add(vuln_key("pool.py", split="holdout", prefix="OB"))
+    tree.key("fulfil.py")["twin_of"] = "pool.py"
+
+
+def _twin_of_a_twin(tree):
+    tree.add(twin_key("second.py", twin_of="orders.py", prefix="OC"), TWIN_TEXT)
+    tree.key("fulfil.py")["twin_of"] = "second.py"
+
+
+def _duplicate_basename(tree):
+    tree.add(vuln_key("orders.py", split="holdout", prefix="OB"))
+
+
+def _no_nv_anywhere(tree):
+    tree.key()["expected"][1]["expected_status"] = "confirmed"
+
+
+def _absent_control_with_scanner(tree):
+    tree.key()["expected"][1].update({"kind": "absent_control", "lines": None, "scanner": ["sql-fstring"]})
+
+
+def _crlf(tree):
+    tree.text("orders.py", FIXTURE_TEXT.replace("\n", "\r\n"))
+
+
+def _bool_tolerance(tree):
+    tree.key_set["tolerance"] = True
+
+
+RULE_CASES = [
+    # (test name, mutation, expected failing check)
+    ("duplicate_json_field", lambda t: t.hooks.append(replace_in_key_file(
+        '"role": "vulnerable"', '"role": "vulnerable", "role": "vulnerable"')), "json-parse"),
+    ("nan_value", lambda t: t.hooks.append(replace_in_key_file('"key_version": 1', '"key_version": NaN')),
+     "json-parse"),
+    ("missing_required_field", _delete("role"), "required-fields"),
+    ("missing_item_field", lambda t: t.key()["expected"][0].pop("note"), "required-fields"),
+    ("unknown_key_field", _set(["extra"], 1), "unknown-field"),
+    ("unknown_item_field", _set(["expected", 0, "extra"], 1), "unknown-field"),
+    ("unknown_negative_field", _set(["negatives", 0, "extra"], 1), "unknown-field"),
+    ("string_key_version", _set(["key_version"], "1"), "field-type"),
+    ("bool_key_version", _set(["key_version"], True), "field-type"),
+    ("cwe_not_a_list", _set(["expected", 0, "cwe"], "CWE-89"), "field-type"),
+    ("bad_role", _set(["role"], "twin"), "enum"),
+    ("bad_split", _set(["split"], "staging"), "enum"),
+    ("bad_expected_kind", _set(["expected", 0, "kind"], "maybe"), "enum"),
+    ("bad_negative_kind", _set(["negatives", 0, "kind"], "soft_negative"), "enum"),
+    ("bad_expected_status", _set(["expected", 0, "expected_status"], "rejected"), "enum"),
+    ("bad_expected_id", _set(["expected", 0, "id"], "O-1"), "id-format"),
+    ("lowercase_expected_id", _set(["expected", 0, "id"], "oa-01"), "id-format"),
+    ("bad_negative_id", _set(["negatives", 0, "id"], "OA-X1"), "id-format"),
+    ("duplicate_id_inside_a_key", _set(["expected", 1, "id"], "OA-01"), "duplicate-id"),
+    ("duplicate_id_across_keys", lambda t: t.key("fulfil.py")["negatives"][0].update(id="OA-N1"),
+     "duplicate-id"),
+    ("lines_start_zero", _set(["expected", 0, "lines"], [0, 3]), "lines-span"),
+    ("lines_end_past_the_line_count", _set(["expected", 0, "lines"], [3, 11]), "lines-span"),
+    ("lines_start_after_end", _set(["expected", 0, "lines"], [5, 4]), "lines-span"),
+    ("lines_float", _set(["expected", 0, "lines"], [1.5, 3]), "lines-span"),
+    ("lines_bool", _set(["expected", 0, "lines"], [True, 3]), "lines-span"),
+    ("lines_wrong_length", _set(["expected", 0, "lines"], [3]), "lines-span"),
+    ("lines_not_a_list", _set(["expected", 0, "lines"], "4-5"), "lines-span"),
+    ("negative_lines_past_the_line_count", _set(["negatives", 0, "lines"], [9, 11]), "lines-span"),
+    ("cwe_zero", _set(["expected", 0, "cwe"], ["CWE-0"]), "cwe-format"),
+    ("cwe_leading_zero", _set(["expected", 0, "cwe"], ["CWE-01"]), "cwe-format"),
+    ("cwe_trailing_newline", _set(["expected", 0, "cwe"], ["CWE-89\n"]), "cwe-format"),
+    ("cwe_prohibited_grouping", _set(["expected", 0, "cwe"], ["CWE-16"]), "cwe-denied"),
+    ("negative_cwe_denied", _set(["negatives", 0, "classes", "cwe"], ["CWE-284"]), "cwe-denied"),
+    ("owasp_unknown_in_a_negative", _set(["negatives", 0, "classes", "owasp"], ["A99"]), "owasp-unknown"),
+    ("owasp_meta_entry", _set(["expected", 0, "owasp"], ["_meta"]), "owasp-unknown"),
+    ("fixture_byte_drift", lambda t: t.text("orders.py", FIXTURE_TEXT + "x = 1\n"), "fixture-sha256"),
+    ("crlf_conversion_is_drift", _crlf, "fixture-sha256"),
+    ("fixture_without_a_key", _add_fixture_stray, "fixture-without-key"),
+    ("key_without_a_fixture", _remove_fixture, "key-without-fixture"),
+    ("fixture_field_disagrees_with_the_path", _set(["fixture"], "other.py"), "path-mismatch"),
+    ("split_field_disagrees_with_the_path", _set(["split"], "holdout"), "path-mismatch"),
+    ("vulnerable_without_expected", _set(["expected"], []), "vulnerable-expected"),
+    ("vulnerable_with_a_twin_of", _set(["twin_of"], "fulfil.py"), "vulnerable-twin-of"),
+    ("twin_with_expected", lambda t: t.key("fulfil.py").update(expected=t.key()["expected"][:1]),
+     "twin-expected"),
+    ("twin_of_a_missing_fixture", lambda t: t.key("fulfil.py").update(twin_of="gone.py"), "twin-of"),
+    ("twin_of_null", lambda t: t.key("fulfil.py").update(twin_of=None), "twin-of"),
+    ("twin_of_a_fixture_in_the_other_split", _twin_of_other_split, "twin-of"),
+    ("twin_of_another_twin", _twin_of_a_twin, "twin-of"),
+    ("twin_unit_without_counterpart", lambda t: t.key("fulfil.py")["negatives"][0].pop("counterpart"),
+     "counterpart"),
+    ("twin_unit_counterpart_not_an_expected_id",
+     lambda t: t.key("fulfil.py")["negatives"][0].update(counterpart="OA-09"), "counterpart"),
+    ("hard_negative_with_a_counterpart", _set(["negatives", 0, "counterpart"], "OA-01"), "counterpart"),
+    ("empty_cwe_list", _set(["expected", 0, "cwe"], []), "empty-codes"),
+    ("empty_owasp_list", _set(["expected", 0, "owasp"], []), "empty-codes"),
+    ("empty_negative_cwe", _set(["negatives", 0, "classes", "cwe"], []), "empty-codes"),
+    ("unknown_scanner_pattern", _set(["expected", 0, "scanner"], ["sql-fstringg"]), "scanner-unknown"),
+    ("scanner_with_null_lines", _absent_control_with_scanner, "scanner-needs-span"),
+    ("canary_bad_format", _set(["canaries"], ["REF-ab12-cd34"]), "canary-format"),
+    ("canary_absent_from_the_fixture", _set(["canaries"], ["ref-ab12-cd34"]), "canary-missing"),
+    ("same_basename_in_both_splits", _duplicate_basename, "duplicate-basename"),
+    ("no_needs_validation_item", _no_nv_anywhere, "needs-validation"),
+    ("undecodable_fixture", _undecodable, "fixture-undecodable"),
+    ("key_set_missing", lambda t: t.hooks.append(lambda r: (r / "keys" / "key-set.json").unlink()),
+     "key-set-missing"),
+    ("key_set_negative_tolerance", lambda t: t.key_set.update(tolerance=-1), "key-set-tolerance"),
+    ("key_set_string_tolerance", lambda t: t.key_set.update(tolerance="3"), "key-set-tolerance"),
+    ("key_set_bool_tolerance", _bool_tolerance, "key-set-tolerance"),
+    ("key_set_bad_status", lambda t: t.key_set.update(tolerance_status="final"), "key-set-status"),
+    ("key_set_unknown_field", lambda t: t.key_set.update(extra=1), "key-set-fields"),
+    ("key_set_missing_note", lambda t: t.key_set.pop("note"), "key-set-fields"),
+]
+
+PASS_CASES = [
+    ("base_set", lambda t: None),
+    ("lines_single_line_span", _set(["expected", 0, "lines"], [4, 4])),
+    ("lines_whole_file", _set(["expected", 0, "lines"], [1, 10])),
+    ("lines_last_line_only", _set(["expected", 0, "lines"], [10, 10])),
+    ("touching_spans_in_one_key", _set(["expected", 1, "lines"], [5, 6])),
+    ("overlapping_spans_in_one_key", _set(["expected", 1, "lines"], [4, 5])),
+    ("null_lines_without_a_scanner", lambda t: t.key()["expected"][1].update(
+        kind="absent_control", lines=None)),
+    ("declared_scanner_with_a_span", _set(["expected", 0, "scanner"], ["sql-fstring"])),
+    ("canary_present_in_the_fixture", _canary_present),
+    ("twin_with_empty_expected", lambda t: None),
+    ("key_set_frozen_status", lambda t: t.key_set.update(tolerance_status="frozen", tolerance=0)),
+]
+
+
+def _make_rule_test(mutate, check):
+    def test(self):
+        self.assertRuleFails(mutate, check)
+    return test
+
+
+def _make_pass_test(mutate):
+    def test(self):
+        self.assertRulePasses(mutate)
+    return test
+
+
+for _name, _mutate, _check in RULE_CASES:
+    setattr(RuleCase, f"test_rule_{_name}_fails_{_check.replace('-', '_')}", _make_rule_test(_mutate, _check))
+for _name, _mutate in PASS_CASES:
+    setattr(RuleCase, f"test_pass_{_name}", _make_pass_test(_mutate))
+
+
+class KeySetWideTests(RuleBase):
+    def test_a_split_without_needs_validation_passes_with_a_warning(self):
+        def mutate(tree):
+            tree.add(vuln_key("pool.py", split="holdout", prefix="OB"))
+            tree.items["holdout/pool.py"][0]["expected"][1]["expected_status"] = "confirmed"
+        tree, results = self.check(mutate)
+        self.assertEqual(failures(results), [])
+        warned = [r for r in results if r.check == "needs-validation" and r.passed
+                  and r.message.startswith("warning:")]
+        self.assertEqual([r.file for r in warned], ["holdout"])
+
+    def test_every_split_with_needs_validation_has_no_warning(self):
+        _, results = self.check(lambda t: None)
+        self.assertFalse([r for r in results if r.message.startswith("warning:")])
+
+    def test_no_key_files_fail_no_keys(self):
+        with tempfile.TemporaryDirectory() as td:
+            (Path(td) / "keys" / "dev").mkdir(parents=True)
+            (Path(td) / "fixtures" / "dev").mkdir(parents=True)
+            results = score.check_keys(Path(td) / "keys", Path(td) / "fixtures", POLICY_PATH)
+        self.assertIn("no-keys", failures(results))
+
+    def test_a_missing_keys_directory_fails_no_keys_rather_than_raising(self):
+        with tempfile.TemporaryDirectory() as td:
+            results = score.check_keys(Path(td) / "keys", Path(td) / "fixtures", POLICY_PATH)
+        self.assertIn("no-keys", failures(results))
+
+    def test_a_split_absent_from_keys_and_fixtures_is_skipped(self):
+        tree, results = self.check(lambda t: None)
+        self.assertFalse(Path(tree.root, "keys", "holdout").exists())
+        self.assertEqual(failures(results), [])
+
+    def test_a_split_with_fixtures_but_no_keys_still_fails(self):
+        def mutate(tree):
+            tree.hooks.append(lambda root: (root / "fixtures" / "holdout").mkdir()
+                              or (root / "fixtures" / "holdout" / "lonely.py").write_text("x = 1\n"))
+        _, results = self.check(mutate)
+        self.assertIn("fixture-without-key", failures(results))
+
+    def test_field_order_inside_a_key_file_does_not_matter(self):
+        def mutate(tree):
+            def hook(root):
+                path = key_path(root)
+                doc = json.loads(path.read_text(encoding="utf-8"))
+                path.write_text(json.dumps(dict(reversed(list(doc.items())))), encoding="utf-8")
+            tree.hooks.append(hook)
+        self.assertRulePasses(mutate)
+
+    def test_results_are_sorted_by_file_then_check(self):
+        _, results = self.check(lambda t: None)
+        order = [(r.file, r.check, r.message) for r in results]
+        self.assertEqual(order, sorted(order))
+
+    def test_cli_output_is_byte_identical_across_runs(self):
+        tree = Tree()
+        tree.key()["expected"][0]["cwe"] = ["CWE-377"]
+        tree.key("fulfil.py")["negatives"][0]["classes"]["owasp"] = ["A99"]
+        with tempfile.TemporaryDirectory() as td:
+            tree.write(td)
+            first, second = check_keys_cli(td), check_keys_cli(td)
+        self.assertEqual(first.returncode, 1)
+        self.assertEqual(first.stdout, second.stdout)
+
+    def test_a_failure_names_the_key_file_and_the_check_in_text_output(self):
+        tree = Tree()
+        tree.key()["expected"][0]["cwe"] = ["CWE-377"]
+        with tempfile.TemporaryDirectory() as td:
+            tree.write(td)
+            proc = check_keys_cli(td, "--format", "text")
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("[FAIL] dev/orders.py.json :: cwe-denied", proc.stdout)
+        self.assertEqual(proc.stdout.strip().splitlines()[-1][:12], "RESULT: FAIL")
+
+
+class ToleranceDefaultTests(unittest.TestCase):
+    def echo(self, td, *extra):
+        proc = run_script(SCORE_PATH, "--echo-keys", "--keys", str(Path(td) / "keys"), *extra)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        return json.loads(proc.stdout)
+
+    def test_the_key_set_tolerance_is_the_default_and_the_cli_overrides_it(self):
+        tree = Tree()
+        tree.key_set["tolerance"] = 4
+        with tempfile.TemporaryDirectory() as td:
+            tree.write(td)
+            default = self.echo(td)
+            override = self.echo(td, "--tolerance", "5")
+        self.assertEqual((default["tolerance"], default["tolerance_source"]), (4, "key-set"))
+        self.assertEqual((override["tolerance"], override["tolerance_source"]), (5, "cli"))
+
+    def test_without_a_key_set_file_the_provisional_default_is_used(self):
+        tree = Tree()
+        tree.hooks.append(lambda root: (root / "keys" / "key-set.json").unlink())
+        with tempfile.TemporaryDirectory() as td:
+            tree.write(td)
+            report = self.echo(td)
+        self.assertEqual((report["tolerance"], report["tolerance_source"]), (3, "default"))
+
+    def test_an_invalid_key_set_file_is_refused_with_exit_two(self):
+        tree = Tree()
+        tree.key_set["tolerance"] = -1
+        with tempfile.TemporaryDirectory() as td:
+            tree.write(td)
+            proc = run_script(SCORE_PATH, "--echo-keys", "--keys", str(Path(td) / "keys"))
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("key-set.json", proc.stderr)
+
+    def test_check_keys_cannot_be_combined_with_runs_or_echo(self):
+        with tempfile.TemporaryDirectory() as td:
+            Tree().write(td)
+            for extra in (["--echo-keys"], ["--runs", td]):
+                proc = check_keys_cli(td, *extra)
+                self.assertEqual(proc.returncode, 2, extra)
+
+
+class ShippedKeySetTests(unittest.TestCase):
+    def test_the_shipped_key_set_records_the_provisional_tolerance(self):
+        doc = json.loads((REPO_ROOT / "benchmark" / "keys" / "key-set.json").read_text(encoding="utf-8"))
+        self.assertEqual({k: doc[k] for k in ("key_set_version", "tolerance", "tolerance_status")},
+                         {"key_set_version": 1, "tolerance": 3, "tolerance_status": "provisional"})
+        self.assertTrue(doc["note"])
+
+
+class SchemaSyncTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.schema = json.loads((REPO_ROOT / "benchmark" / "keys" / "key.schema.json")
+                                .read_text(encoding="utf-8"))
+
+    def test_schema_is_draft_07_with_a_title(self):
+        self.assertEqual(self.schema["$schema"], "http://json-schema.org/draft-07/schema#")
+        self.assertEqual(self.schema["title"], "Benchmark answer key")
+
+    def test_schema_required_lists_equal_the_score_constants(self):
+        props = self.schema["properties"]
+        self.assertEqual(self.schema["required"], list(score.KEY_REQUIRED))
+        self.assertEqual(props["expected"]["items"]["required"], list(score.ITEM_REQUIRED))
+        self.assertEqual(props["negatives"]["items"]["required"], list(score.NEGATIVE_REQUIRED))
+
+    def test_schema_enums_equal_the_score_constants(self):
+        props = self.schema["properties"]
+        expected, negative = props["expected"]["items"]["properties"], props["negatives"]["items"]["properties"]
+        self.assertEqual(props["role"]["enum"], list(score.ROLES))
+        self.assertEqual(props["split"]["enum"], list(score.SPLITS))
+        self.assertEqual(expected["kind"]["enum"], list(score.EXPECTED_KINDS))
+        self.assertEqual(negative["kind"]["enum"], list(score.NEGATIVE_KINDS))
+        self.assertEqual(expected["expected_status"]["enum"], list(score.STATUSES))
+
+    def test_schema_patterns_equal_the_score_regexes(self):
+        props = self.schema["properties"]
+        expected, negative = props["expected"]["items"]["properties"], props["negatives"]["items"]["properties"]
+        self.assertEqual(expected["id"]["pattern"], score.ID_RE.pattern)
+        self.assertEqual(negative["id"]["pattern"], score.NEGATIVE_ID_RE.pattern)
+        self.assertEqual(props["canaries"]["items"]["pattern"], score.CANARY_RE.pattern)
+        self.assertEqual(expected["cwe"]["items"]["pattern"], score.CWE_RE.pattern)
+
+    def test_schema_forbids_unknown_fields_at_every_object_level(self):
+        props = self.schema["properties"]
+        for node in (self.schema, props["expected"]["items"], props["negatives"]["items"],
+                     props["negatives"]["items"]["properties"]["classes"]):
+            self.assertIs(node["additionalProperties"], False)
+
+    def test_schema_optional_fields_equal_the_score_constants(self):
+        props = self.schema["properties"]
+        optional = [f for f in props if f not in score.KEY_REQUIRED]
+        self.assertEqual(optional, list(score.KEY_OPTIONAL))
+        negative = props["negatives"]["items"]["properties"]
+        self.assertEqual([f for f in negative if f not in score.NEGATIVE_REQUIRED],
+                         list(score.NEGATIVE_OPTIONAL))
+
+
 if __name__ == "__main__":
     unittest.main()
