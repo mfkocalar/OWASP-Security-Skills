@@ -10,7 +10,8 @@ Design rules:
 - Stdlib only. Deterministic: findings and records are sorted before matching, JSON uses sorted keys.
 - JSON by default. Exit 0 on success, 2 for usage errors, bad keys, mixed arms or oversize records.
 - `--check-keys` validates the answer keys against owasp-urls.json, the CWE deny list and the fixture bytes;
-  it exits 0 or 1 and never raises on a bad key (BENCH-02).
+  it exits 0 or 1 and never raises on a bad key (BENCH-02). `--check-alignment` proves each key records
+  exactly where the deterministic scanner fires. Both are mutually exclusive with `--runs` and `--echo-keys`.
 - Never executes file content; keys and run records are parsed as JSON only.
 """
 from __future__ import annotations
@@ -266,7 +267,7 @@ def load_owasp_codes():
 
 def _load_adapter():
     """Load benchmark/quick_scan_adapter.py by path (one-way: the adapter never imports score.py)."""
-    name = "benchmark_quick_scan_adapter"
+    name = "benchmark_score_adapter_view"
     spec = importlib.util.spec_from_file_location(name, ADAPTER_PATH)
     module = importlib.util.module_from_spec(spec)
     sys.modules[name] = module
@@ -621,6 +622,58 @@ def check_keys(keys_dir, fixtures_dir, policy_path):
     return sorted(results, key=lambda r: (r.file, r.check, r.message))
 
 
+def check_alignment(keys_dir, fixtures_dir, scanner=None):
+    """Prove each key records exactly where the scanner fires (research Pitfall 9, D-13).
+
+    A declared `scanner` pattern must fire inside its entry's `lines`, and every scanner hit must lie inside
+    the span of at least one entry that declares its pattern. The match is exact: no tolerance applies.
+    """
+    adapter = _load_adapter()
+    scanner = scanner if scanner is not None else adapter.DEFAULT_SCANNER
+    results = []
+    for split, path in _key_files(keys_dir):
+        rel, name = f"{split}/{path.name}", path.name[:-len(".json")]
+        try:
+            key = _load_json(path)
+        except (OSError, ValueError, RecursionError) as exc:
+            results.append(CheckResult(rel, "key-unreadable", False, f"{exc}; run --check-keys"))
+            continue
+        if any(check in ("required-fields", "field-type") for check, _ in _shape_problems(key)):
+            results.append(CheckResult(rel, "key-unreadable", False, "malformed key; run --check-keys"))
+            continue
+        fixture = Path(fixtures_dir) / split / name
+        if not fixture.is_file():
+            results.append(CheckResult(rel, "fixture-missing", False, f"no fixture {name} under fixtures/{split}"))
+            continue
+        try:
+            hits = adapter.scan_hits(fixture, scanner)
+        except adapter.ScannerError as exc:
+            results.append(CheckResult(rel, "scanner-error", False, str(exc)))
+            continue
+        entries = [(f"expected {e['id']}", e) for e in key["expected"]] \
+            + [(f"negative {e['id']}", e) for e in key["negatives"]]
+        spans = [(label, e["scanner"], e["lines"]) for label, e in entries
+                 if e["scanner"] and e["lines"] is not None and _lines_problem(e["lines"], None) is None]
+        failed = False
+        for label, patterns, (start, end) in spans:
+            for pattern in patterns:
+                if not any(p == pattern and start <= line <= end for line, p in hits):
+                    failed = True
+                    results.append(CheckResult(rel, "declared-pattern-silent", False,
+                                               f"{label} declares {pattern} but it does not fire on lines "
+                                               f"{start}-{end}"))
+        for line, pattern in hits:
+            if not any(pattern in patterns and start <= line <= end for _, patterns, (start, end) in spans):
+                failed = True
+                results.append(CheckResult(rel, "undeclared-scanner-hit", False,
+                                           f"{pattern} fires on line {line} inside no entry that declares it"))
+        if not failed:
+            results.append(CheckResult(rel, "aligned", True, f"{len(hits)} scanner hit(s), all declared"))
+    if not results:
+        results.append(CheckResult("-", "no-keys", False, f"no key files under {keys_dir}/dev or /holdout"))
+    return sorted(results, key=lambda r: (r.file, r.check, r.message))
+
+
 def _emit(results, fmt, title="Key check"):
     failed = any(not r.passed for r in results)
     if fmt == "json":
@@ -925,22 +978,28 @@ def main(argv=None):
                         help="Comma-separated tolerances; adds a recall-per-tolerance section.")
     parser.add_argument("--check-keys", action="store_true",
                         help="Validate the answer keys (OWASP codes, CWE deny list, fixture hashes) and exit.")
+    parser.add_argument("--check-alignment", action="store_true",
+                        help="Run the scanner on every keyed fixture and prove the keys record where it fires.")
     parser.add_argument("--fixtures", default=str(DEFAULT_FIXTURES_DIR),
-                        help="Fixture tree used by --check-keys (default: benchmark/fixtures).")
+                        help="Fixture tree used by --check-keys and --check-alignment "
+                             "(default: benchmark/fixtures).")
     parser.add_argument("--cwe-policy", default=str(DEFAULT_POLICY_PATH),
                         help="CWE deny policy used by --check-keys (default: benchmark/cwe-policy.json).")
     parser.add_argument("--format", choices=("json", "text"), default="json")
     args = parser.parse_args(argv)
-    if args.check_keys:
-        if args.runs is not None or args.echo_keys:
-            print("error: --check-keys cannot be combined with --runs or --echo-keys", file=sys.stderr)
+    modes = [name for name, on in (("--check-keys", args.check_keys), ("--check-alignment", args.check_alignment),
+                                   ("--runs", args.runs is not None), ("--echo-keys", args.echo_keys)) if on]
+    if args.check_keys or args.check_alignment:
+        if len(modes) > 1:
+            print(f"error: {' and '.join(modes)} are mutually exclusive", file=sys.stderr)
             return 2
         try:
-            results = check_keys(args.keys, args.fixtures, args.cwe_policy)
+            if args.check_keys:
+                return _emit(check_keys(args.keys, args.fixtures, args.cwe_policy), args.format)
+            return _emit(check_alignment(args.keys, args.fixtures), args.format, "Key alignment")
         except (ScoreError, OSError) as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 2
-        return _emit(results, args.format)
     try:
         if (args.runs is None) == (not args.echo_keys):
             raise ScoreError("give exactly one of --runs and --echo-keys")

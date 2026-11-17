@@ -139,9 +139,21 @@ def _record(path, scanner, findings, reason):
     }
 
 
-def scan_fixture(path, scanner=DEFAULT_SCANNER):
-    """Scan one fixture file and return one run record (a dict). Scanner failures give an invalid record."""
-    path = Path(path)
+class ScannerError(RuntimeError):
+    """The scanner could not be run or its output cannot be trusted; the message is the `adapter:` reason."""
+
+
+def _raw_hits(stdout):
+    """The scanner's hits as [(line, pattern)], or (None, reason); validation is shared with _translate_hits."""
+    findings, reason = _translate_hits(stdout)
+    if reason is not None:
+        return None, reason
+    doc = json.loads(stdout.decode("utf-8"))
+    return [(hit["line"], hit["pattern"]) for hit in doc["findings"]], None
+
+
+def _run_scanner(path, scanner):
+    """Run the scanner on a scratch copy of `path`; return (stdout, None) or (None, `adapter:` reason)."""
     scratch = Path(tempfile.mkdtemp(prefix="bench-scan-"))
     try:
         copy = scratch / path.name
@@ -153,13 +165,37 @@ def scan_fixture(path, scanner=DEFAULT_SCANNER):
                 timeout=SCANNER_TIMEOUT_SECONDS,
             )
         except subprocess.TimeoutExpired:
-            return _record(path, scanner, None, "adapter:timeout")
+            return None, "adapter:timeout"
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
     if proc.returncode != 0:
-        return _record(path, scanner, None, f"adapter:scanner-exit-{proc.returncode}")
-    findings, reason = _translate_hits(proc.stdout)
+        return None, f"adapter:scanner-exit-{proc.returncode}"
+    return proc.stdout, None
+
+
+def scan_fixture(path, scanner=DEFAULT_SCANNER):
+    """Scan one fixture file and return one run record (a dict). Scanner failures give an invalid record."""
+    path = Path(path)
+    stdout, reason = _run_scanner(path, scanner)
+    if reason is not None:
+        return _record(path, scanner, None, reason)
+    findings, reason = _translate_hits(stdout)
     return _record(path, scanner, findings, reason)
+
+
+def scan_hits(path, scanner=DEFAULT_SCANNER):
+    """Raw scanner hits for one fixture as a sorted list of (line, pattern_id); ScannerError on any failure.
+
+    score.py --check-alignment uses this: the minimal finding profile has no pattern id, so alignment between
+    a key and the scanner needs the raw hits. It shares the subprocess invocation with scan_fixture.
+    """
+    stdout, reason = _run_scanner(Path(path), scanner)
+    hits = None
+    if reason is None:
+        hits, reason = _raw_hits(stdout)
+    if reason is not None:
+        raise ScannerError(reason)
+    return sorted(hits)
 
 
 def _write_record(out_dir, record):

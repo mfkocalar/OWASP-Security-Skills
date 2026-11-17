@@ -708,5 +708,145 @@ class SchemaSyncTests(unittest.TestCase):
                          list(score.NEGATIVE_OPTIONAL))
 
 
+# ---- --check-alignment ------------------------------------------------------------------------------------
+
+SQL_LINE = '    cur.execute(f"SELECT id FROM orders WHERE id IN ({ids})")'
+ALIGN_LINES = ["import db", "", "def load(cur, ids):", SQL_LINE, "    return cur.fetchall()", "",
+               "def count(cur):", "    return cur.rowcount"]
+ALIGN_TEXT = "\n".join(ALIGN_LINES) + "\n"
+
+
+def align_key(expected_scanner=("sql-fstring",), expected_lines=(4, 4), negatives=(), text=ALIGN_TEXT):
+    key = make_key(fixture="orders.py", text=text)
+    key["expected"] = [
+        {"id": "OA-01", "kind": "present", "expected_status": "confirmed", "lines": list(expected_lines),
+         "cwe": ["CWE-89"], "owasp": ["A05"], "scanner": list(expected_scanner), "note": "sink"}]
+    key["negatives"] = list(negatives)
+    return key
+
+
+def align_negative(lines, scanner):
+    return {"id": "OA-N1", "kind": "hard_negative", "lines": list(lines),
+            "classes": {"cwe": ["CWE-89"], "owasp": ["A05"]}, "scanner": list(scanner), "note": "n"}
+
+
+def align_cli(key, *extra, text=ALIGN_TEXT):
+    td = tempfile.TemporaryDirectory()
+    write_tree(td.name, [(key, text)])
+    try:
+        return run_script(SCORE_PATH, "--check-alignment", "--keys", str(Path(td.name) / "keys"),
+                          "--fixtures", str(Path(td.name) / "fixtures"), *extra)
+    finally:
+        td.cleanup()
+
+
+class AlignmentTests(unittest.TestCase):
+    def test_align_a_declared_pattern_inside_its_span_passes(self):
+        proc = align_cli(align_key())
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        self.assertTrue(json.loads(proc.stdout)["passed"])
+
+    def test_align_an_undeclared_scanner_hit_fails_and_names_pattern_and_line(self):
+        proc = align_cli(align_key(expected_scanner=()))
+        self.assertEqual(proc.returncode, 1)
+        results = json.loads(proc.stdout)["results"]
+        bad = [r for r in results if r["check"] == "undeclared-scanner-hit" and not r["passed"]]
+        self.assertEqual(len(bad), 1, results)
+        self.assertIn("sql-fstring", bad[0]["message"])
+        self.assertIn("line 4", bad[0]["message"])
+
+    def test_align_a_declared_pattern_that_never_fires_fails(self):
+        proc = align_cli(align_key(expected_scanner=("sql-concat",)))
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("declared-pattern-silent", failed_checks(proc))
+
+    def test_align_the_span_is_exact_with_no_tolerance(self):
+        proc = align_cli(align_key(expected_lines=(6, 7)))
+        self.assertEqual(proc.returncode, 1)
+        self.assertEqual(failed_checks(proc), ["declared-pattern-silent", "undeclared-scanner-hit"])
+
+    def test_align_a_hit_one_line_outside_the_span_still_fails(self):
+        proc = align_cli(align_key(expected_lines=(5, 5)))
+        self.assertEqual(proc.returncode, 1)
+
+    def test_align_a_scanner_trippable_hard_negative_may_declare_the_hit(self):
+        key = align_key(expected_scanner=(), expected_lines=(6, 7),
+                        negatives=[align_negative((4, 4), ("sql-fstring",))])
+        proc = align_cli(key)
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+
+    def test_align_a_hard_negative_that_does_not_declare_the_hit_fails(self):
+        key = align_key(expected_scanner=(), expected_lines=(6, 7),
+                        negatives=[align_negative((4, 4), ())])
+        proc = align_cli(key)
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("undeclared-scanner-hit", failed_checks(proc))
+
+    def test_align_a_clean_fixture_with_no_declarations_passes(self):
+        text = "x = 1\ny = 2\n"
+        key = make_key(fixture="orders.py", text=text)
+        key["expected"] = [{"id": "OA-01", "kind": "absent_control", "expected_status": "confirmed",
+                            "lines": None, "cwe": ["CWE-770"], "owasp": ["A06"], "scanner": [], "note": "n"}]
+        proc = align_cli(key, text=text)
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+
+    def test_align_two_entries_may_declare_the_same_pattern_over_one_hit(self):
+        key = align_key(negatives=[align_negative((4, 4), ("sql-fstring",))])
+        proc = align_cli(key)
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+
+    def test_align_a_scanner_failure_is_a_failing_scanner_error_result(self):
+        td = tempfile.TemporaryDirectory()
+        self.addCleanup(td.cleanup)
+        write_tree(td.name, [(align_key(), ALIGN_TEXT)])
+        results = score.check_alignment(Path(td.name) / "keys", Path(td.name) / "fixtures",
+                                        scanner=Path(td.name) / "missing_scanner.py")
+        self.assertIn("scanner-error", [r.check for r in results if not r.passed])
+
+    def test_align_a_key_without_a_fixture_fails(self):
+        td = tempfile.TemporaryDirectory()
+        self.addCleanup(td.cleanup)
+        write_tree(td.name, [(align_key(), ALIGN_TEXT)])
+        (Path(td.name) / "fixtures" / "dev" / "orders.py").unlink()
+        results = score.check_alignment(Path(td.name) / "keys", Path(td.name) / "fixtures")
+        self.assertIn("fixture-missing", [r.check for r in results if not r.passed])
+
+    def test_align_a_malformed_key_is_reported_not_raised(self):
+        td = tempfile.TemporaryDirectory()
+        self.addCleanup(td.cleanup)
+        write_tree(td.name, [(align_key(), ALIGN_TEXT)])
+        (Path(td.name) / "keys" / "dev" / "orders.py.json").write_text("{not json", encoding="utf-8")
+        results = score.check_alignment(Path(td.name) / "keys", Path(td.name) / "fixtures")
+        self.assertIn("key-unreadable", [r.check for r in results if not r.passed])
+
+    def test_align_output_is_sorted_and_byte_identical_across_runs(self):
+        key = align_key(expected_scanner=())
+        first, second = align_cli(key), align_cli(key)
+        self.assertEqual(first.stdout, second.stdout)
+        results = json.loads(first.stdout)["results"]
+        order = [(r["file"], r["check"], r["message"]) for r in results]
+        self.assertEqual(order, sorted(order))
+
+    def test_align_text_format_ends_with_a_result_line(self):
+        proc = align_cli(align_key(), "--format", "text")
+        self.assertEqual(proc.stdout.strip().splitlines()[-1][:12], "RESULT: PASS")
+
+    def test_align_modes_are_mutually_exclusive(self):
+        with tempfile.TemporaryDirectory() as td:
+            write_tree(td, [(align_key(), ALIGN_TEXT)])
+            keys = str(Path(td) / "keys")
+            for extra in (["--check-keys"], ["--echo-keys"], ["--runs", td]):
+                proc = run_script(SCORE_PATH, "--check-alignment", "--keys", keys, *extra)
+                self.assertEqual(proc.returncode, 2, extra)
+            proc = run_script(SCORE_PATH, "--check-keys", "--check-alignment", "--keys", keys)
+            self.assertEqual(proc.returncode, 2)
+
+    def test_align_never_modifies_the_scanner(self):
+        scanner = REPO_ROOT / "skills" / "owasp-security-audit" / "scripts" / "quick_scan.py"
+        before = hashlib.sha256(scanner.read_bytes()).hexdigest()
+        align_cli(align_key())
+        self.assertEqual(hashlib.sha256(scanner.read_bytes()).hexdigest(), before)
+
+
 if __name__ == "__main__":
     unittest.main()

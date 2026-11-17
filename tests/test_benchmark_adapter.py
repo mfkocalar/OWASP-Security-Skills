@@ -142,6 +142,14 @@ class PatternTableTest(unittest.TestCase):
                 self.assertRegex(cwe, r"^CWE-[1-9][0-9]*$")
 
 
+class PatternTableDenyListTest(unittest.TestCase):
+    def test_no_adapter_cwe_is_in_the_cwe_policy_deny_list(self):
+        policy = json.loads((REPO_ROOT / "benchmark" / "cwe-policy.json").read_text(encoding="utf-8"))
+        deny = set(policy["deny"])
+        denied = {p: c for p, c in adapter.PATTERN_TO_CWE.items() if int(c.split("-")[1]) in deny}
+        self.assertEqual(denied, {})
+
+
 def write_stub(directory, name, body):
     path = Path(directory) / name
     path.write_text(body, encoding="utf-8")
@@ -309,6 +317,36 @@ class AdapterCliTest(unittest.TestCase):
         fixture = self.put("dev", "a.py", SAMPLE_LINES[2] + "\n")
         run_py(ADAPTER_PATH, "--fixture", str(fixture), "--out", str(self.out))
         self.assertEqual(file_sha256(SCANNER_PATH), SCANNER_SHA_AT_IMPORT)
+
+
+class ScanHitsTest(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.tmp = Path(self._tmp.name)
+        self.addCleanup(self._tmp.cleanup)
+
+    def test_scan_hits_returns_sorted_line_and_pattern_pairs(self):
+        path = self.tmp / "a.py"
+        path.write_text("\n".join(SAMPLE_LINES) + "\nimport os\nos.system('ls')\n", encoding="utf-8")
+        self.assertEqual(adapter.scan_hits(path), [(3, "sql-fstring"), (5, "os-system")])
+
+    def test_scan_hits_of_a_clean_file_is_empty(self):
+        path = self.tmp / "a.py"
+        path.write_text("x = 1\n", encoding="utf-8")
+        self.assertEqual(adapter.scan_hits(path), [])
+
+    def test_scan_hits_raises_scanner_error_when_the_scanner_fails(self):
+        path = self.tmp / "a.py"
+        path.write_text("x = 1\n", encoding="utf-8")
+        with self.assertRaises(adapter.ScannerError) as caught:
+            adapter.scan_hits(path, scanner=self.tmp / "missing_scanner.py")
+        self.assertIn("adapter:scanner-exit-", str(caught.exception))
+
+    def test_scan_fixture_and_scan_hits_agree_on_the_hit_lines(self):
+        path = self.tmp / "a.py"
+        path.write_text("\n".join(SAMPLE_LINES) + "\n", encoding="utf-8")
+        record_lines = sorted(f["line"] for f in adapter.scan_fixture(path)["findings"])
+        self.assertEqual(record_lines, [line for line, _ in adapter.scan_hits(path)])
 
 
 if __name__ == "__main__":
