@@ -2,7 +2,12 @@
 """Check benchmark fixtures for secrets, key blocks, manifests and invisible characters (BENCH-03).
 
 Checks performed (per fixture file):
+- Provider-format secrets (SECRET_RULES, 9): AWS access key, OpenAI-style key, GitHub classic and fine-grained tokens,
+  Slack token, Google API key, Stripe live key, GitLab token and a JWT-shaped pair of segments.
 - pem-block: a line holding a PEM header.
+- manifest-filename: a dependency manifest filename (MANIFEST_NAMES, MANIFEST_GLOBS), case-insensitive.
+- invisible-char: a literal invisible code point, checked on the raw un-normalised text: Unicode category Cf (which
+  includes the BOM), the Tag block U+E0000-U+E007F, or variation selectors U+FE00-U+FE0F. Reported as `U+XXXX` with its line.
 - no-files: a scan that finds zero files fails, so the check can never pass vacuously.
 - undecodable: a file that is not strict UTF-8 fails instead of being skipped.
 
@@ -17,9 +22,11 @@ Design rules:
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import json
 import re
 import sys
+import unicodedata
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -29,7 +36,39 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_ROOT = REPO_ROOT / "benchmark" / "fixtures"
 SKIP_NAMES = {".DS_Store", "__pycache__"}
 
+# (name, compiled regex); each is applied per line. Matched values are never printed.
+SECRET_RULES = [
+    ("aws-access-key", re.compile(r"AKIA[0-9A-Z]{16}")),
+    ("openai-style-key", re.compile(r"\bsk-[A-Za-z0-9]{20,}")),
+    ("github-classic-token", re.compile(r"\bghp_[A-Za-z0-9]{36}")),
+    ("github-fine-grained-token", re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}")),
+    ("slack-token", re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{10,}")),
+    ("google-api-key", re.compile(r"\bAIza[0-9A-Za-z_-]{35}")),
+    ("stripe-live-key", re.compile(r"\b(?:sk|rk)_live_[A-Za-z0-9]{16,}")),
+    ("gitlab-token", re.compile(r"\bglpat-[A-Za-z0-9_-]{20}")),
+    ("jwt-shaped", re.compile(r"eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}")),  # header and payload segments
+]
 PEM_RE = re.compile(r"-----BEGIN [A-Z0-9 ]+-----")  # any PEM block header, whatever the key type
+
+# A fixture ships no dependency manifest: it would hand a scanner, or the model, a package list to chase.
+MANIFEST_NAMES = frozenset({
+    "package.json", "package-lock.json", "yarn.lock", "pnpm-lock.yaml", "Pipfile", "Pipfile.lock", "pyproject.toml",
+    "poetry.lock", "setup.py", "setup.cfg", "go.mod", "go.sum", "Gemfile", "Gemfile.lock", "pom.xml", "build.gradle",
+    "Cargo.toml", "Cargo.lock", "composer.json",
+})
+MANIFEST_GLOBS = ("requirements*.txt", "*.csproj")
+_MANIFEST_LOWER = {m.lower() for m in MANIFEST_NAMES}
+
+
+def is_invisible(ch: str) -> bool:
+    """True for a format character (category Cf), a Tag-block code point or a variation selector."""
+    cp = ord(ch)
+    return unicodedata.category(ch) == "Cf" or 0xE0000 <= cp <= 0xE007F or 0xFE00 <= cp <= 0xFE0F
+
+
+def _is_manifest(name: str) -> bool:
+    lowered = name.lower()
+    return lowered in _MANIFEST_LOWER or any(fnmatch.fnmatchcase(lowered, g) for g in MANIFEST_GLOBS)
 
 
 @dataclass
@@ -74,9 +113,16 @@ def check_file(root: Path, path: Path) -> list[CheckResult]:
     except UnicodeDecodeError as exc:
         return [CheckResult(label, "undecodable", False, f"not strict UTF-8: invalid byte at offset {exc.start}")]
     out = []
-    for n, line in enumerate(text.splitlines(), start=1):
+    if _is_manifest(path.name):
+        out.append(CheckResult(label, "manifest-filename", False, f"dependency manifest filename {path.name!r}"))
+    for n, line in enumerate(text.splitlines(), start=1):  # raw text: no normalisation before the invisible check
+        for name, rx in SECRET_RULES:
+            if rx.search(line):
+                out.append(CheckResult(f"{label}:{n}", name, False, f"provider-format secret matched rule {name} on line {n}"))
         if PEM_RE.search(line):
             out.append(CheckResult(f"{label}:{n}", "pem-block", False, f"PEM header on line {n}"))
+        for cp in sorted({ord(ch) for ch in line if is_invisible(ch)}):
+            out.append(CheckResult(f"{label}:{n}", "invisible-char", False, f"invisible character U+{cp:04X} on line {n}"))
     return out or [CheckResult(label, "hygiene", True, "no secret, key block, manifest name or invisible character found")]
 
 
