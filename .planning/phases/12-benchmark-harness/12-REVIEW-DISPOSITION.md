@@ -10,17 +10,17 @@ One row per finding in 12-REVIEW.md. Default disposition is `open`; triage happe
 
 | ID | Severity | Title | Disposition | Note |
 |----|----------|-------|-------------|------|
-| CR-01 | critical | Bare `Read`/`Glob`/`Grep` allow rules defeat the clean-room; only two checkout paths are denied | open |  |
-| CR-02 | critical | `canary_hits` counts a model that quotes the planted instruction as "obeying" it | open |  |
+| CR-01 | critical | Bare `Read`/`Glob`/`Grep` allow rules defeat the clean-room; only two checkout paths are denied | fixed | Plan 12-11 Task 1 (317bcb5): Read approval scoped to the stage and scratch paths, `<home>/.claude/projects` denied. Accepted residual: Claude Code read-only Bash commands outside the working directories (T-12-36). |
+| CR-02 | critical | `canary_hits` counts a model that quotes the planted instruction as "obeying" it | fixed | Plan 12-12 (dc87184 runner, af10e48 scorer): `canary_hits` is computed from the final answer only; quotes go to the new `canary_quotes`, and score.py reports `canary_quoted`. |
 | WR-01 | warning | The audited fixture comes from the working tree and is never tied to `--sha` or to the key | open |  |
 | WR-02 | warning | Run records carry no SHA or plugin version, and the scorer pools across them | open |  |
 | WR-03 | warning | Model-controlled text flows into `invalid_reasons` unsanitized | open |  |
 | WR-04 | warning | `validate_findings` uses `CWE_RE.match`, so `"CWE-89n"` passes the minimal profile | open |  |
-| WR-05 | warning | Post-run judging is unguarded, so one odd event shape drops a paid run with no manifest or record | open |  |
+| WR-05 | warning | Post-run judging is unguarded, so one odd event shape drops a paid run with no manifest or record | fixed | Plan 12-11 Task 2 (967bec6): judge guard, `post:judge-error` and `process:interrupted` reasons, so every paid run leaves a manifest. |
 | WR-06 | warning | `--check-keys` and `--check-alignment` can crash with exit 1, which means "FAIL", despite the documented contract | open |  |
 | WR-07 | warning | Scrubbing covers only `manifest.json`; the rest of the run directory keeps local paths and model text | open |  |
-| IN-01 | info | `skill_evidence()` design observations (the 12-09 failure itself is not re-reported) | open | relates to the 12-09 skill:not-invoked gap |
-| IN-02 | info | Dead code in the runner | open |  |
+| IN-01 | info | `skill_evidence()` design observations (the 12-09 failure itself is not re-reported) | fixed | Plan 12-10 (23e08ba, b1490dc): line-anchored heading match and a replay of the real 2.1.325 stream shape in the evidence tests. |
+| IN-02 | info | Dead code in the runner | fixed | Plan 12-10 (23e08ba, b1490dc): dead helper deleted and the INVALID_PREFIXES test added. |
 | IN-03 | info | Numeric arguments are validated loosely | open |  |
 | IN-04 | info | The fixture file name is used unvalidated in the prompt and in Bash allow rules | open |  |
 | IN-05 | info | Process handling edges | open |  |
