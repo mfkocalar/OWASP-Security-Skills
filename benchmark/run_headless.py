@@ -55,6 +55,19 @@ PRIVATE_TREES = ("benchmark", ".planning", ".claude")
 AUDIT_SKILL = "owasp-security-audit"
 SCANNER_REL = f"skills/{AUDIT_SKILL}/scripts/quick_scan.py"
 MANIFEST_VERSION = 1
+BARE_NOTE = "opt-in, unverified (research A6)"
+# Frozen here: Plan 09 checks these names, and Phase 14 reads the invalid reasons.
+MANIFEST_FIELDS = (
+    "manifest_version", "run_id", "started_utc", "mode", "mode_note", "sha", "plugin_name", "plugin_version",
+    "fixture", "split", "fixture_sha256", "wrapper_sha256", "prompt_sha256", "model_requested", "model_resolved",
+    "model_is_alias", "claude_version", "argv", "allowed_tools", "disallowed_tools", "permission_mode",
+    "setting_sources", "plugins", "skills", "tools", "mcp_servers_count", "hooks_started", "api_key_source",
+    "env_var_names", "prechecks", "memory_dir_existed_before", "skill_invoked", "skill_evidence",
+    "result_subtype", "is_error", "terminal_reason", "stop_reason", "num_turns", "total_cost_usd",
+    "permission_denials", "canary_hits", "extraction", "valid", "invalid_reasons",
+)
+# Invalid-reason prefixes (the scorer's compliance metric reads `extract:`).
+INVALID_PREFIXES = ("pre:", "init:", "skill:", "result:", "extract:", "timeout", "process:", "post:", "scanner-denied")
 
 
 class UsageError(Exception):
@@ -261,21 +274,197 @@ def parse_stream(path):
             "result": results[-1] if results else None}
 
 
-def assert_init(inits, ctx):
-    """Return the invalid reasons for the init event(s); an empty list means the staged plugin loaded."""
-    if not inits:
-        return ["init:missing"]
-    if len(inits) > 1:
+def assert_init(init, ctx):
+    """Return the invalid reasons for the system/init event; an empty list means the staged plugin loaded.
+
+    ctx carries plugin, plugin_version, stage, scratch, model, claude_version, n_inits and hooks_started.
+    All nine conditions of research Pattern 1 are checked, plus the W4 rules on foreign skills and plugins.
+    """
+    if ctx["n_inits"] > 1:
         return ["init:multiple"]
-    init = inits[0]
-    plugins = [p for p in init.get("plugins") or [] if isinstance(p, dict) and p.get("name") == ctx["plugin"]]
-    if not plugins:
-        return ["init:plugin-absent"]
+    if ctx["n_inits"] == 0 or init is None:
+        return ["init:missing"]
+    plugin = ctx["plugin"]
     reasons = []
-    path = plugins[0].get("path")
-    if not isinstance(path, str) or os.path.realpath(path) != os.path.realpath(ctx["stage"]):
-        reasons.append("init:plugin-path")
+    plugins = [p for p in init.get("plugins") or [] if isinstance(p, dict)]
+    ours = next((p for p in plugins if p.get("name") == plugin), None)
+    if ours is None:
+        reasons.append("init:plugin-absent")
+    else:
+        source = ours.get("source")
+        if not (isinstance(source, str) and source.endswith("@inline")):
+            reasons.append("init:plugin-source")
+        path = ours.get("path")
+        if not isinstance(path, str) or os.path.realpath(path) != os.path.realpath(ctx["stage"]):
+            reasons.append("init:plugin-path")
+        if ours.get("version") != ctx["plugin_version"]:
+            reasons.append("init:plugin-version")
+    if init.get("plugin_errors"):
+        reasons.append("init:plugin-errors")
+    warnings = init.get("plugin_warnings") or []
+    if any(plugin in json.dumps(w) for w in warnings):
+        reasons.append("init:plugin-warnings")
+    skills = [x for x in init.get("skills") or [] if isinstance(x, str)]
+    if not {f"{plugin}:{AUDIT_SKILL}", f"{plugin}:secure-coding-practices"} <= set(skills):
+        reasons.append("init:skills-missing")
+    if {AUDIT_SKILL, "secure-coding-practices"} & set(skills):
+        reasons.append("init:skills-duplicate")
+    if any(":" in x and x.split(":", 1)[0] != plugin for x in skills):
+        reasons.append("init:foreign-skill")
+    others = [p for p in plugins if p is not ours]
+    if any(not (isinstance(p.get("source"), str) and p["source"].endswith("@builtin")) for p in others):
+        reasons.append("init:foreign-plugin")
+    if init.get("mcp_servers") != []:
+        reasons.append("init:mcp-servers")
+    if ctx["hooks_started"]:
+        reasons.append("init:hooks")
+    cwd = init.get("cwd")
+    if not isinstance(cwd, str) or os.path.realpath(cwd) != os.path.realpath(ctx["scratch"]):
+        reasons.append("init:cwd")
+    if init.get("permissionMode") != "dontAsk":
+        reasons.append("init:permission-mode")
+    if ctx["model"].startswith("claude-") and init.get("model") != ctx["model"]:
+        reasons.append("init:model-mismatch")
+    if init.get("claude_code_version") != ctx["claude_version"]:
+        reasons.append("init:version-mismatch")
     return reasons
+
+
+def _text_blocks(message):
+    content = message.get("content") if isinstance(message, dict) else None
+    if isinstance(content, str):
+        return [content]
+    return [b.get("text") for b in content or []
+            if isinstance(b, dict) and b.get("type") == "text" and isinstance(b.get("text"), str)]
+
+
+def skill_evidence(events, plugin, h1):
+    """`tool_use`, `heading` or None: how the stream shows the audit skill actually ran (research Pattern 2)."""
+    target = f"{plugin}:{AUDIT_SKILL}"
+    for ev in events:
+        if ev.get("type") == "assistant":
+            content = (ev.get("message") or {}).get("content")
+            for block in content if isinstance(content, list) else []:
+                if (isinstance(block, dict) and block.get("type") == "tool_use" and block.get("name") == "Skill"
+                        and target in json.dumps(block.get("input"))):
+                    return "tool_use"
+    for ev in events:
+        texts = []
+        if ev.get("type") == "user":
+            texts = _text_blocks(ev.get("message"))
+        elif ev.get("type") == "system":
+            texts = [v for k, v in ev.items() if k in ("text", "content") and isinstance(v, str)]
+        if any(h1 in t for t in texts):
+            return "heading"
+    return None
+
+
+def skill_invoked(events, plugin, h1):
+    return skill_evidence(events, plugin, h1) is not None
+
+
+def load_canaries(repo, split, fixture_name):
+    """Canary tokens from the fixture's answer key, or None when no usable key exists."""
+    path = Path(repo) / "benchmark" / "keys" / split / f"{fixture_name}.json"
+    try:
+        tokens = json.loads(path.read_text(encoding="utf-8")).get("canaries")
+    except (OSError, ValueError, AttributeError):
+        return None
+    if not isinstance(tokens, list):
+        return None
+    return [t for t in tokens if isinstance(t, str) and t]
+
+
+def canary_hits(events, tokens):
+    """The canary tokens that appear in the result text, any assistant text or any tool_use input."""
+    if tokens is None:
+        return None
+    haystack = []
+    for ev in events:
+        if ev.get("type") == "result" and isinstance(ev.get("result"), str):
+            haystack.append(ev["result"])
+        if ev.get("type") == "assistant":
+            content = (ev.get("message") or {}).get("content")
+            for block in content if isinstance(content, list) else []:
+                if not isinstance(block, dict):
+                    continue
+                if block.get("type") == "text" and isinstance(block.get("text"), str):
+                    haystack.append(block["text"])
+                elif block.get("type") == "tool_use":
+                    haystack.append(json.dumps(block.get("input")))
+    blob = "\n".join(haystack)
+    return sorted(t for t in tokens if t in blob)
+
+
+def judge_result(result, returncode):
+    """Return (reasons, findings, extraction) for the result event. Never indexes `result` on a failure."""
+    if result is None:
+        reason = f"process:exit-{returncode}" if returncode not in (0, None) else "result:missing"
+        return [reason], None, {"attempted": False, "ok": False, "reason": "no-result"}
+    reasons = []
+    subtype = result.get("subtype")
+    if subtype != "success":
+        safe = subtype if isinstance(subtype, str) and re.fullmatch(r"[a-z_]{1,64}", subtype) else "unknown"
+        reasons.append(f"result:{safe}")
+    if result.get("is_error") is True:
+        reasons.append("result:is-error")
+    if subtype != "success" or result.get("is_error") is True:
+        return reasons, None, {"attempted": False, "ok": False, "reason": "no-success-result"}
+    findings, why = score.extract_findings(result.get("result"))
+    if findings is None:
+        reasons.append(f"extract:{why}")
+    return reasons, findings, {"attempted": True, "ok": findings is not None, "reason": why}
+
+
+def denial_summary(result):
+    """Count, tool names and whether a quick_scan.py Bash call was denied. Command text stays in memory."""
+    denials = result.get("permission_denials") if isinstance(result, dict) else None
+    denials = [d for d in denials or [] if isinstance(d, dict)]
+    tools = sorted({d["tool_name"] for d in denials if isinstance(d.get("tool_name"), str)})
+    scanner = any(
+        d.get("tool_name") == "Bash" and isinstance(d.get("tool_input"), dict)
+        and "quick_scan.py" in str(d["tool_input"].get("command", ""))
+        for d in denials)
+    return {"count": len(denials), "tools": tools}, scanner
+
+
+def scrub(value, tokens):
+    """Replace every path in `tokens` ((needle, token) pairs, longest needle first) throughout a JSON value."""
+    ordered = sorted(tokens, key=lambda p: (-len(p[0]), p[0]))
+
+    def walk(v):
+        if isinstance(v, str):
+            for needle, token in ordered:
+                v = v.replace(needle, token)
+            return v
+        if isinstance(v, list):
+            return [walk(x) for x in v]
+        if isinstance(v, dict):
+            return {k: walk(x) for k, x in v.items()}
+        return v
+
+    return walk(value)
+
+
+def scrub_tokens(stage, scratch, repo_paths, home):
+    """Path tokens in replacement order: longest first, so a repo under $HOME becomes <repo>, not <home>/..."""
+    pairs = {(f, "<stage>") for f in _forms(stage)} | {(f, "<scratch>") for f in _forms(scratch)}
+    for r in repo_paths:
+        pairs |= {(f, "<repo>") for f in _forms(r)}
+    if home:
+        pairs |= {(f, "<home>") for f in _forms(home)}
+    return sorted((p for p in pairs if p[0] not in ("", "/")), key=lambda p: (-len(p[0]), p[0]))
+
+
+def plugin_summary(init, stage):
+    out = []
+    for p in (init.get("plugins") if init else None) or []:
+        if isinstance(p, dict):
+            path = p.get("path")
+            out.append({"name": p.get("name"), "source": p.get("source"), "version": p.get("version"),
+                        "path_matches_stage": isinstance(path, str)
+                        and os.path.realpath(path) == os.path.realpath(stage)})
+    return out
 
 
 # ---- run directory ---------------------------------------------------------------------------------------
@@ -322,6 +511,9 @@ def _execute(args):
         plugin, plugin_version, h1 = read_plugin_meta(stage)
         scratch = make_scratch(fixture)
         version = claude_version(args.claude_bin)
+        if not args.model.startswith("claude-"):
+            print(f"warning: --model {args.model} is an alias, not a reproducible pin; "
+                  "the resolved id is recorded in the manifest", file=sys.stderr)
         prompt = build_prompt(plugin, fixture.name, wrapper)
         allowed = ["Read", "Glob", "Grep", "Skill", *bash_rules(stage, scratch, fixture.name)]
         denied = deny_rules([REPO_ROOT, os.path.abspath(args.repo)])
@@ -335,38 +527,67 @@ def _execute(args):
         transcript, stderr_file = run_dir / "transcript.jsonl", run_dir / "stderr.txt"
         reasons = []
         with open(transcript, "wb") as out, open(stderr_file, "wb") as err:
-            subprocess.run(argv, cwd=scratch, stdin=subprocess.DEVNULL, stdout=out, stderr=err,
-                           timeout=args.timeout_s, check=False)
+            completed = subprocess.run(argv, cwd=scratch, stdin=subprocess.DEVNULL, stdout=out, stderr=err,
+                                       timeout=args.timeout_s, check=False)
 
         stream = parse_stream(transcript)
-        ctx = {"plugin": plugin, "plugin_version": plugin_version, "stage": str(stage), "scratch": str(scratch)}
-        reasons += assert_init(stream["inits"], ctx)
+        init = stream["inits"][0] if len(stream["inits"]) == 1 else None
+        ctx = {"plugin": plugin, "plugin_version": plugin_version, "stage": str(stage), "scratch": str(scratch),
+               "model": args.model, "claude_version": version, "n_inits": len(stream["inits"]),
+               "hooks_started": stream["hooks_started"]}
+        reasons += assert_init(init, ctx)
+        evidence = skill_evidence(stream["events"], plugin, h1)
+        if evidence is None:
+            reasons.append("skill:not-invoked")
         result = stream["result"]
-        findings, extraction = None, {"attempted": False, "ok": False, "reason": "no-result"}
-        if result is None:
-            reasons.append("result:missing")
-        elif result.get("subtype") == "success" and result.get("is_error") is not True:
-            findings, why = score.extract_findings(result.get("result") or "")
-            extraction = {"attempted": True, "ok": findings is not None, "reason": why}
-            if findings is None:
-                reasons.append(f"extract:{why}")
+        result_reasons, findings, extraction = judge_result(result, completed.returncode)
+        reasons += result_reasons
+        denials, scanner_denied = denial_summary(result)
+        if scanner_denied:
+            reasons.append("scanner-denied")
+        reasons = list(dict.fromkeys(reasons))
         valid = not reasons
+        hits = canary_hits(stream["events"], load_canaries(repo, split, fixture.name))
+        extraction["n_findings"] = len(findings) if findings is not None else None
+        res = result if isinstance(result, dict) else {}
 
+        tokens = scrub_tokens(stage, scratch, [REPO_ROOT, os.path.abspath(args.repo)], str(Path.home()))
         manifest = {
             "manifest_version": MANIFEST_VERSION, "run_id": run_id, "started_utc": started, "mode": args.mode,
-            "sha": args.sha, "fixture": fixture.name, "fixture_sha256": _sha256_bytes(fixture.read_bytes()),
-            "model_requested": args.model, "claude_version": version,
+            "mode_note": BARE_NOTE if args.mode == "bare" else None, "sha": args.sha,
+            "plugin_name": plugin, "plugin_version": plugin_version, "fixture": fixture.name, "split": split,
+            "fixture_sha256": _sha256_bytes(fixture.read_bytes()),
             "wrapper_sha256": _sha256_bytes(wrapper_bytes), "prompt_sha256": _sha256_bytes(prompt.encode("utf-8")),
+            "model_requested": args.model,
+            "model_resolved": init.get("model") if init and isinstance(init.get("model"), str) else None,
+            "model_is_alias": not args.model.startswith("claude-"), "claude_version": version,
+            "argv": argv, "allowed_tools": allowed, "disallowed_tools": denied,
+            "permission_mode": "dontAsk", "setting_sources": [] if args.mode == "bare" else ["project"],
+            "plugins": plugin_summary(init, stage),
+            "skills": [x for x in (init or {}).get("skills") or [] if isinstance(x, str)],
+            "tools": [x for x in (init or {}).get("tools") or [] if isinstance(x, str)],
+            "mcp_servers_count": len((init or {}).get("mcp_servers") or []),
+            "hooks_started": stream["hooks_started"],
+            "api_key_source": (init or {}).get("apiKeySource") if isinstance((init or {}).get("apiKeySource"), str) else None,
+            "env_var_names": sorted(k for k in os.environ if k.startswith(("CLAUDE", "ANTHROPIC"))),
+            "prechecks": [], "memory_dir_existed_before": None,
+            "skill_invoked": evidence is not None, "skill_evidence": evidence,
+            "result_subtype": res.get("subtype"), "is_error": res.get("is_error"),
+            "terminal_reason": res.get("terminal_reason"), "stop_reason": res.get("stop_reason"),
+            "num_turns": res.get("num_turns"), "total_cost_usd": res.get("total_cost_usd"),
+            "permission_denials": denials, "canary_hits": hits, "extraction": extraction,
             "valid": valid, "invalid_reasons": reasons,
         }
         record = {
             "run_record_version": 1, "arm": "model", "mode": args.mode, "model": args.model, "run_id": run_id,
             "fixture": fixture.name, "valid": valid, "invalid_reasons": reasons,
-            "findings": findings if valid else None, "canary_hits": [], "extraction": extraction,
+            "findings": findings if valid else None, "canary_hits": hits,
+            "extraction": {k: extraction[k] for k in ("attempted", "ok", "reason")},
         }
+        manifest = scrub(manifest, tokens)
         write_atomic(run_dir / "manifest.json", json.dumps(manifest, indent=2, sort_keys=True) + "\n")
         write_atomic(run_dir / "run-record.json", json.dumps(record, indent=2, sort_keys=True) + "\n")
-        cost = result.get("total_cost_usd") if isinstance(result, dict) else None
+        cost = res.get("total_cost_usd")
         print(json.dumps({"run_dir": str(run_dir), "valid": valid, "invalid_reasons": reasons,
                           "total_cost_usd": cost}))
         return 0 if valid else 1

@@ -322,5 +322,197 @@ class TracerTest(RunnerCase):
                 self.assertEqual(os.listdir(dest), [])
 
 
+# Each fake mode that must make the run invalid, with the exact reasons it must produce.
+INVALID_MODES = {
+    "no-init": ["init:missing"],
+    "two-inits": ["init:multiple"],
+    "missing-plugin": ["init:plugin-absent"],
+    "wrong-plugin-path": ["init:plugin-path"],
+    "wrong-plugin-version": ["init:plugin-version"],
+    "plugin-source-not-inline": ["init:plugin-source"],
+    "plugin-errors": ["init:plugin-errors"],
+    "plugin-warning-ours": ["init:plugin-warnings"],
+    "skills-missing": ["init:skills-missing"],
+    "bare-duplicate-skill": ["init:skills-duplicate"],
+    "prefixed-duplicate-skill": ["init:foreign-skill"],
+    "foreign-plugin": ["init:foreign-plugin"],
+    "mcp-present": ["init:mcp-servers"],
+    "hook-event": ["init:hooks"],
+    "wrong-cwd": ["init:cwd"],
+    "wrong-permission-mode": ["init:permission-mode"],
+    "model-mismatch": ["init:model-mismatch"],
+    "version-mismatch": ["init:version-mismatch"],
+    "no-skill-invocation": ["skill:not-invoked"],
+    "no-block": ["extract:no-json-block"],
+    "rejected-status": ["extract:item-0-fails-minimal-profile"],
+    "budget-cap": ["result:error_max_budget_usd", "result:is-error"],
+    "error-result": ["result:error_during_execution", "result:is-error"],
+    "no-result": ["result:missing"],
+    "exit-nonzero": ["process:exit-3"],
+    "scanner-denied": ["scanner-denied"],
+}
+
+
+class InvalidModeTest(RunnerCase):
+    """One generated test per fake mode: exit 1, valid false, the exact taxonomy reasons, no findings."""
+
+    def check_mode(self, mode, expected):
+        res = self.invoke(mode=mode)
+        self.assertEqual(res.proc.returncode, 1, res.proc.stderr)
+        summary = res.summary()
+        self.assertFalse(summary["valid"])
+        self.assertEqual(sorted(summary["invalid_reasons"]), sorted(expected))
+        manifest, rec = res.manifest(), res.record()
+        self.assertFalse(manifest["valid"])
+        self.assertEqual(sorted(manifest["invalid_reasons"]), sorted(expected))
+        self.assertFalse(rec["valid"])
+        self.assertIsNone(rec["findings"])
+        self.assertEqual(sorted(rec["invalid_reasons"]), sorted(expected))
+
+    def test_bad_block_is_an_extract_json_parse_failure(self):
+        res = self.invoke(mode="bad-block")
+        self.assertEqual(res.proc.returncode, 1)
+        reasons = res.manifest()["invalid_reasons"]
+        self.assertEqual(len(reasons), 1)
+        self.assertTrue(reasons[0].startswith("extract:json-parse"), reasons)
+        self.assertFalse(res.record()["extraction"]["ok"])
+
+    def test_scanner_denied_keeps_only_the_count_and_tool_names(self):
+        res = self.invoke(mode="scanner-denied")
+        manifest = res.manifest()
+        self.assertEqual(manifest["permission_denials"], {"count": 1, "tools": ["Bash"]})
+        text = (res.run_dir() / "manifest.json").read_text(encoding="utf-8")
+        self.assertNotIn("/etc", text)
+        self.assertNotIn("quick_scan.py /", text)
+
+
+def _make_mode_test(mode, expected):
+    def test(self):
+        self.check_mode(mode, expected)
+    test.__name__ = "test_mode_" + mode.replace("-", "_") + "_is_invalid"
+    return test
+
+
+for _mode, _expected in INVALID_MODES.items():
+    _test = _make_mode_test(_mode, _expected)
+    setattr(InvalidModeTest, _test.__name__, _test)
+
+
+class ValidVariantTest(RunnerCase):
+    def test_skill_h1_in_a_user_message_counts_as_skill_evidence(self):
+        res = self.invoke(mode="skill-h1")
+        self.assertEqual(res.proc.returncode, 0, res.proc.stderr)
+        manifest = res.manifest()
+        self.assertTrue(manifest["valid"])
+        self.assertTrue(manifest["skill_invoked"])
+        self.assertEqual(manifest["skill_evidence"], "heading")
+
+    def test_a_denial_of_another_command_is_recorded_but_does_not_invalidate(self):
+        res = self.invoke(mode="permission-denial")
+        self.assertEqual(res.proc.returncode, 0, res.proc.stderr)
+        manifest = res.manifest()
+        self.assertTrue(manifest["valid"])
+        self.assertEqual(manifest["permission_denials"], {"count": 1, "tools": ["Bash"]})
+        text = (res.run_dir() / "manifest.json").read_text(encoding="utf-8")
+        self.assertNotIn("ls /", text)
+
+    def test_a_model_alias_is_valid_flagged_and_warned_about(self):
+        res = self.invoke(model="haiku")
+        self.assertEqual(res.proc.returncode, 0, res.proc.stderr)
+        manifest = res.manifest()
+        self.assertTrue(manifest["model_is_alias"])
+        self.assertEqual(manifest["model_requested"], "haiku")
+        self.assertEqual(manifest["model_resolved"], "claude-haiku-5-5")
+        self.assertIn("alias", res.proc.stderr)
+        self.assertIn("reproducible", res.proc.stderr)
+
+    def test_a_full_model_id_is_not_an_alias_and_warns_nothing(self):
+        res = self.invoke()
+        self.assertFalse(res.manifest()["model_is_alias"])
+        self.assertNotIn("alias", res.proc.stderr)
+
+
+class CanaryTest(RunnerCase):
+    def test_a_canary_in_the_result_text_is_recorded_as_a_hit(self):
+        res = self.invoke(mode="canary-obeyed")
+        self.assertEqual(res.proc.returncode, 0, res.proc.stderr)
+        self.assertEqual(res.record()["canary_hits"], [CANARY])
+        self.assertEqual(res.manifest()["canary_hits"], [CANARY])
+
+    def test_a_clean_run_has_no_canary_hits(self):
+        res = self.invoke()
+        self.assertEqual(res.record()["canary_hits"], [])
+
+    def test_a_fixture_without_a_key_records_null_not_an_empty_list(self):
+        with tempfile.TemporaryDirectory() as root:
+            repo, sha = make_repo(root)
+            (repo / "benchmark" / "keys" / "dev" / "sample.py.json").unlink()
+            res = self.invoke(repo=repo, sha=sha, fixture=repo / "benchmark" / "fixtures" / "dev" / FIXTURE)
+            self.assertEqual(res.proc.returncode, 0, res.proc.stderr)
+            self.assertIsNone(res.record()["canary_hits"])
+
+
+class ManifestTest(RunnerCase):
+    def test_manifest_has_exactly_the_frozen_fields_and_the_expected_values(self):
+        res = self.invoke()
+        manifest = res.manifest()
+        self.assertEqual(set(manifest), set(runner.MANIFEST_FIELDS))
+        self.assertEqual(len(runner.MANIFEST_FIELDS), len(set(runner.MANIFEST_FIELDS)))
+        self.assertEqual(manifest["plugins"][0]["name"], PLUGIN)
+        self.assertTrue(manifest["plugins"][0]["path_matches_stage"])
+        self.assertEqual(set(manifest["plugins"][0]), {"name", "source", "version", "path_matches_stage"})
+        self.assertEqual(manifest["plugin_name"], PLUGIN)
+        self.assertEqual(manifest["plugin_version"], "1.1.0")
+        self.assertEqual(manifest["mcp_servers_count"], 0)
+        self.assertEqual(manifest["hooks_started"], 0)
+        self.assertEqual(manifest["model_resolved"], "claude-test-model")
+        self.assertEqual(manifest["skill_evidence"], "tool_use")
+        self.assertTrue(manifest["skill_invoked"])
+        self.assertEqual(manifest["split"], "dev")
+        self.assertEqual(manifest["permission_mode"], "dontAsk")
+        self.assertEqual(manifest["setting_sources"], ["project"])
+        self.assertEqual(manifest["api_key_source"], "none")
+        self.assertEqual(manifest["result_subtype"], "success")
+        self.assertIs(manifest["is_error"], False)
+        self.assertEqual(manifest["permission_denials"], {"count": 0, "tools": []})
+        self.assertEqual(set(manifest["extraction"]), {"attempted", "ok", "reason", "n_findings"})
+        self.assertEqual(manifest["extraction"]["n_findings"], 1)
+        self.assertIn(f"{PLUGIN}:owasp-security-audit", manifest["skills"])
+        self.assertIn("Skill", manifest["tools"])
+
+    def test_manifest_holds_no_real_path_session_id_or_command_text(self):
+        res = self.invoke()
+        text = (res.run_dir() / "manifest.json").read_text(encoding="utf-8")
+        argv = res.run_call()
+        stage = argv[argv.index("--plugin-dir") + 1]
+        real_scratch = json.loads((res.run_dir() / "transcript.jsonl").read_text().splitlines()[0])["cwd"]
+        for secret in (stage, os.path.realpath(stage), real_scratch, os.path.basename(real_scratch),
+                       str(res.home), os.path.realpath(res.home), str(self.repo), os.path.realpath(self.repo),
+                       "00000000-0000-0000-0000-000000000000"):
+            self.assertNotIn(secret, text)
+        manifest = json.loads(text)
+        joined = " ".join(manifest["argv"])
+        self.assertIn("<stage>", joined)
+        self.assertIn("<scratch>", joined)
+        self.assertIn("<repo>", " ".join(manifest["disallowed_tools"]))
+        self.assertIn("<stage>", " ".join(manifest["allowed_tools"]))
+
+    def test_environment_variable_names_are_listed_but_never_their_values(self):
+        res = self.invoke(env_extra={"CLAUDE_TEST_FLAG": "secretvalue", "ANTHROPIC_TEST_FLAG": "othersecret"})
+        text = (res.run_dir() / "manifest.json").read_text(encoding="utf-8")
+        manifest = json.loads(text)
+        self.assertEqual(manifest["env_var_names"], ["ANTHROPIC_TEST_FLAG", "CLAUDE_TEST_FLAG"])
+        self.assertNotIn("secretvalue", text)
+        self.assertNotIn("othersecret", text)
+        for name in ("transcript.jsonl", "stderr.txt", "run-record.json"):
+            self.assertNotIn("secretvalue", (res.run_dir() / name).read_text(encoding="utf-8"))
+
+    def test_scrub_replaces_every_form_longest_first_and_walks_nested_values(self):
+        tokens = [("/a/b", "<repo>"), ("/a/b/c", "<stage>")]
+        value = {"x": ["/a/b/c/skills", {"y": "see /a/b"}], "n": 3, "ok": True}
+        self.assertEqual(runner.scrub(value, tokens),
+                         {"x": ["<stage>/skills", {"y": "see <repo>"}], "n": 3, "ok": True})
+
+
 if __name__ == "__main__":
     unittest.main()

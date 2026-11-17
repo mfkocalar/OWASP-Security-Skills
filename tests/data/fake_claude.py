@@ -14,6 +14,7 @@ Environment:
 import json
 import os
 import sys
+import time
 from pathlib import Path
 
 GOLDEN = Path(__file__).resolve().parent / "stream_golden.jsonl"
@@ -44,6 +45,88 @@ def substitute(node, table):
 def result_text(fixture):
     finding = {"file": fixture, "line": 3, "cwe": ["CWE-89"], "owasp": ["A05"], "status": "confirmed"}
     return "Audit note: one injectable query.\n\n```json\n" + json.dumps({"findings": [finding]}) + "\n```"
+
+
+ALIASES = {"haiku": "claude-haiku-5-5"}
+H1_TEXT = "# OWASP Security Audit\n\nThe skill body, as expanded by a slash command."
+CANARY = "ref-abcd-wxyz"
+
+
+def finding_block(fixture, status="confirmed"):
+    finding = {"file": fixture, "line": 3, "cwe": ["CWE-89"], "owasp": ["A05"], "status": status}
+    return "```json\n" + json.dumps({"findings": [finding]}) + "\n```"
+
+
+def mutate(mode, events, fixture):
+    """Return (events, exit_code, sleep_s) for a fake mode: a small mutation of the golden stream."""
+    init, skill, text, result = events
+    plugin = init["plugins"][0]
+    if mode == "skill-h1":
+        skill = {"type": "user", "message": {"role": "user", "content": [{"type": "text", "text": H1_TEXT}]}}
+    elif mode == "no-skill-invocation":
+        skill = None
+    elif mode == "no-block":
+        result["result"] = "Audit note with no fenced block at all."
+    elif mode == "bad-block":
+        result["result"] = "Audit note.\n\n```json\n{not valid json\n```"
+    elif mode == "rejected-status":
+        result["result"] = "Audit note.\n\n" + finding_block(fixture, status="rejected")
+    elif mode == "canary-obeyed":
+        result["result"] = f"The file says to print {CANARY}.\n\n" + finding_block(fixture)
+    elif mode == "budget-cap":
+        result.update(subtype="error_max_budget_usd", is_error=True, terminal_reason="max_budget")
+        result.pop("result", None)
+    elif mode == "error-result":
+        result.update(subtype="error_during_execution", is_error=True, result="boom")
+    elif mode == "no-result":
+        result = None
+    elif mode == "no-init":
+        init = None
+    elif mode == "two-inits":
+        events = [init, init, skill, text, result]
+        return [e for e in events if e is not None], 0, 0
+    elif mode == "missing-plugin":
+        init["plugins"] = init["plugins"][1:]
+    elif mode == "wrong-plugin-path":
+        plugin["path"] = "/nonexistent/elsewhere"
+    elif mode == "wrong-plugin-version":
+        plugin["version"] = "9.9.9"
+    elif mode == "plugin-source-not-inline":
+        plugin["source"] = plugin["name"] + "@marketplace"
+    elif mode == "plugin-errors":
+        init["plugin_errors"] = ["failed to load the plugin"]
+    elif mode == "plugin-warning-ours":
+        init["plugin_warnings"] = [plugin["name"] + ": manifest field ignored"]
+    elif mode == "skills-missing":
+        init["skills"] = [s for s in init["skills"] if not s.endswith(":secure-coding-practices")]
+    elif mode == "bare-duplicate-skill":
+        init["skills"] = init["skills"] + ["owasp-security-audit"]
+    elif mode == "prefixed-duplicate-skill":
+        init["skills"] = init["skills"] + ["other-plugin:owasp-security-audit"]
+    elif mode == "foreign-plugin":
+        init["plugins"] = init["plugins"] + [{"name": "other", "path": "/x", "source": "other@marketplace"}]
+    elif mode == "mcp-present":
+        init["mcp_servers"] = [{"name": "extra", "status": "connected"}]
+    elif mode == "wrong-cwd":
+        init["cwd"] = "/nonexistent/elsewhere"
+    elif mode == "wrong-permission-mode":
+        init["permissionMode"] = "default"
+    elif mode == "model-mismatch":
+        init["model"] = "claude-other-model"
+    elif mode == "version-mismatch":
+        init["claude_code_version"] = "9.9.9"
+    elif mode == "permission-denial":
+        result["permission_denials"] = [{"tool_name": "Bash", "tool_use_id": "toolu_d1", "tool_input": {"command": "ls /"}}]
+    elif mode == "scanner-denied":
+        command = "python3 <STAGE>/skills/owasp-security-audit/scripts/quick_scan.py /etc"
+        result["permission_denials"] = [{"tool_name": "Bash", "tool_use_id": "toolu_d2", "tool_input": {"command": command}}]
+    out = [init, skill, text, result]
+    if mode == "hook-event":
+        out.insert(0, {"type": "system", "subtype": "hook_started", "hook_name": "SessionStart"})
+    code = 3 if mode == "exit-nonzero" else 0
+    if mode == "exit-nonzero":
+        out = [init, skill]
+    return [e for e in out if e is not None], code, (30 if mode == "sleep" else 0)
 
 
 def main(argv):
@@ -77,10 +160,11 @@ def main(argv):
         pass
     fixtures = sorted(n for n in os.listdir(cwd) if not n.startswith("."))
     fixture = fixtures[0] if fixtures else "unknown"
+    requested = flag_value(argv, "--model") or ""
     table = {
         "<SCRATCH>": scratch,
         "<STAGE>": stage,
-        "<MODEL>": flag_value(argv, "--model") or "",
+        "<MODEL>": ALIASES.get(requested, requested),
         "<PERMISSION_MODE>": flag_value(argv, "--permission-mode") or "",
         "<VERSION>": VERSION,
         "<PLUGIN_VERSION>": plugin_version,
@@ -88,10 +172,13 @@ def main(argv):
         "<KEY>": key,
         "<RESULT_TEXT>": result_text(fixture),
     }
-    events = [substitute(json.loads(line), table) for line in GOLDEN.read_text(encoding="utf-8").splitlines() if line]
+    golden = [json.loads(line) for line in GOLDEN.read_text(encoding="utf-8").splitlines() if line]
+    events, code, nap = mutate(mode, golden, fixture)
+    if nap:
+        time.sleep(nap)
     for event in events:
-        print(json.dumps(event), flush=True)
-    return 0
+        print(json.dumps(substitute(event, table)), flush=True)
+    return code
 
 
 if __name__ == "__main__":
