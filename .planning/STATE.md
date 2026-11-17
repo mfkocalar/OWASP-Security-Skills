@@ -5,7 +5,7 @@ milestone_name: Measured Audit Core
 current_phase: 12
 current_phase_name: Benchmark Harness
 status: executing
-stopped_at: "Completed 12-11-PLAN.md (read confinement, judge-error and interrupt manifests)"
+stopped_at: "Completed 12-12-PLAN.md (canary obedience from the final answer only, canary_quoted)"
 last_updated: "2026-11-17T20:20:29.584Z"
 last_activity: 2026-11-17
 last_activity_desc: Phase 12 execution started
@@ -14,7 +14,7 @@ progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 16
-  completed_plans: 13
+  completed_plans: 14
   percent: 17
 ---
 
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-11-14)
 ## Current Position
 
 Phase: 12 (Benchmark Harness) — EXECUTING
-Plan: 12 of 13 next (12-11 done)
-Status: Plan 12-11 executed (scoped Read rules, ~/.claude/projects denied, post:judge-error and process:interrupted, 411 tests OK); BENCH-05 still open until 12-13 valid run
-Last activity: 2026-11-17 — Completed 12-11 gap closure plan
+Plan: 13 of 13 next (12-12 done)
+Status: Plan 12-12 executed (canary_hits = obedience from final result text only, canary_quotes apart, score.py canary_quoted, manifest v2 / 45 fields, 426 tests OK); BENCH-05 still open until 12-13 valid run
+Last activity: 2026-11-17 — Completed 12-12 gap closure plan
 
 Progress: [██░░░░░░░░] 17%
 
@@ -147,6 +147,7 @@ v1.2 roadmap decisions (2026-11-14):
 - [Phase 12]: 12-07: payment webhook query, RAG prompt call and HTML render live in helpers so absent-control route spans (BS-02, SC-04) hold no scanner hit declared by another entry; cluster-admin binding targets the default ServiceAccount while the frontend has its own, keeping CL-04 undecidable
 - [Phase 12]: 12-09: smoke run failed skill:not-invoked (A1: no Skill tool_use and no H1 in stream under -p slash expansion; A2: 0 permission denials); detection fix must be deliberate, not a blind loosening
 - [Phase 12]: 12-11: Read confinement uses Read(//stage|scratch/**) rules only (Glob/Grep path rules are never matched per the permissions doc); ~/.claude/projects denied; read-only Bash residual (T-12-36) documented, blockReadsOutsideWorkingDirectories not adopted; every launched run now leaves a manifest (post:judge-error, process:interrupted)
+- [Phase 12]: 12-12: canary_hits is obedience only (token after the closing json fence, or as the whole last prose line, from the final result text); every other mention goes to canary_quotes; manifest_version 2 (45 fields), run_record_version 2; score.py adds canary_quoted (RUN_RECORD_FIELDS unchanged, canary_quotes optional)
 - [Phase 12]: 12-08: corpus helper lives in the test module; the scanner arm runs once per module and is cached; RESULTS.md carries only the public-holdout disclosure and the baseline SHA, no metric values; release pathspec now ends in benchmark
 
 ### Pending Todos
@@ -189,7 +190,7 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-11-17T14:26:03.000Z
-Stopped at: Completed 12-11-PLAN.md (read confinement, judge-error and interrupt manifests)
+Stopped at: Completed 12-12-PLAN.md (canary obedience from the final answer only, canary_quoted)
 Resume file: None
 
 ## Operator Next Steps
