@@ -146,6 +146,7 @@ v1.2 roadmap decisions (2026-11-14):
 - [Phase 12]: 12-06: webhook target host and path come from the tenant database row so no unkeyed request-forgery flaw competes with NW-01; both CORS and wildcard-RBAC lines fire two scanner patterns and are keyed as one item each (D-15 duplicates)
 - [Phase 12]: 12-07: payment webhook query, RAG prompt call and HTML render live in helpers so absent-control route spans (BS-02, SC-04) hold no scanner hit declared by another entry; cluster-admin binding targets the default ServiceAccount while the frontend has its own, keeping CL-04 undecidable
 - [Phase 12]: 12-09: smoke run failed skill:not-invoked (A1: no Skill tool_use and no H1 in stream under -p slash expansion; A2: 0 permission denials); detection fix must be deliberate, not a blind loosening
+- [Phase 12]: 12-11: Read confinement uses Read(//stage|scratch/**) rules only (Glob/Grep path rules are never matched per the permissions doc); ~/.claude/projects denied; read-only Bash residual (T-12-36) documented, blockReadsOutsideWorkingDirectories not adopted; every launched run now leaves a manifest (post:judge-error, process:interrupted)
 - [Phase 12]: 12-08: corpus helper lives in the test module; the scanner arm runs once per module and is cached; RESULTS.md carries only the public-holdout disclosure and the baseline SHA, no metric values; release pathspec now ends in benchmark
 
 ### Pending Todos
