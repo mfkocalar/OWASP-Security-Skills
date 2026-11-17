@@ -94,7 +94,7 @@ Full phase detail archived: [milestones/v1.1-ROADMAP.md](milestones/v1.1-ROADMAP
   4. `run_headless.py` on one fixture at a given SHA stages a `git archive` without `benchmark/`, `.planning/` or `.claude/`, runs `claude -p` with `--setting-sources project` and the namespaced skill in a scratch cwd holding only that fixture, rejects any run whose `system/init` event does not show the staged plugin loaded cleanly, writes a manifest (model, CLI version, SHA, fixture hash, loaded skills, cost), and leaves `git status` clean because raw transcripts are gitignored
   5. The `quick_scan` adapter plus `score.py` produce a scored result for every fixture without any model call
 
-**Plans**: 7/9 plans executed
+**Plans**: 8/9 plans executed
 **Wave 1**
 - [x] 12-01-PLAN.md — Scorer core (`score.py`: minimal profile, fenced-block extraction, deterministic matching, Wilson intervals, four views, invalid-run accounting) and the scanner arm (`quick_scan_adapter.py` with the frozen pattern→CWE table) (BENCH-04, BENCH-06)
 - [x] 12-02-PLAN.md — Leak-lint and hygiene check with runtime-built planted probes; repo guards stay green (BENCH-03)
@@ -109,7 +109,7 @@ Full phase detail archived: [milestones/v1.1-ROADMAP.md](milestones/v1.1-ROADMAP
 - [x] 12-07-PLAN.md — Holdout fixtures: cluster-config with ingest twin (needs_validation), billing-sync with ledger twin (canary), session-store, support-chat, and keys (BENCH-01, BENCH-02)
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 12-08-PLAN.md — Corpus test, scanner arm scored over every fixture, `benchmark/README.md`, RESULTS.md stub with the public-holdout disclosure, release pathspec gains `benchmark` (BENCH-01, BENCH-03, BENCH-06)
+- [x] 12-08-PLAN.md — Corpus test, scanner arm scored over every fixture, `benchmark/README.md`, RESULTS.md stub with the public-holdout disclosure, release pathspec gains `benchmark` (BENCH-01, BENCH-03, BENCH-06)
 
 **Wave 5** *(blocked on Wave 4 completion; human-gated)*
 - [ ] 12-09-PLAN.md — Dry run at the baseline SHA, then the single live paid smoke run (blocking-human checkpoint, D-10) (BENCH-05)

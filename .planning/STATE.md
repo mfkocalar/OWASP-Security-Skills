@@ -5,16 +5,16 @@ milestone_name: Measured Audit Core
 current_phase: 12
 current_phase_name: Benchmark Harness
 status: executing
-stopped_at: Completed 12-07-PLAN.md
-last_updated: "2026-11-17T14:19:49.000Z"
+stopped_at: Completed 12-08-PLAN.md
+last_updated: "2026-11-17T14:26:03.000Z"
 last_activity: 2026-11-17
 last_activity_desc: Phase 12 execution started
-state_head: 9f558c1c833f0eb3abcbc55a02c09002676094a7
+state_head: 9c0ba7601696b6a9bffe641b61e3075f65385a2a
 progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 12
-  completed_plans: 10
+  completed_plans: 11
   percent: 17
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-14)
 ## Current Position
 
 Phase: 12 (Benchmark Harness) — EXECUTING
-Plan: 8 of 9
+Plan: 9 of 9
 Status: Ready to execute
 Last activity: 2026-11-17 — Phase 12 execution started
 
@@ -91,6 +91,7 @@ Baseline SHA: 5c7f05e6b3f06269ab211364ac181c0ec7c38476 (Phase 11 closing commit 
 | Phase 12 P05 | 15 min | 3 tasks | 8 files |
 | Phase 12 P06 | 20 min | 3 tasks | 10 files |
 | Phase 12 P07 | 25 min | 3 tasks | 12 files |
+| Phase 12 P08 | 22 min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -143,6 +144,7 @@ v1.2 roadmap decisions (2026-11-14):
 - [Phase 12]: 12-05: password digest check and prompt interpolation live in helper functions so absent-control spans (OA-04, AT-04) hold no scanner hit declared by another entry
 - [Phase 12]: 12-06: webhook target host and path come from the tenant database row so no unkeyed request-forgery flaw competes with NW-01; both CORS and wildcard-RBAC lines fire two scanner patterns and are keyed as one item each (D-15 duplicates)
 - [Phase 12]: 12-07: payment webhook query, RAG prompt call and HTML render live in helpers so absent-control route spans (BS-02, SC-04) hold no scanner hit declared by another entry; cluster-admin binding targets the default ServiceAccount while the frontend has its own, keeping CL-04 undecidable
+- [Phase 12]: 12-08: corpus helper lives in the test module; the scanner arm runs once per module and is cached; RESULTS.md carries only the public-holdout disclosure and the baseline SHA, no metric values; release pathspec now ends in benchmark
 
 ### Pending Todos
 
@@ -182,8 +184,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-17T14:19:49.000Z
-Stopped at: Completed 12-07-PLAN.md
+Last session: 2026-11-17T14:26:03.000Z
+Stopped at: Completed 12-08-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
