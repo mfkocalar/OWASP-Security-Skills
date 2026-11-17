@@ -225,9 +225,13 @@ class TracerTest(RunnerCase):
         given_scratch = os.path.join(tempfile.gettempdir(), os.path.basename(real_scratch))
         expected = runner.bash_rules(stage, given_scratch, FIXTURE)
         allowed = argv[argv.index("--allowedTools") + 1].split(",")
-        self.assertEqual(allowed[:4], ["Read", "Glob", "Grep", "Skill"])
+        self.assertEqual(allowed[0], "Skill")
+        reads = [a for a in allowed if a.startswith("Read(")]
+        bashes = [a for a in allowed if a.startswith("Bash(")]
+        self.assertEqual(set(reads), set(runner.read_rules(stage, given_scratch)))
+        self.assertEqual(set(bashes), set(expected))
+        self.assertEqual(1 + len(reads) + len(bashes), len(allowed))
         self.assertEqual(len(allowed), len(set(allowed)))
-        self.assertEqual(set(allowed[4:]), set(expected))
         self.assertIn(f"Bash(python scripts/quick_scan.py {given_scratch}/{FIXTURE})", allowed)
         skill_dir = os.path.join(os.path.realpath(stage), "skills", "owasp-security-audit")
         inside = (os.path.realpath(real_scratch), os.path.realpath(stage))
@@ -248,6 +252,33 @@ class TracerTest(RunnerCase):
                     rel = os.path.relpath(target, d)
                     self.assertNotIn("benchmark", rel)
                     self.assertNotIn(".planning", rel)
+
+    def test_argv_allow_list_holds_no_bare_read_glob_or_grep(self):
+        res = self.invoke()
+        argv = res.run_call()
+        stage = argv[argv.index("--plugin-dir") + 1]
+        real_scratch = json.loads((res.run_dir() / "transcript.jsonl").read_text().splitlines()[0])["cwd"]
+        allowed = argv[argv.index("--allowedTools") + 1].split(",")
+        for bare in ("Read", "Glob", "Grep"):
+            self.assertNotIn(bare, allowed)
+        self.assertFalse([a for a in allowed if a.startswith(("Glob(", "Grep("))])
+        reads = [a for a in allowed if a.startswith("Read")]
+        self.assertTrue(reads)
+        roots = {os.path.realpath(stage), os.path.realpath(real_scratch)}
+        for entry in reads:
+            m = re.fullmatch(r"Read\(//(.+)/\*\*\)", entry)
+            self.assertIsNotNone(m, entry)
+            self.assertIn(os.path.realpath("/" + m.group(1)), roots, entry)
+
+    def test_argv_denies_the_operator_projects_directory(self):
+        res = self.invoke()
+        argv = res.run_call()
+        denied = argv[argv.index("--disallowedTools") + 1].split(",")
+        projects = res.home / ".claude" / "projects"
+        for form in {str(projects), os.path.realpath(projects)}:
+            rule = f"Read(/{form}/**)"
+            self.assertIn(rule, denied)
+            self.assertTrue(rule.startswith("Read(//"))
 
     def test_argv_denies_reading_the_repository_answer_key_trees(self):
         res = self.invoke()
@@ -646,6 +677,7 @@ class ManifestTest(RunnerCase):
         self.assertIn("<scratch>", joined)
         self.assertIn("<repo>", " ".join(manifest["disallowed_tools"]))
         self.assertIn("<stage>", " ".join(manifest["allowed_tools"]))
+        self.assertIn("<home>/.claude/projects", " ".join(manifest["disallowed_tools"]))
 
     def test_environment_variable_names_are_listed_but_never_their_values(self):
         res = self.invoke(env_extra={"CLAUDE_TEST_FLAG": "secretvalue", "ANTHROPIC_TEST_FLAG": "othersecret"})

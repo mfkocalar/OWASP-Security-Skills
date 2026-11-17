@@ -52,8 +52,18 @@ python3 -I benchmark/run_headless.py --sha <40-hex> --fixture benchmark/fixtures
 ```
 
 - `--sha` is the commit the plugin is staged from with `git archive`. The stage
-  leaves out `benchmark/`, `.planning/` and `.claude/`, so answer keys cannot
-  reach the model.
+  leaves out `benchmark/`, `.planning/` and `.claude/`, so the staged tree holds
+  no answer keys.
+- Read confinement: Read approval, and with it Glob and Grep, covers only the
+  stage and the scratch directory. Read deny rules cover the private trees of
+  both checkouts and the operator's `~/.claude/projects`. One residual remains:
+  Claude Code runs its built-in read-only Bash commands (`ls`, `cat`, `grep`,
+  `find`) outside the working directories without approval, and deny rules reach
+  only the file commands it recognizes. Another copy of the repository elsewhere
+  on disk is therefore not mechanically unreachable. The transcript records every
+  tool call. The setting `permissions.blockReadsOutsideWorkingDirectories` would
+  close this gap; the harness does not adopt it, because its interaction with
+  `--setting-sources project` is unverified on 2.1.325.
 - `--model` has no default. Pass a full model id, not an alias, so the manifest
   records what actually ran.
 - Defaults: budget 2.00 USD (`--max-budget-usd`), timeout 1800 s (`--timeout-s`).
@@ -116,6 +126,8 @@ Invalid-reason taxonomy (the list is empty for a valid run):
 | `extract:<reason>` | the findings block is missing, unparseable or fails the minimal profile |
 | `timeout` | the run hit `--timeout-s` |
 | `process:exit-<code>` | the CLI exited non-zero |
+| `process:interrupted` | the run was interrupted while claude ran; it is recorded, never dropped |
+| `post:judge-error` | judging raised; the manifest and record are still written and the error class goes to stderr |
 | `post:memory-preexisting` | the auto-memory directory existed before the run |
 | `scanner-denied` | the model's call to `quick_scan.py` was permission-denied |
 

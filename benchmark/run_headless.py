@@ -3,7 +3,15 @@
 
 Clean-room recipe, in order:
 - Stage the plugin from an exact SHA with `git archive`, leaving out `benchmark/`, `.planning/` and `.claude/`,
-  into a fresh directory. Answer keys and planning notes can therefore never reach the model.
+  into a fresh directory, so the staged tree holds no answer keys or planning notes. What the run can read is
+  limited by rules, and those rules are enforced only as far as Claude Code applies them:
+  Read approval (and so Glob and Grep) covers only the stage and the scratch directory; Read deny rules
+  cover the private trees of both checkouts and `~/.claude/projects`.
+  Residual: Claude Code runs its built-in read-only Bash commands (`ls`, `cat`, `grep`, `find`, ...) outside
+  the working directories without approval unless `permissions.blockReadsOutsideWorkingDirectories` is set.
+  This harness does not set it, and deny rules reach only the file commands the CLI recognizes, so another
+  copy of the repository elsewhere on disk is not mechanically unreachable. The transcript records every
+  tool call.
 - Copy exactly one fixture into a fresh scratch directory and run `claude -p` there with
   `--setting-sources project`, `--plugin-dir <stage>`, `--add-dir <stage>` and `--permission-mode dontAsk`.
   The prompt is the namespaced skill call `/<plugin>:owasp-security-audit` followed by the harness wrapper.
@@ -216,13 +224,32 @@ def bash_rules(stage, scratch, fixture):
     return sorted(rules)
 
 
-def deny_rules(paths):
-    """Explicit Read deny rules for the private trees of each checkout, in given and realpath form (W3)."""
+def read_rules(stage, scratch):
+    """Read allow rules for the stage and the scratch only, in given and realpath form (CR-01, D-09).
+
+    Each form begins with "/", so each rule begins "Read(//", the documented absolute-path form. No Glob or Grep
+    rule is emitted: the Claude Code permissions doc says path rules for those tools are accepted but never
+    matched, and that Read rules govern Grep and Glob. This deliberately departs from the review's literal
+    suggestion. Inside the scratch cwd and the `--add-dir` stage the working-directory tier already approves
+    Read, Glob and Grep.
+    """
+    rules = {f"Read(/{form}/**)" for path in (stage, scratch) for form in _forms(path)}
+    return sorted(rules)
+
+
+def deny_rules(paths, home=None):
+    """Explicit Read deny rules for the private trees of each checkout, in given and realpath form (W3).
+
+    With `home`, the operator's `~/.claude/projects` (session transcripts and memory) is denied as well.
+    """
     rules = set()
     for p in paths:
         for form in _forms(os.path.abspath(p)):
             for tree in PRIVATE_TREES:
                 rules.add(f"Read(/{form}/{tree}/**)")
+    if home is not None:
+        for form in _forms(os.path.join(home, ".claude", "projects")):
+            rules.add(f"Read(/{form}/**)")
     return sorted(rules)
 
 
@@ -625,8 +652,8 @@ def _execute(args):
             print(f"warning: --model {args.model} is an alias, not a reproducible pin; "
                   "the resolved id is recorded in the manifest", file=sys.stderr)
         prompt = build_prompt(plugin, fixture.name, wrapper)
-        allowed = ["Read", "Glob", "Grep", "Skill", *bash_rules(stage, scratch, fixture.name)]
-        denied = deny_rules([REPO_ROOT, os.path.abspath(args.repo)])
+        allowed = ["Skill", *read_rules(stage, scratch), *bash_rules(stage, scratch, fixture.name)]
+        denied = deny_rules([REPO_ROOT, os.path.abspath(args.repo)], home=str(Path.home()))
         argv = build_argv(args.claude_bin, prompt, args.model, stage, allowed, denied,
                           args.max_budget_usd, args.mode)
 
