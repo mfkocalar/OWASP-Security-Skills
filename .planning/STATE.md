@@ -5,16 +5,16 @@ milestone_name: Measured Audit Core
 current_phase: 12
 current_phase_name: Benchmark Harness
 status: executing
-stopped_at: Phase 12 planned (9 plans, 5 waves)
-last_updated: "2026-11-17T13:07:23.433Z"
-last_activity: 2026-11-14
-last_activity_desc: Phase 11 complete, transitioned to Phase 12
-state_head: 50f97591c04f0dd19d2853846ecafd1066f3dfaa
+stopped_at: Completed 12-01-PLAN.md
+last_updated: "2026-11-17T13:27:59.641Z"
+last_activity: 2026-11-17
+last_activity_desc: Phase 12 execution started
+state_head: c9732961fab5049ee7cc5936213dd57e66c8a8e7
 progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 12
-  completed_plans: 3
+  completed_plans: 4
   percent: 17
 ---
 
@@ -29,10 +29,10 @@ See: .planning/PROJECT.md (updated 2026-11-14)
 
 ## Current Position
 
-Phase: 12 (Benchmark Harness) — READY TO EXECUTE
-Plan: 0 of 9 (5 waves; 12-09 is a paid human-verify smoke run)
+Phase: 12 (Benchmark Harness) — EXECUTING
+Plan: 2 of 9
 Status: Ready to execute
-Last activity: 2026-11-14 — Phase 11 complete, transitioned to Phase 12
+Last activity: 2026-11-17 — Phase 12 execution started
 
 Progress: [██░░░░░░░░] 17%
 
@@ -84,6 +84,7 @@ Baseline SHA: 5c7f05e6b3f06269ab211364ac181c0ec7c38476 (Phase 11 closing commit 
 | Phase 10 P02 | 6 min | 3 tasks | 6 files |
 | Phase 10 P03 | 10 min | 3 tasks | 5 files |
 | Phase 11 P01 | 8 min | 3 tasks | 4 files |
+| Phase 12 P01 | 7 min | 3 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -121,6 +122,9 @@ v1.2 roadmap decisions (2026-11-14):
 - [v1.2 roadmap]: The baseline SHA is Phase 11's closing commit, staged via `git archive` so later `benchmark/`, schema and validator commits never reach the baseline. Recorded here and in `benchmark/RESULTS.md`; never tagged on local `main`.
 - [v1.2 roadmap]: Baseline (Phase 14) depends on the contract phase (13) so the scorer's minimal profile (`file`, `line`, `code`, `status`) is frozen by CTR-05 before any baseline output is scored. CTR-05 stays whole in Phase 13.
 - [v1.2 roadmap]: WR-04..06 and the CC BY-SA 4.0 license split (quick tasks 261114-qo3, 261114-qxw) are done and not planned.
+- [Phase 12]: [12-01] A11: a rejected status in the extracted block makes the run invalid; headline recall counts confirmed-keyed items only, nv-keyed items reported separately
+- [Phase 12]: [12-01] Null-line findings credit an absent_control item or span-keyed twin unit on CWE intersection only (both credits); off-target findings and unkeyed same-line duplicates are not false positives
+- [Phase 12]: [12-01] Pattern-to-CWE table (30 entries) frozen at commit 10baa35 before any key; matches on nv-keyed items are neither tp nor fp; Wilson bounds pinned exact at x=0 and x=n
 
 ### Pending Todos
 
@@ -160,9 +164,9 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-14T21:12:01.361Z
-Stopped at: Phase 12 planned (9 plans, 5 waves)
-Resume file: .planning/phases/12-benchmark-harness/12-CONTEXT.md
+Last session: 2026-11-17T13:27:59.618Z
+Stopped at: Completed 12-01-PLAN.md
+Resume file: None
 
 ## Operator Next Steps
 
