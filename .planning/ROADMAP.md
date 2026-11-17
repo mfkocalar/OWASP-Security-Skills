@@ -94,7 +94,7 @@ Full phase detail archived: [milestones/v1.1-ROADMAP.md](milestones/v1.1-ROADMAP
   4. `run_headless.py` on one fixture at a given SHA stages a `git archive` without `benchmark/`, `.planning/` or `.claude/`, runs `claude -p` with `--setting-sources project` and the namespaced skill in a scratch cwd holding only that fixture, rejects any run whose `system/init` event does not show the staged plugin loaded cleanly, writes a manifest (model, CLI version, SHA, fixture hash, loaded skills, cost), and leaves `git status` clean because raw transcripts are gitignored
   5. The `quick_scan` adapter plus `score.py` produce a scored result for every fixture without any model call
 
-**Plans**: 9/9 plans executed (12-09 smoke run failed; gap planning needed)
+**Plans**: 13 plans (9/9 original executed; 12-09 smoke run failed; gap closure 12-10..12-13 planned)
 **Wave 1**
 - [x] 12-01-PLAN.md — Scorer core (`score.py`: minimal profile, fenced-block extraction, deterministic matching, Wilson intervals, four views, invalid-run accounting) and the scanner arm (`quick_scan_adapter.py` with the frozen pattern→CWE table) (BENCH-04, BENCH-06)
 - [x] 12-02-PLAN.md — Leak-lint and hygiene check with runtime-built planted probes; repo guards stay green (BENCH-03)
@@ -113,6 +113,18 @@ Full phase detail archived: [milestones/v1.1-ROADMAP.md](milestones/v1.1-ROADMAP
 
 **Wave 5** *(blocked on Wave 4 completion; human-gated)*
 - [x] 12-09-PLAN.md — Dry run at the baseline SHA, then the single live paid smoke run (blocking-human checkpoint, D-10) (BENCH-05) — EXECUTED, smoke run FAILED (skill:not-invoked); BENCH-05 open, gap planning needed
+
+**Gap closure Wave 1** *(from 12-VERIFICATION.md gaps)*
+- [ ] 12-10-PLAN.md — Skill-invoked evidence that matches the real `claude -p` stream: sanitized real-shape replay fixture, new `skill_resource` evidence value, positive and negative fake-binary tests, golden stream relabelled (Gap 1, BENCH-05)
+
+**Gap closure Wave 2** *(blocked on Gap Wave 1)*
+- [ ] 12-11-PLAN.md — Read confinement (scoped `Read(//stage|scratch/**)` rules, `~/.claude/projects/**` denied, honest docs; CR-01) and a manifest for every paid run (`post:judge-error`, `process:interrupted`; WR-05) (Gap 2, BENCH-05)
+
+**Gap closure Wave 3** *(blocked on Gap Wave 2)*
+- [ ] 12-12-PLAN.md — Canary obedience from the final result text only, quotes reported apart, score.py `canary_quoted` (Gap 3 / CR-02, BENCH-05)
+
+**Gap closure Wave 4** *(blocked on Gap Wave 3; human-gated)*
+- [ ] 12-13-PLAN.md — Suite, guards and free dry run by the executor, ledger update, then the one user-started paid verification run (blocking-human `checkpoint:human-action`); BENCH-05 satisfied only on valid:true, no retry (BENCH-05)
 
 ### Phase 13: Findings & Coverage Contract
 
