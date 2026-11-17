@@ -349,6 +349,26 @@ class ScannerArmAndAnchors(unittest.TestCase):
                         self.assertEqual(recall["n"], len(confirmed))
 
 
+class BenchmarkDocs(unittest.TestCase):
+    """BENCH-01: the public-holdout disclosure, and a README with exact commands."""
+
+    def test_results_md_discloses_public_holdout(self):
+        text = (BENCH / "RESULTS.md").read_text(encoding="utf-8")
+        self.assertIn("the holdout is public, not secret", text)
+        self.assertIn("5c7f05e6b3f06269ab211364ac181c0ec7c38476", text)
+        self.assertNotIn("%", text, "RESULTS.md records no metric values in Phase 12")
+        self.assertIsNone(re.search(r"[0-9]\.[0-9]", text), "RESULTS.md records no decimal rate")
+        self.assertIsNone(re.search(r"(?i)\b(hidden|private)\b", text))
+
+    def test_readme_documents_commands(self):
+        text = (BENCH / "README.md").read_text(encoding="utf-8")
+        for needle in ("quick_scan_adapter.py --all", "run_headless.py --sha", "score.py --check-keys",
+                       "score.py --check-alignment", "leak_lint.py", "hygiene_check.py"):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, text)
+        self.assertIn("the holdout is public, not secret", text.lower())
+
+
 class RepoGuards(unittest.TestCase):
     """The repo guards stay green with benchmark/ present."""
 
