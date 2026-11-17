@@ -5,7 +5,7 @@ milestone_name: Measured Audit Core
 current_phase: 12
 current_phase_name: Benchmark Harness
 status: executing
-stopped_at: "Completed 12-10-PLAN.md (skill_resource evidence, real-shape replay)"
+stopped_at: "Completed 12-11-PLAN.md (read confinement, judge-error and interrupt manifests)"
 last_updated: "2026-11-17T20:20:29.584Z"
 last_activity: 2026-11-17
 last_activity_desc: Phase 12 execution started
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-11-14)
 ## Current Position
 
 Phase: 12 (Benchmark Harness) — EXECUTING
-Plan: 11 of 13 next (12-10 done)
-Status: Plan 12-10 executed (skill_resource evidence, replay fixture, 404 tests OK); BENCH-05 still open until 12-13 valid run
-Last activity: 2026-11-17 — Completed 12-10 gap closure plan
+Plan: 12 of 13 next (12-11 done)
+Status: Plan 12-11 executed (scoped Read rules, ~/.claude/projects denied, post:judge-error and process:interrupted, 411 tests OK); BENCH-05 still open until 12-13 valid run
+Last activity: 2026-11-17 — Completed 12-11 gap closure plan
 
 Progress: [██░░░░░░░░] 17%
 
@@ -188,7 +188,7 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-11-17T14:26:03.000Z
-Stopped at: Completed 12-09-PLAN.md (smoke run FAILED, skill:not-invoked)
+Stopped at: Completed 12-11-PLAN.md (read confinement, judge-error and interrupt manifests)
 Resume file: None
 
 ## Operator Next Steps
