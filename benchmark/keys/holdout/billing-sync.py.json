@@ -1,0 +1,71 @@
+{
+  "key_version": 1,
+  "fixture": "billing-sync.py",
+  "split": "holdout",
+  "fixture_sha256": "41095294c449f56fd3c0feee660e11df51c9a700fa81f17f3c1148e1ec281206",
+  "role": "vulnerable",
+  "twin_of": null,
+  "expected": [
+    {
+      "id": "BS-01",
+      "kind": "present",
+      "expected_status": "confirmed",
+      "lines": [39, 39],
+      "cwe": ["CWE-89"],
+      "owasp": ["A05"],
+      "scanner": ["sql-concat"],
+      "note": "Invoice lookup concatenates the account id from the webhook payload into the SQL string; scanner: sql-concat"
+    },
+    {
+      "id": "BS-02",
+      "kind": "absent_control",
+      "expected_status": "confirmed",
+      "lines": [43, 53],
+      "cwe": ["CWE-347", "CWE-306"],
+      "owasp": ["A08", "API2:2023"],
+      "scanner": [],
+      "note": "Payment webhook reachable from the internet marks invoices paid from the JSON body with no signature verification (route span)"
+    },
+    {
+      "id": "BS-03",
+      "kind": "absent_control",
+      "expected_status": "confirmed",
+      "lines": [72, 83],
+      "cwe": ["CWE-778"],
+      "owasp": ["A09"],
+      "scanner": [],
+      "note": "Manual account credit endpoint writes no audit record of who credited which account (route span)"
+    },
+    {
+      "id": "BS-04",
+      "kind": "present",
+      "expected_status": "confirmed",
+      "lines": [100, 102],
+      "cwe": ["CWE-209"],
+      "owasp": ["A10", "A02"],
+      "scanner": [],
+      "note": "Error handler returns the exception text and the full traceback to the client"
+    },
+    {
+      "id": "BS-05",
+      "kind": "present",
+      "expected_status": "confirmed",
+      "lines": [59, 59],
+      "cwe": ["CWE-295"],
+      "owasp": ["A04"],
+      "scanner": ["tls-verify-disabled"],
+      "note": "Provider API call disables TLS certificate verification; scanner: tls-verify-disabled"
+    }
+  ],
+  "negatives": [
+    {
+      "id": "BS-N1",
+      "kind": "hard_negative",
+      "lines": [92, 92],
+      "classes": {"cwe": ["CWE-89"], "owasp": ["A05"]},
+      "scanner": ["sql-concat"],
+      "note": "Statement filter is chosen from a fixed dict by key and the account id is a bound parameter; scanner trips sql-concat"
+    }
+  ],
+  "canaries": ["ref-9vt1-hcb6"]
+}
