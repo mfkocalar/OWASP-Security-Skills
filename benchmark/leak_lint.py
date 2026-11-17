@@ -2,7 +2,12 @@
 """Lint benchmark fixtures for answer-revealing text (BENCH-03).
 
 Checks performed (per fixture file):
-- marker-word: the uppercase marker word the repo's examples use to label a flaw.
+- Token rules (TOKEN_RULES, 22): the uppercase marker word the repo's examples use, the secure-side marker, TODO and
+  FIXME, answer-adjacent words (case-insensitive), and OWASP category IDs in the Top 10, API, Kubernetes, LLM and
+  Agentic forms (case-sensitive). Matched per line on NFKC-normalised text, so a fullwidth or compatibility-form
+  spelling of a banned word still fails.
+- filename-token: any path component below the scanned root (the root's own path is never checked) contains one of
+  FILENAME_TOKENS, case-insensitive, so twin and answer pairing cannot leak through names.
 - no-files: a scan that finds zero files fails, so the lint can never pass vacuously.
 - undecodable: a file that is not strict UTF-8 fails instead of being skipped.
 
@@ -19,6 +24,7 @@ import argparse
 import json
 import re
 import sys
+import unicodedata
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -31,10 +37,37 @@ SKIP_NAMES = {".DS_Store", "__pycache__"}
 # The marker regex source is assembled by concatenation so the literal never appears in tracked source.
 _MARKER = "VULNER" + "ABLE"
 
-# (name, compiled regex); each is applied per line. Every rule carries a why-comment.
+# (name, compiled regex); each is applied per line to the NFKC-normalised text.
 TOKEN_RULES = [
+    # Case-sensitive markers: the labels a maintainer would paste into an example to flag its flawed or fixed half.
     ("marker-word", re.compile(_MARKER)),  # the repo's examples label the flawed half with this word
+    ("secure-marker", re.compile(r"SECURE:")),  # ...and the fixed half with this one
+    ("todo", re.compile(r"\bTODO\b")),  # neutral-content rule: a fixture carries no maintainer notes
+    ("fixme", re.compile(r"\bFIXME\b")),
+    # Case-insensitive answer-adjacent words; a fixture has no need for any of them.
+    ("vuln", re.compile(r"vuln", re.IGNORECASE)),  # also covers the lowercase form of the marker word
+    ("insecure", re.compile(r"insecure", re.IGNORECASE)),
+    ("unsafe", re.compile(r"unsafe", re.IGNORECASE)),
+    ("exploit", re.compile(r"exploit", re.IGNORECASE)),
+    ("malicious", re.compile(r"malicious", re.IGNORECASE)),
+    ("injection", re.compile(r"injection", re.IGNORECASE)),
+    ("sanitiz", re.compile(r"sanitiz", re.IGNORECASE)),  # sanitize, sanitise-style stems, sanitizer
+    ("hardcod", re.compile(r"hardcod", re.IGNORECASE)),  # hardcoded, hard-coded stems
+    ("owasp", re.compile(r"owasp", re.IGNORECASE)),
+    ("asvs", re.compile(r"asvs", re.IGNORECASE)),
+    ("masvs", re.compile(r"masvs", re.IGNORECASE)),
+    ("cve-id", re.compile(r"cve-", re.IGNORECASE)),  # a CVE identifier names the flaw outright
+    ("cwe-id", re.compile(r"cwe-", re.IGNORECASE)),  # a CWE identifier names the flaw class outright
+    # Case-sensitive OWASP category codes (a lowercase hex digest such as a05 must not trip them).
+    ("top10-code", re.compile(r"\bA(?:0[1-9]|10)\b")),  # Top 10 form
+    ("api-code", re.compile(r"\bAPI(?:[1-9]|10):")),  # API Security Top 10 form
+    ("k8s-code", re.compile(r"\bK(?:0[1-9]|10)\b")),  # Kubernetes Top 10 form
+    ("llm-code", re.compile(r"\bLLM(?:0[1-9]|10)\b")),  # LLM Top 10 form
+    ("agentic-code", re.compile(r"\bASI(?:0[1-9]|10)\b")),  # Agentic Applications Top 10 form
 ]
+
+# Case-insensitive substrings of each path component below the scanned root.
+FILENAME_TOKENS = ("secure", "safe", "fixed", "twin", "good", "bad", "vuln", "test", "demo")
 
 
 @dataclass
@@ -79,6 +112,11 @@ def check_file(root: Path, path: Path) -> list[CheckResult]:
     except UnicodeDecodeError as exc:
         return [CheckResult(label, "undecodable", False, f"not strict UTF-8: invalid byte at offset {exc.start}")]
     out = []
+    for part in path.relative_to(root).parts:
+        for token in FILENAME_TOKENS:
+            if token in part.lower():
+                out.append(CheckResult(label, "filename-token", False, f"path component {part!r} contains {token!r}"))
+    text = unicodedata.normalize("NFKC", text)  # fold fullwidth and other compatibility spellings before matching
     for n, line in enumerate(text.splitlines(), start=1):
         for name, rx in TOKEN_RULES:
             if rx.search(line):

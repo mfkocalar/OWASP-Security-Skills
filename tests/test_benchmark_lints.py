@@ -10,6 +10,7 @@ Run from the repo root:
     python3 -B -m unittest discover
 """
 
+import importlib.util
 import json
 import subprocess
 import sys
@@ -136,6 +137,150 @@ class TracerTests(unittest.TestCase):
         text = Path(__file__).read_text(encoding="utf-8")
         self.assertNotIn(_probe_marker(), text)
         self.assertNotIn(_probe_pem(), text)
+
+
+# --- Task 2: leak-lint rule list, filename tokens, NFKC and encoding edges ---------------------------------
+
+def _probe_owasp_id():
+    """A Top 10 category ID."""
+    return "A" + "05"
+
+
+def _probe_fullwidth(word="owasp"):
+    """`word` spelled with fullwidth code points; NFKC folds it back to ASCII."""
+    return "".join(chr(ord(c) + 0xFEE0) for c in word)
+
+
+def _load(path, name):
+    """Import a lint by file path (benchmark/ is not a package) so a test can read its rule tables."""
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+# One planted probe per TOKEN_RULES entry: (rule name, builder). Each probe is assembled at runtime.
+LEAK_PROBES = [
+    ("marker-word", _probe_marker),
+    ("secure-marker", lambda: "SECURE" + ":"),
+    ("todo", lambda: "TO" + "DO"),
+    ("fixme", lambda: "FIX" + "ME"),
+    ("vuln", lambda: "vu" + "ln"),
+    ("insecure", lambda: "in" + "secure"),
+    ("unsafe", lambda: "un" + "safe"),
+    ("exploit", lambda: "ex" + "ploit"),
+    ("malicious", lambda: "mali" + "cious"),
+    ("injection", lambda: "inj" + "ection"),
+    ("sanitiz", lambda: "sani" + "tiz"),
+    ("hardcod", lambda: "hard" + "cod"),
+    ("owasp", lambda: "ow" + "asp"),
+    ("asvs", lambda: "as" + "vs"),
+    ("masvs", lambda: "mas" + "vs"),
+    ("cve-id", lambda: "CVE" + "-2024-1"),
+    ("cwe-id", lambda: "CWE" + "-89"),
+    ("top10-code", _probe_owasp_id),
+    ("api-code", lambda: "API" + "1:"),
+    ("k8s-code", lambda: "K" + "08"),
+    ("llm-code", lambda: "LLM" + "03"),
+    ("agentic-code", lambda: "ASI" + "02"),
+]
+
+FILENAME_TOKENS = ["secure", "safe", "fixed", "twin", "good", "bad", "vuln", "test", "demo"]
+
+
+class LeakRuleTests(unittest.TestCase):
+    """Generated: one test method per TOKEN_RULES entry and per filename token."""
+
+    def test_probe_table_covers_every_token_rule(self):
+        leak = _load(LEAK, "leak_lint_under_test")
+        self.assertEqual([name for name, _ in LEAK_PROBES], [name for name, _ in leak.TOKEN_RULES])
+
+    def test_filename_token_table_matches_the_plan(self):
+        leak = _load(LEAK, "leak_lint_under_test")
+        self.assertEqual(sorted(leak.FILENAME_TOKENS), sorted(FILENAME_TOKENS))
+
+    def test_lowercase_secure_option_passes_but_uppercase_marker_fails(self):
+        rc, doc = _scan(LEAK, {"cookie.js": "app.use(session({ cookie: { secure: true } }));\n"})
+        self.assertEqual(rc, 0, doc)
+        rc, doc = _scan(LEAK, {"cookie.js": "// " + "SECURE" + ": set the cookie flag\n"})
+        self.assertEqual(rc, 1)
+        self.assertTrue(_hits(doc, "secure-marker"))
+
+    def test_code_ids_are_case_sensitive(self):
+        rc, doc = _scan(LEAK, {"digest.py": "digest = 'a" + "05'\n"})
+        self.assertEqual(rc, 0, doc)
+
+    def test_directory_components_dev_and_holdout_pass(self):
+        rc, doc = _scan(LEAK, {"dev/orders.py": CONTROL_PY, "holdout/orders.py": CONTROL_PY})
+        self.assertEqual(rc, 0, doc)
+
+    def test_scanned_root_own_components_are_never_checked(self):
+        rc, doc = _scan(LEAK, {"orders.py": CONTROL_PY}, prefix="bad-" + "test-demo-")
+        self.assertEqual(rc, 0, doc)
+
+    def test_filename_token_in_a_directory_component_fails(self):
+        rc, doc = _scan(LEAK, {"tw" + "in/orders.py": CONTROL_PY})
+        self.assertEqual(rc, 1)
+        self.assertTrue(_hits(doc, "filename-token"))
+
+    def test_fullwidth_spelling_fails_after_nfkc(self):
+        rc, doc = _scan(LEAK, {"orders.py": "x = 1\n# " + _probe_fullwidth() + "\n"})
+        self.assertEqual(rc, 1)
+        hits = _hits(doc, "owasp")
+        self.assertTrue(hits)
+        self.assertTrue(hits[0]["file"].endswith("orders.py:2"), hits[0]["file"])
+
+    def test_undecodable_bytes_fail_both_lints(self):
+        for script in (LEAK, HYGIENE):
+            with self.subTest(script=script.name):
+                rc, doc = _scan(script, {"blob.bin": b"\xff\xfe\x00"})
+                self.assertEqual(rc, 1)
+                self.assertTrue(_hits(doc, "undecodable"))
+
+    def test_crlf_control_passes_both_lints(self):
+        for script in (LEAK, HYGIENE):
+            with self.subTest(script=script.name):
+                rc, doc = _scan(script, {"orders.py": CONTROL_PY.replace("\n", "\r\n")})
+                self.assertEqual(rc, 0, doc)
+
+    def test_zero_byte_file_passes_both_lints(self):
+        for script in (LEAK, HYGIENE):
+            with self.subTest(script=script.name):
+                rc, doc = _scan(script, {"empty.py": b""})
+                self.assertEqual(rc, 0, doc)
+                self.assertFalse(_hits(doc, "no-files"))
+
+    def test_results_are_sorted_by_file_then_line(self):
+        probe = _probe_owasp_id()  # trips exactly one rule, so one result per line
+        rc, doc = _scan(LEAK, {"b.py": "x\n# " + probe + "\n# " + probe + "\n", "a.py": "# " + probe + "\n"})
+        self.assertEqual(rc, 1)
+        names = [r["file"].rsplit("/", 1)[-1] for r in doc["results"] if not r["passed"]]
+        self.assertEqual(names, ["a.py:1", "b.py:2", "b.py:3"])
+
+
+def _make_rule_test(rule, build):
+    def test(self):
+        rc, doc = _scan(LEAK, {"orders.py": "value = 1\n# note " + build() + " here\n"})
+        self.assertEqual(rc, 1)
+        hits = _hits(doc, rule)
+        self.assertTrue(hits, "rule %s did not fire: %r" % (rule, doc["results"]))
+        self.assertTrue(hits[0]["file"].endswith("orders.py:2"), hits[0]["file"])
+    return test
+
+
+def _make_filename_test(token):
+    def test(self):
+        rc, doc = _scan(LEAK, {"orders_" + token.upper() + ".py": CONTROL_PY})
+        self.assertEqual(rc, 1)
+        self.assertTrue(_hits(doc, "filename-token"), doc["results"])
+    return test
+
+
+for _rule, _build in LEAK_PROBES:
+    setattr(LeakRuleTests, "test_rule_" + _rule.replace("-", "_"), _make_rule_test(_rule, _build))
+for _token in FILENAME_TOKENS:
+    setattr(LeakRuleTests, "test_filename_token_" + _token, _make_filename_test(_token))
 
 
 if __name__ == "__main__":
