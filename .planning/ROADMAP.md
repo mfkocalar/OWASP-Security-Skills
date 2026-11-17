@@ -94,7 +94,7 @@ Full phase detail archived: [milestones/v1.1-ROADMAP.md](milestones/v1.1-ROADMAP
   4. `run_headless.py` on one fixture at a given SHA stages a `git archive` without `benchmark/`, `.planning/` or `.claude/`, runs `claude -p` with `--setting-sources project` and the namespaced skill in a scratch cwd holding only that fixture, rejects any run whose `system/init` event does not show the staged plugin loaded cleanly, writes a manifest (model, CLI version, SHA, fixture hash, loaded skills, cost), and leaves `git status` clean because raw transcripts are gitignored
   5. The `quick_scan` adapter plus `score.py` produce a scored result for every fixture without any model call
 
-**Plans**: 4/9 plans executed
+**Plans**: 5/9 plans executed
 **Wave 1**
 - [x] 12-01-PLAN.md — Scorer core (`score.py`: minimal profile, fenced-block extraction, deterministic matching, Wilson intervals, four views, invalid-run accounting) and the scanner arm (`quick_scan_adapter.py` with the frozen pattern→CWE table) (BENCH-04, BENCH-06)
 - [x] 12-02-PLAN.md — Leak-lint and hygiene check with runtime-built planted probes; repo guards stay green (BENCH-03)
@@ -104,7 +104,7 @@ Full phase detail archived: [milestones/v1.1-ROADMAP.md](milestones/v1.1-ROADMAP
 - [x] 12-04-PLAN.md — Clean-room `run_headless.py` with the harness wrapper, init assertion, scrubbed manifest and gitignored raw outputs, tested with a fake `claude` (BENCH-05)
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 12-05-PLAN.md — Dev fixtures A: invoice-export (needs_validation, canary), orders-api with fulfilment twin, agent-tool-runner, and keys (BENCH-01, BENCH-02)
+- [x] 12-05-PLAN.md — Dev fixtures A: invoice-export (needs_validation, canary), orders-api with fulfilment twin, agent-tool-runner, and keys (BENCH-01, BENCH-02)
 - [ ] 12-06-PLAN.md — Dev fixtures B: notification-worker (needs_validation, canary), profile-service with account-settings twin, storefront/catalog manifests, and keys (BENCH-01, BENCH-02)
 - [ ] 12-07-PLAN.md — Holdout fixtures: cluster-config with ingest twin (needs_validation), billing-sync with ledger twin (canary), session-store, support-chat, and keys (BENCH-01, BENCH-02)
 

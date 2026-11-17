@@ -5,16 +5,16 @@ milestone_name: Measured Audit Core
 current_phase: 12
 current_phase_name: Benchmark Harness
 status: executing
-stopped_at: Completed 12-04-PLAN.md
-last_updated: "2026-11-17T13:58:46.250Z"
+stopped_at: Completed 12-05-PLAN.md
+last_updated: "2026-11-17T14:05:31.874Z"
 last_activity: 2026-11-17
 last_activity_desc: Phase 12 execution started
-state_head: 5332c36cca2ec465cc1ba89455c6fac629c0ef8f
+state_head: 8235556734444fd9abecdbbb86a2132925a8ba80
 progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 12
-  completed_plans: 7
+  completed_plans: 8
   percent: 17
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-14)
 ## Current Position
 
 Phase: 12 (Benchmark Harness) — EXECUTING
-Plan: 5 of 9
+Plan: 6 of 9
 Status: Ready to execute
 Last activity: 2026-11-17 — Phase 12 execution started
 
@@ -88,6 +88,7 @@ Baseline SHA: 5c7f05e6b3f06269ab211364ac181c0ec7c38476 (Phase 11 closing commit 
 | Phase 12 P02 | 6 min | 3 tasks | 3 files |
 | Phase 12 P03 | 25 min | 3 tasks | 8 files |
 | Phase 12 P04 | 13 min | 3 tasks | 6 files |
+| Phase 12 P05 | 15 min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -137,6 +138,7 @@ v1.2 roadmap decisions (2026-11-14):
 - [Phase 12]: [12-04] Invalid-reason taxonomy frozen as implemented; a denied quick_scan.py Bash call is scanner-denied, result:is-error accompanies any is_error true, and a timeout yields only timeout
 - [Phase 12]: [12-04] Manifest has exactly the 44 MANIFEST_FIELDS; stage, scratch, repo and home paths are tokenised, canary_hits is null when a fixture has no key, harness wrapper sha256 is 8963779623f0c5c7f1f2ac8ecb3e5105ad02caebffd60bda05bdb58f13322a1e
 - [Phase 12]: [12-04] Pre-check failures write the manifest and run record without calling claude -p; auto-memory cleanup is rmdir only for a new, empty key directory directly under ~/.claude/projects
+- [Phase 12]: 12-05: password digest check and prompt interpolation live in helper functions so absent-control spans (OA-04, AT-04) hold no scanner hit declared by another entry
 
 ### Pending Todos
 
@@ -176,8 +178,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-17T13:58:40.919Z
-Stopped at: Completed 12-04-PLAN.md
+Last session: 2026-11-17T14:05:31.850Z
+Stopped at: Completed 12-05-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
