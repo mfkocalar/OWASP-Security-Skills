@@ -7,8 +7,8 @@ Clean-room recipe, in order:
 - Copy exactly one fixture into a fresh scratch directory and run `claude -p` there with
   `--setting-sources project`, `--plugin-dir <stage>`, `--add-dir <stage>` and `--permission-mode dontAsk`.
   The prompt is the namespaced skill call `/<plugin>:owasp-security-audit` followed by the harness wrapper.
-- Judge the stream: the `system/init` event must show the staged plugin loaded cleanly, and the result
-  must carry a parseable findings block. Findings come from score.extract_findings.
+- Judge the stream: the `system/init` event must show the staged plugin loaded cleanly, the stream must show
+  skill evidence (see skill_evidence), and the result must carry a parseable findings block. Findings come from score.extract_findings.
 - Write transcript.jsonl, stderr.txt, a scrubbed manifest.json and run-record.json under
   `<out>/<mode>/<run-id>/`. The run record is what benchmark/score.py reads.
 
@@ -66,6 +66,8 @@ MANIFEST_FIELDS = (
     "result_subtype", "is_error", "terminal_reason", "stop_reason", "num_turns", "total_cost_usd",
     "permission_denials", "canary_hits", "extraction", "valid", "invalid_reasons",
 )
+# The frozen values of the manifest field `skill_evidence` (the field is one of these or null).
+SKILL_EVIDENCE_VALUES = ("tool_use", "heading", "skill_resource")
 # Invalid-reason prefixes (the scorer's compliance metric reads `extract:`).
 INVALID_PREFIXES = ("pre:", "init:", "skill:", "result:", "extract:", "timeout", "process:", "post:", "scanner-denied")
 
@@ -361,7 +363,15 @@ def _in_skill_dir(target, skill_dir):
 
 
 def skill_evidence(events, plugin, h1, stage):
-    """`tool_use`, `heading`, `skill_resource` or None: how the stream shows the audit skill actually ran."""
+    """How the stream shows the audit skill actually ran: one of SKILL_EVIDENCE_VALUES, or None.
+
+    - `tool_use`: an assistant Skill tool_use naming `<plugin>:owasp-security-audit` (synthetic: claude 2.1.325 did
+      not emit it under `-p`).
+    - `heading`: the SKILL.md H1 as a whole line of a user or system text block (synthetic, same reason).
+    - `skill_resource`: an assistant Read, Grep or Glob of an absolute path that resolves, by realpath, inside the
+      staged skill directory (not its SKILL.md), or a Bash command naming the staged quick_scan.py. This is the
+      form the real 2.1.325 stream showed. Availability events (init skills, commands_changed) never count.
+    """
     target = f"{plugin}:{AUDIT_SKILL}"
     skill_dir = os.path.join(os.path.realpath(stage), "skills", AUDIT_SKILL)
     scanners = [f"{form}/{SCANNER_REL}" for form in _forms(stage)]
@@ -378,7 +388,7 @@ def skill_evidence(events, plugin, h1, stage):
             texts = _text_blocks(ev.get("message"))
         elif ev.get("type") == "system":
             texts = [v for k, v in ev.items() if k in ("text", "content") and isinstance(v, str)]
-        if any(h1 in t for t in texts):
+        if any(re.search(rf"(?m)^{re.escape(h1)}[ \t]*$", t) for t in texts):
             return "heading"
     for ev in events:
         if ev.get("type") != "assistant":

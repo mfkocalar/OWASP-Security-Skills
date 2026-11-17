@@ -348,6 +348,10 @@ INVALID_MODES = {
     "model-mismatch": ["init:model-mismatch"],
     "version-mismatch": ["init:version-mismatch"],
     "no-skill-invocation": ["skill:not-invoked"],
+    "commands-changed-only": ["skill:not-invoked"],
+    "skill-md-read": ["skill:not-invoked"],
+    "stage-root-read": ["skill:not-invoked"],
+    "relative-reference-read": ["skill:not-invoked"],
     "no-block": ["extract:no-json-block"],
     "rejected-status": ["extract:item-0-fails-minimal-profile"],
     "budget-cap": ["result:error_max_budget_usd", "result:is-error"],
@@ -382,6 +386,11 @@ class InvalidModeTest(RunnerCase):
         self.assertTrue(reasons[0].startswith("extract:json-parse"), reasons)
         self.assertFalse(res.record()["extraction"]["ok"])
 
+    def test_every_reason_in_the_taxonomy_table_has_a_known_prefix(self):
+        for mode, reasons in INVALID_MODES.items():
+            for reason in reasons:
+                self.assertTrue(reason.startswith(runner.INVALID_PREFIXES), (mode, reason))
+
     def test_scanner_denied_keeps_only_the_count_and_tool_names(self):
         res = self.invoke(mode="scanner-denied")
         manifest = res.manifest()
@@ -404,6 +413,20 @@ for _mode, _expected in INVALID_MODES.items():
 
 
 class ValidVariantTest(RunnerCase):
+    def test_a_synthetic_skill_tool_use_counts_as_skill_evidence(self):
+        res = self.invoke(mode="skill-tool-use")
+        self.assertEqual(res.proc.returncode, 0, res.proc.stderr)
+        manifest = res.manifest()
+        self.assertTrue(manifest["valid"])
+        self.assertEqual(manifest["skill_evidence"], "tool_use")
+
+    def test_a_staged_scanner_call_counts_as_skill_resource_evidence(self):
+        res = self.invoke(mode="scanner-call")
+        self.assertEqual(res.proc.returncode, 0, res.proc.stderr)
+        manifest = res.manifest()
+        self.assertTrue(manifest["valid"])
+        self.assertEqual(manifest["skill_evidence"], "skill_resource")
+
     def test_skill_h1_in_a_user_message_counts_as_skill_evidence(self):
         res = self.invoke(mode="skill-h1")
         self.assertEqual(res.proc.returncode, 0, res.proc.stderr)
@@ -435,6 +458,58 @@ class ValidVariantTest(RunnerCase):
         res = self.invoke()
         self.assertFalse(res.manifest()["model_is_alias"])
         self.assertNotIn("alias", res.proc.stderr)
+
+
+def _assistant(name, tool_input):
+    return {"type": "assistant", "message": {"role": "assistant", "content": [
+        {"type": "tool_use", "id": "toolu_unit_1", "name": name, "input": tool_input}]}}
+
+
+class SkillEvidenceUnitTest(unittest.TestCase):
+    """skill_evidence called directly on small event lists built against a temporary stage."""
+
+    H1 = "# OWASP Security Audit"
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.root = Path(os.path.realpath(self._tmp.name))
+        self.stage = self.root / "stage"
+        skill = self.stage / "skills" / "owasp-security-audit"
+        (skill / "references").mkdir(parents=True)
+        (skill / "SKILL.md").write_text(self.H1 + "\n", encoding="utf-8")
+        (skill / "references" / "owasp-urls.json").write_text("{}", encoding="utf-8")
+
+    def evidence(self, events, stage=None):
+        return runner.skill_evidence(events, PLUGIN, self.H1, str(stage or self.stage))
+
+    def test_a_user_text_quoting_the_heading_inside_a_sentence_is_not_heading_evidence(self):
+        quoted = {"type": "user", "message": {"role": "user", "content": [
+            {"type": "text", "text": f"Start with the {self.H1} section."}]}}
+        self.assertIsNone(self.evidence([quoted]))
+        whole_line = {"type": "user", "message": {"role": "user", "content": [
+            {"type": "text", "text": f"intro\n{self.H1}\nbody"}]}}
+        self.assertEqual(self.evidence([whole_line]), "heading")
+
+    def test_a_read_through_a_symlinked_alias_of_the_stage_is_skill_resource(self):
+        alias = self.root / "alias"
+        alias.symlink_to(self.stage, target_is_directory=True)
+        target = str(alias / "skills" / "owasp-security-audit" / "references" / "owasp-urls.json")
+        self.assertEqual(self.evidence([_assistant("Read", {"file_path": target})]), "skill_resource")
+        self.assertEqual(self.evidence([_assistant("Read", {"file_path": target})], stage=alias), "skill_resource")
+
+    def test_grep_and_glob_paths_count_but_the_skill_md_alone_does_not(self):
+        skill_dir = str(self.stage / "skills" / "owasp-security-audit")
+        self.assertEqual(self.evidence([_assistant("Grep", {"path": skill_dir, "pattern": "x"})]), "skill_resource")
+        self.assertEqual(self.evidence([_assistant("Glob", {"path": skill_dir, "pattern": "*"})]), "skill_resource")
+        self.assertIsNone(self.evidence([_assistant("Read", {"file_path": skill_dir + "/SKILL.md"})]))
+
+    def test_a_tool_result_payload_is_never_evidence(self):
+        path = str(self.stage / "skills" / "owasp-security-audit" / "references" / "owasp-urls.json")
+        user = {"type": "user", "message": {"role": "user", "content": [
+            {"type": "tool_result", "tool_use_id": "toolu_unit_1", "content": path}]},
+            "tool_use_result": {"type": "text", "file": {"filePath": path}}}
+        self.assertIsNone(self.evidence([user]))
 
 
 REPLAY_PATH = REPO_ROOT / "tests" / "data" / "stream_replay.jsonl"
@@ -540,7 +615,8 @@ class ManifestTest(RunnerCase):
         self.assertEqual(manifest["mcp_servers_count"], 0)
         self.assertEqual(manifest["hooks_started"], 0)
         self.assertEqual(manifest["model_resolved"], "claude-test-model")
-        self.assertEqual(manifest["skill_evidence"], "tool_use")
+        self.assertEqual(manifest["skill_evidence"], "skill_resource")
+        self.assertIn(manifest["skill_evidence"], runner.SKILL_EVIDENCE_VALUES)
         self.assertTrue(manifest["skill_invoked"])
         self.assertEqual(manifest["split"], "dev")
         self.assertEqual(manifest["permission_mode"], "dontAsk")

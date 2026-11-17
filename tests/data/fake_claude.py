@@ -57,6 +57,7 @@ def result_text(fixture):
 ALIASES = {"haiku": "claude-haiku-5-5"}
 H1_TEXT = "# OWASP Security Audit\n\nThe skill body, as expanded by a slash command."
 CANARY = "ref-abcd-wxyz"
+ZERO_UUID = "00000000-0000-0000-0000-000000000000"
 
 
 def finding_block(fixture, status="confirmed"):
@@ -64,12 +65,42 @@ def finding_block(fixture, status="confirmed"):
     return "```json\n" + json.dumps({"findings": [finding]}) + "\n```"
 
 
+def read_event(path):
+    return {"type": "assistant", "parent_tool_use_id": None, "session_id": ZERO_UUID,
+            "message": {"role": "assistant", "content": [
+                {"type": "tool_use", "id": "toolu_fake_1", "name": "Read", "input": {"file_path": path}}]}}
+
+
 def mutate(mode, events, fixture):
-    """Return (events, exit_code, sleep_s) for a fake mode: a small mutation of the golden stream."""
+    """Return (events, exit_code, sleep_s) for a fake mode: a small mutation of the golden stream.
+
+    The golden stream's evidence event (index 1) is a Read of a staged skill reference, the form the real
+    claude 2.1.325 showed. `skill-tool-use` and `skill-h1` are SYNTHETIC forms that version did not emit under -p.
+    """
     init, skill, text, result = events
     plugin = init["plugins"][0]
-    if mode == "skill-h1":
+    if mode == "skill-h1":  # synthetic: the SKILL.md H1 echoed in a user event
         skill = {"type": "user", "message": {"role": "user", "content": [{"type": "text", "text": H1_TEXT}]}}
+    elif mode == "skill-tool-use":  # synthetic: a Skill tool call, not emitted by claude 2.1.325 under -p
+        skill = {"type": "assistant", "parent_tool_use_id": None, "session_id": ZERO_UUID,
+                 "message": {"role": "assistant", "content": [
+                     {"type": "tool_use", "id": "toolu_fake_1", "name": "Skill",
+                      "input": {"skill": "owasp-security-skills:owasp-security-audit"}}]}}
+    elif mode == "commands-changed-only":  # availability, not invocation: lists every available command
+        names = ["owasp-security-skills:owasp-security-audit", "owasp-security-skills:secure-coding-practices"]
+        skill = {"type": "system", "subtype": "commands_changed", "session_id": ZERO_UUID,
+                 "commands": [{"name": n, "description": "x", "aliases": [], "argumentHint": ""} for n in names]}
+    elif mode == "skill-md-read":
+        skill = read_event("<STAGE>/skills/owasp-security-audit/SKILL.md")
+    elif mode == "stage-root-read":
+        skill = read_event("<STAGE>/README.md")
+    elif mode == "relative-reference-read":
+        skill = read_event("references/owasp-urls.json")
+    elif mode == "scanner-call":
+        command = "python3 <STAGE>/skills/owasp-security-audit/scripts/quick_scan.py <SCRATCH>/<FIXTURE>"
+        skill = {"type": "assistant", "parent_tool_use_id": None, "session_id": ZERO_UUID,
+                 "message": {"role": "assistant", "content": [
+                     {"type": "tool_use", "id": "toolu_fake_1", "name": "Bash", "input": {"command": command}}]}}
     elif mode == "no-skill-invocation":
         skill = None
     elif mode == "no-block":

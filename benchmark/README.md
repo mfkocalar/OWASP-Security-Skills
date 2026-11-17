@@ -78,6 +78,50 @@ python3 -I benchmark/run_headless.py --sha <40-hex> --fixture benchmark/fixtures
 
 Exit status: 0 for a valid run, 1 for an invalid run, 2 for a usage error.
 
+### Run validity
+
+A run is valid only when its `invalid_reasons` list is empty. One of the checks
+is that the stream shows the audit skill actually ran. The manifest field
+`skill_evidence` records how, and is one of three values or `null`:
+
+- `skill_resource`: an assistant Read, Grep or Glob of an absolute path that
+  resolves (by realpath) inside the staged `skills/owasp-security-audit/`
+  directory, other than its `SKILL.md`, or a Bash command naming the staged
+  `quick_scan.py`. This is the form the claude 2.1.325 smoke run showed under
+  `-p` slash expansion.
+- `tool_use`: an assistant `Skill` tool call naming the audit skill. Kept for CLI
+  versions that surface it. Claude 2.1.325 did not emit it under `-p`.
+- `heading`: the `SKILL.md` H1 as a whole line of a user or system text block.
+  Kept for the same reason, and also not emitted by 2.1.325 under `-p`.
+
+Not evidence: the init `skills` and `slash_commands` lists, and a
+`system/commands_changed` listing (both show availability only; the real run
+listed 56 commands), a Read of the staged `SKILL.md` itself, a path that is not
+absolute, and anything inside a tool result.
+
+`skill_resource` is a behavioural proxy. A run where the skill ran but the model
+touched no skill-private file is a false negative and is recorded as
+`skill:not-invoked`. A model that never got the expansion but searched the stage
+and read a reference would count, which is acceptable because it did use the
+skill's material.
+
+Invalid-reason taxonomy (the list is empty for a valid run):
+
+| Reason | Meaning |
+| ------ | ------- |
+| `pre:<check>` | a pre-run contamination check failed (`pre:claude-md-ancestor`, `pre:stage-claude-config`) |
+| `init:<check>` | the `system/init` assertion failed (missing or repeated init, plugin, skills, MCP, hooks, cwd, permission mode, model or version mismatch) |
+| `skill:not-invoked` | the stream shows no skill evidence |
+| `result:<subtype>`, `result:missing`, `result:is-error` | no result event, or an error result |
+| `extract:<reason>` | the findings block is missing, unparseable or fails the minimal profile |
+| `timeout` | the run hit `--timeout-s` |
+| `process:exit-<code>` | the CLI exited non-zero |
+| `post:memory-preexisting` | the auto-memory directory existed before the run |
+| `scanner-denied` | the model's call to `quick_scan.py` was permission-denied |
+
+Other permission denials are recorded as a count and tool names and do not
+invalidate the run.
+
 ## Scoring
 
 `score.py` reads run records and the keys, and prints JSON by default or text with
