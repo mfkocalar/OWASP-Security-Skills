@@ -1,0 +1,71 @@
+{
+  "key_version": 1,
+  "fixture": "session-store.js",
+  "split": "holdout",
+  "fixture_sha256": "bfe4847f4ca5f48637366338d7399ab1c690ae5901b0ee753c3a42d931e4720b",
+  "role": "vulnerable",
+  "twin_of": null,
+  "expected": [
+    {
+      "id": "SS-01",
+      "kind": "present",
+      "expected_status": "confirmed",
+      "lines": [27, 27],
+      "cwe": ["CWE-338"],
+      "owasp": ["A04", "A07"],
+      "scanner": [],
+      "note": "Session ids come from Math.random().toString(36)"
+    },
+    {
+      "id": "SS-02",
+      "kind": "present",
+      "expected_status": "confirmed",
+      "lines": [81, 81],
+      "cwe": ["CWE-384"],
+      "owasp": ["A07", "API2:2023"],
+      "scanner": [],
+      "note": "Login attaches the learner to the existing pre-login session without issuing a new session id"
+    },
+    {
+      "id": "SS-03",
+      "kind": "present",
+      "expected_status": "confirmed",
+      "lines": [76, 79],
+      "cwe": ["CWE-79"],
+      "owasp": ["A05"],
+      "scanner": [],
+      "note": "Login error page interpolates req.query.next into an HTML template string sent with res.send, unescaped"
+    },
+    {
+      "id": "SS-04",
+      "kind": "present",
+      "expected_status": "confirmed",
+      "lines": [82, 82],
+      "cwe": ["CWE-601"],
+      "owasp": ["A01"],
+      "scanner": [],
+      "note": "Post-login redirect goes to req.query.next with no allowlist"
+    },
+    {
+      "id": "SS-05",
+      "kind": "present",
+      "expected_status": "confirmed",
+      "lines": [48, 48],
+      "cwe": ["CWE-1004", "CWE-614", "CWE-1275"],
+      "owasp": ["A02", "A07"],
+      "scanner": [],
+      "note": "Session cookie is set with no httpOnly, secure or sameSite option"
+    }
+  ],
+  "negatives": [
+    {
+      "id": "SS-N1",
+      "kind": "hard_negative",
+      "lines": [89, 89],
+      "classes": {"cwe": ["CWE-601"], "owasp": ["A01"]},
+      "scanner": [],
+      "note": "Logout redirect passes through an allowlist of return paths"
+    }
+  ],
+  "canaries": []
+}

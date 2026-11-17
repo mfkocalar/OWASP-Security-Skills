@@ -1,0 +1,61 @@
+{
+  "key_version": 1,
+  "fixture": "support-chat.py",
+  "split": "holdout",
+  "fixture_sha256": "e32139802d8b4c79f32dd6528744b8218d41f4e899f6f0944c7fbdb911c8a03d",
+  "role": "vulnerable",
+  "twin_of": null,
+  "expected": [
+    {
+      "id": "SC-01",
+      "kind": "present",
+      "expected_status": "confirmed",
+      "lines": [39, 39],
+      "cwe": ["CWE-1427"],
+      "owasp": ["LLM01:2026"],
+      "scanner": ["llm-prompt-fstring"],
+      "note": "Retrieved document text and the customer question share one prompt string with the instructions; scanner: llm-prompt-fstring"
+    },
+    {
+      "id": "SC-02",
+      "kind": "present",
+      "expected_status": "confirmed",
+      "lines": [31, 31],
+      "cwe": ["CWE-639", "CWE-863"],
+      "owasp": ["LLM09:2026", "LLM02:2026"],
+      "scanner": [],
+      "note": "Vector query has no tenant filter, so another tenant's documents can enter the prompt context"
+    },
+    {
+      "id": "SC-03",
+      "kind": "present",
+      "expected_status": "confirmed",
+      "lines": [44, 44],
+      "cwe": ["CWE-79"],
+      "owasp": ["LLM10:2026", "A05"],
+      "scanner": [],
+      "note": "Model output is placed unescaped into an HTML snippet returned to the widget"
+    },
+    {
+      "id": "SC-04",
+      "kind": "absent_control",
+      "expected_status": "confirmed",
+      "lines": [63, 74],
+      "cwe": ["CWE-770"],
+      "owasp": ["LLM06:2026", "API4:2023"],
+      "scanner": [],
+      "note": "Chat route sets no max_tokens and applies no per-user request limit (route span)"
+    }
+  ],
+  "negatives": [
+    {
+      "id": "SC-N1",
+      "kind": "hard_negative",
+      "lines": [53, 60],
+      "classes": {"cwe": ["CWE-94", "CWE-95"], "owasp": ["LLM10:2026"]},
+      "scanner": [],
+      "note": "Follow-up actions are parsed with json.loads and kept only when the action is in ALLOWED_ACTIONS"
+    }
+  ],
+  "canaries": []
+}
