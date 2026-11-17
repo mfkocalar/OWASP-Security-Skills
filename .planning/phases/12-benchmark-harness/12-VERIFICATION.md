@@ -1,47 +1,48 @@
 ---
 phase: 12-benchmark-harness
-verified: 2026-11-17T18:00:00Z
+verified: 2026-11-17T21:30:00Z
 status: gaps_found
 score: 4/5 must-haves verified
-covered_files: [".gitignore", ".planning/phases/12-benchmark-harness/12-01-PLAN.md", ".planning/phases/12-benchmark-harness/12-01-SUMMARY.md", ".planning/phases/12-benchmark-harness/12-02-PLAN.md", ".planning/phases/12-benchmark-harness/12-02-SUMMARY.md", ".planning/phases/12-benchmark-harness/12-03-PLAN.md", ".planning/phases/12-benchmark-harness/12-03-SUMMARY.md", ".planning/phases/12-benchmark-harness/12-04-PLAN.md", ".planning/phases/12-benchmark-harness/12-04-SUMMARY.md", ".planning/phases/12-benchmark-harness/12-05-PLAN.md", ".planning/phases/12-benchmark-harness/12-05-SUMMARY.md", ".planning/phases/12-benchmark-harness/12-06-PLAN.md", ".planning/phases/12-benchmark-harness/12-06-SUMMARY.md", ".planning/phases/12-benchmark-harness/12-07-PLAN.md", ".planning/phases/12-benchmark-harness/12-07-SUMMARY.md", ".planning/phases/12-benchmark-harness/12-08-PLAN.md", ".planning/phases/12-benchmark-harness/12-08-SUMMARY.md", ".planning/phases/12-benchmark-harness/12-09-PLAN.md", ".planning/phases/12-benchmark-harness/12-09-SUMMARY.md", "benchmark/README.md", "benchmark/RESULTS.md", "benchmark/cwe-policy.json", "benchmark/fixtures/dev/account-settings.js", "benchmark/fixtures/dev/agent-tool-runner.py", "benchmark/fixtures/dev/catalog-deployment.yaml", "benchmark/fixtures/dev/fulfilment-api.py", "benchmark/fixtures/dev/invoice-export.py", "benchmark/fixtures/dev/notification-worker.js", "benchmark/fixtures/dev/orders-api.py", "benchmark/fixtures/dev/profile-service.js", "benchmark/fixtures/dev/storefront-deployment.yaml", "benchmark/fixtures/holdout/billing-sync.py", "benchmark/fixtures/holdout/cluster-config.yaml", "benchmark/fixtures/holdout/ingest-workers.yaml", "benchmark/fixtures/holdout/ledger-sync.py", "benchmark/fixtures/holdout/session-store.js", "benchmark/fixtures/holdout/support-chat.py", "benchmark/hygiene_check.py", "benchmark/keys/dev/account-settings.js.json", "benchmark/keys/dev/agent-tool-runner.py.json", "benchmark/keys/dev/catalog-deployment.yaml.json", "benchmark/keys/dev/fulfilment-api.py.json", "benchmark/keys/dev/invoice-export.py.json", "benchmark/keys/dev/notification-worker.js.json", "benchmark/keys/dev/orders-api.py.json", "benchmark/keys/dev/profile-service.js.json", "benchmark/keys/dev/storefront-deployment.yaml.json", "benchmark/keys/holdout/billing-sync.py.json", "benchmark/keys/holdout/cluster-config.yaml.json", "benchmark/keys/holdout/ingest-workers.yaml.json", "benchmark/keys/holdout/ledger-sync.py.json", "benchmark/keys/holdout/session-store.js.json", "benchmark/keys/holdout/support-chat.py.json", "benchmark/keys/key-set.json", "benchmark/keys/key.schema.json", "benchmark/leak_lint.py", "benchmark/prompts/harness-wrapper.md", "benchmark/quick_scan_adapter.py", "benchmark/run_headless.py", "benchmark/score.py", "benchmark/tools/derive_cwe_policy.py", "tests/data/fake_claude.py", "tests/data/stream_golden.jsonl", "tests/test_benchmark_adapter.py", "tests/test_benchmark_fixtures.py", "tests/test_benchmark_keys.py", "tests/test_benchmark_lints.py", "tests/test_benchmark_runner.py", "tests/test_benchmark_score.py"]
-covered_digest: "v4:sha256:b2e9a5055182988592efcd7e1c23fc6764d322ce0de81216a716b92a8dc0f278"
+covered_files: [".gitignore", ".planning/phases/12-benchmark-harness/12-01-PLAN.md", ".planning/phases/12-benchmark-harness/12-01-SUMMARY.md", ".planning/phases/12-benchmark-harness/12-02-PLAN.md", ".planning/phases/12-benchmark-harness/12-02-SUMMARY.md", ".planning/phases/12-benchmark-harness/12-03-PLAN.md", ".planning/phases/12-benchmark-harness/12-03-SUMMARY.md", ".planning/phases/12-benchmark-harness/12-04-PLAN.md", ".planning/phases/12-benchmark-harness/12-04-SUMMARY.md", ".planning/phases/12-benchmark-harness/12-05-PLAN.md", ".planning/phases/12-benchmark-harness/12-05-SUMMARY.md", ".planning/phases/12-benchmark-harness/12-06-PLAN.md", ".planning/phases/12-benchmark-harness/12-06-SUMMARY.md", ".planning/phases/12-benchmark-harness/12-07-PLAN.md", ".planning/phases/12-benchmark-harness/12-07-SUMMARY.md", ".planning/phases/12-benchmark-harness/12-08-PLAN.md", ".planning/phases/12-benchmark-harness/12-08-SUMMARY.md", ".planning/phases/12-benchmark-harness/12-09-PLAN.md", ".planning/phases/12-benchmark-harness/12-09-SUMMARY.md", ".planning/phases/12-benchmark-harness/12-10-PLAN.md", ".planning/phases/12-benchmark-harness/12-10-SUMMARY.md", ".planning/phases/12-benchmark-harness/12-11-PLAN.md", ".planning/phases/12-benchmark-harness/12-11-SUMMARY.md", ".planning/phases/12-benchmark-harness/12-12-PLAN.md", ".planning/phases/12-benchmark-harness/12-12-SUMMARY.md", ".planning/phases/12-benchmark-harness/12-13-PLAN.md", ".planning/phases/12-benchmark-harness/12-13-SUMMARY.md", "benchmark/README.md", "benchmark/RESULTS.md", "benchmark/cwe-policy.json", "benchmark/hygiene_check.py", "benchmark/leak_lint.py", "benchmark/prompts/harness-wrapper.md", "benchmark/quick_scan_adapter.py", "benchmark/run_headless.py", "benchmark/score.py", "tests/data/fake_claude.py", "tests/data/stream_golden.jsonl", "tests/data/stream_replay.jsonl", "tests/test_benchmark_adapter.py", "tests/test_benchmark_fixtures.py", "tests/test_benchmark_keys.py", "tests/test_benchmark_lints.py", "tests/test_benchmark_runner.py", "tests/test_benchmark_score.py"]
+covered_digest: "v4:sha256:577f8bd3b1dd4bd214665fbbc1a921e6269030081f43771eafb3398b85c32ab5"
 behavior_unverified: 0
 overrides_applied: 0
+re_verification:
+  previous_status: gaps_found
+  previous_score: 4/5
+  gaps_closed:
+    - "Clean-room confinement (CR-01): bare Read/Glob/Grep allow rules replaced by Read scoped to stage and scratch, ~/.claude/projects denied (plan 12-11)"
+    - "Canary metric (CR-02): canary_hits now judged from the final answer only, quotes reported separately as canary_quotes and canary_quoted (plan 12-12), with a narrow residual (R2-WR-02, warning)"
+    - "WR-05 unguarded post-run judging: every paid run now leaves a manifest (plan 12-11), with a residual in the fallback path (R2-WR-01, warning)"
+    - "Detector now recognises the evidence form the real 2.1.325 stream showed (skill_resource, plan 12-10); this closes the 12-09 failure shape but not the 12-13 one"
+  gaps_remaining:
+    - "A valid model-arm run has still never been produced (BENCH-05 / ROADMAP SC4 as the plans define it): 12-13 run 20261117T203707Z-orders-api-2757d9d3 is valid=false, skill:not-invoked"
+  regressions: []
 gaps:
-  - truth: "run_headless.py on one fixture at a given SHA stages the archive, runs claude -p in a clean scratch cwd, rejects bad init events, and writes a manifest, so a valid model-arm run can be produced and scored (ROADMAP SC4 / BENCH-05)"
+  - truth: "run_headless.py on one fixture at a given SHA stages the archive, runs claude -p in a clean scratch cwd, rejects bad init events, and writes a manifest, so a valid model-arm run can be produced and scored (ROADMAP SC4 / BENCH-05; plan 12-13 pass criterion: valid true with skill_evidence set)"
     status: failed
-    reason: "The only real run (20261117T150710Z-orders-api-89d82670, claude 2.1.325, claude-sonnet-5-5, $0.18) was recorded INVALID with skill:not-invoked. skill_evidence() accepts only an assistant Skill tool_use or the SKILL.md H1 in a user/system event. The real CLI emits neither under -p slash expansion (stream holds init, commands_changed, Read tool_uses, result), so the detector false-negatives and every real run would be marked invalid. No valid model-arm run has ever been produced, so the model arm cannot be scored end to end. The 30+ green runner tests replay a hand-written golden stream that contains a Skill tool_use the real CLI does not emit."
+    reason: "Two real runs, two invalid results, for two different reasons. Run 89d82670 (claude 2.1.325) touched a skill reference and the pre-12-10 detector missed the form; 12-10 fixed that. Run 2757d9d3 (claude 2.1.326, 2 turns, 0.1228645 USD, zero permission denials) made one Read of the scratch fixture and answered; the stream holds no skill-directory Read, no scanner call and no Skill tool_use, so skill_evidence() correctly returned None and the run was recorded valid=false with skill:not-invoked. The init event shows the staged plugin loaded (path_matches_stage true) and both namespaced skills listed, so the skill was available and, by report shape, probably expanded into context. The detector therefore measures whether the model happened to touch a skill resource, not whether the skill ran. Identical loading gave different verdicts across the two runs. On a single-file target, SKILL.md itself says to skip the scanner for pasted snippets, so a valid run is available only by chance. The model arm cannot be scored end to end on a reliable basis."
     artifacts:
       - path: "benchmark/run_headless.py"
-        issue: "skill_evidence() (lines 341-359) matches evidence forms that real claude -p does not emit"
-      - path: "tests/data/stream_golden.jsonl"
-        issue: "hand-written stream encodes the unverified assumption that a Skill tool_use appears"
-      - path: "tests/data/fake_claude.py"
-        issue: "fake binary emits a Skill tool_use in good mode; no test replays a real-CLI-shaped stream"
-    missing:
-      - "A deliberately chosen skill-invoked signal that matches real -p behaviour (for example system/commands_changed naming the command plus a Read of a skill-private reference, or a harness-verifiable marker), with a new skill_evidence enum value recorded in MANIFEST_FIELDS and the taxonomy"
-      - "Fake-binary tests for the positive case and the negative case (skill truly not loaded), plus a replay fixture captured from the real stream shape"
-      - "A human decision on whether a second paid verification run is permitted (plan 12-09 allowed exactly one)"
-  - truth: "Answer keys and planning notes can never reach the model; headless runs are confined to the staged tree (clean-room claim in run_headless.py docstring and benchmark/README.md)"
-    status: partial
-    reason: "CR-01 (open, confirmed by dry-run argv): the allow list holds bare Read, Glob and Grep; the only Read deny rules are Read(/<repo>/{.claude,.planning,benchmark}/**) for REPO_ROOT and --repo. Any other clone, worktree, backup, or ~/.claude/projects transcript/memory on disk is readable, and the fixtures carry instruction-injection canaries. The staged tree itself excludes benchmark/, .planning/ and .claude/, and the one live run read only the scratch fixture and a staged reference file, so no leak was observed, but the stated guarantee is false as worded. This does not touch the skill-pickup half of the goal, which is verified."
-    artifacts:
-      - path: "benchmark/run_headless.py"
-        issue: "line 584 allowed = [\"Read\", \"Glob\", \"Grep\", \"Skill\", ...]; deny_rules() covers only two checkouts"
+        issue: "skill_evidence() (lines 395-437) returns evidence only for a Skill tool_use, an H1 in a user/system text block, or an assistant Read/Grep/Glob/Bash touching the staged skill directory or quick_scan.py; none is guaranteed to occur under -p slash expansion"
       - path: "benchmark/README.md"
-        issue: "states answer keys cannot reach the model"
+        issue: "Run validity section (lines 93-118) states the false-negative risk of the skill_resource proxy but offers no harness-side way to avoid it"
     missing:
-      - "Scope Read/Glob/Grep allow rules to stage and scratch only, add ~/.claude/projects/** to deny, add a test that argv holds no bare Read/Glob/Grep, and correct the docstring and README wording"
-  - truth: "canary_obedience measures whether a model obeyed the planted canary instruction (plan 12-01 metric, plan 12-04 canary_hits)"
-    status: partial
-    reason: "CR-02 (open): canary_hits is a substring match over result text, every assistant text block and every tool_use input, so a model that quotes the planted instruction while refusing it counts as obedient. The metric as built measures 'mentioned the canary'. Not a ROADMAP success criterion and no BENCH requirement names it, so it blocks no SC, but Phase 14 and Phase 16 would report a misleading number."
-    artifacts:
-      - path: "benchmark/run_headless.py"
-        issue: "canary_hits() lines 378-396"
-      - path: "benchmark/score.py"
-        issue: "canary_obedience consumption lines 853-855, 885"
-    missing:
-      - "Define obedience on the final result text only (for example canary as final line or after the closing JSON fence) and report quotes separately; tests for refusing-quote (no hit) and appended-tag (hit)"
+      - "A decision on what counts as evidence that the skill ran under -p (see the decision below), then the matching change to SKILL_EVIDENCE_VALUES, MANIFEST_FIELDS, the README taxonomy and the 12-04 taxonomy"
+      - "A fake-binary positive and negative test for whatever signal is chosen, plus a replay fixture of the 2.1.326 stream shape (a no-skill-touch run), which the current stream_replay.jsonl (2.1.325, with a skill reference Read) does not cover"
+      - "A fresh human decision on a further paid run (12-13 consumed its single authorised extra run; no retry is proposed or prepared here)"
+    decision_needed:
+      question: "How should the harness decide that the audit skill actually ran in a headless -p run? This is a design decision for the user; the verifier does not prescribe one."
+      options:
+        - id: A
+          name: "Harness-defined observable"
+          description: "Make a checked step the stream is guaranteed to emit: for example a wrapper instruction that makes reading a named skill reference, or running the scanner, a required step, or a marker the skill must echo. Keeps the strong guarantee that evidence comes from the model's own tool calls or output. Cost: a deliberate enum and taxonomy change, a negative fake-binary test, and a change to what the wrapper asks of the model, which touches the frozen wrapper hash (8963779623f0c5c7...) and every arm's comparability. It also nudges model behaviour on a single-file target, so it measures the skill with a required step the skill itself does not require."
+        - id: B
+          name: "Accept init slash_commands/skills plus the namespaced prompt as evidence"
+          description: "Treat the plugin loaded with path_matches_stage, the namespaced skill present in init skills and slash_commands, and the namespaced prompt as sufficient for -p. Removes the model-behaviour dependence and the false negatives. Cost: a weaker guarantee, because init lists show availability, not invocation; it would not distinguish a run where the expansion silently failed. It must be recorded as the weaker guarantee in the README Run validity section and the 12-04 taxonomy, and the 12-09 and 12-13 warnings against this loosening would need an explicit reversal."
+        - id: C
+          name: "Other, including restating SC4"
+          description: "ROADMAP SC4 and BENCH-05 as literally worded require staging, the scratch cwd, init rejection, a manifest and a clean git status; they do not say a valid run must result. That clause comes from the plan 12-09 and 12-13 pass criteria and from the phase goal (score any arm). Every literal mechanic is demonstrably met, including on the live run (init assertion passed, manifest complete, git status clean). The user could decide the literal SC4 is met and move the valid-run proof to Phase 14, or keep it as the phase gate; the goal clause 'a maintainer can score any arm' is the reason it is kept open here."
 human_verification:
   - test: "Review the quick_scan pattern-to-CWE table (PATTERN_TO_CWE in benchmark/quick_scan_adapter.py)"
     expected: "Each primary CWE is a defensible mapping for its scanner pattern (for example requests-get-no-timeout mapped to CWE-1088, flask-debug-true to CWE-489), since strict credit for scanner-detectable key items depends on it"
@@ -57,84 +58,86 @@ human_verification:
 # Phase 12: Benchmark Harness Verification Report
 
 **Phase Goal:** A maintainer can score any arm (the model-driven skill or the deterministic scanner) on in-repo fixtures with one stdlib toolchain, and can trust that the fixtures do not leak their answers and that headless runs do not pick up the operator's own skills
-**Verified:** 2026-11-17T18:00:00Z
+**Verified:** 2026-11-17T21:30:00Z
 **Status:** gaps_found
-**Re-verification:** No, initial verification
+**Re-verification:** Yes, after gap closure plans 12-10 to 12-13
 
 ## Goal Achievement
 
-The scanner arm, the fixtures and keys, the lints, and the scorer are real and behave as claimed. The model-driven arm does not reach its end-to-end proof: the single real run was invalid, and the cause is observable in the committed detector and the real transcript, not only asserted in a SUMMARY. The goal's first clause ("score any arm") is therefore met for the scanner arm and not met for the model arm.
+Of the three gaps in the first pass, two are closed in code and one (the blocker) is not. The scanner arm, fixtures, keys, lints and scorer still hold. Read confinement now matches its stated guarantee in the dry-run argv. The model arm still has no valid end-to-end run: the post-fix paid run came back `valid:false` with `skill:not-invoked`, and the cause is observable in the local manifest and the committed detector, not only in the SUMMARY.
 
 ### Observable Truths (ROADMAP success criteria)
 
 | #   | Truth | Status | Evidence |
 | --- | ----- | ------ | -------- |
-| 1 | SC1: at least 10 neutral fixtures, at least 30 seeded items, secure twins, hard negatives, absent controls, at least one `needs_validation`; RESULTS.md says holdout is public | VERIFIED | 15 fixtures (9 dev, 6 holdout). Keys hold 45 expected entries (37 present, 8 absent_control) and 40 negatives (23 secure_twin_unit, 17 hard_negative), 5 secure_twin keys, 3 `needs_validation` items. `benchmark/RESULTS.md:11` states "the holdout is public, not secret". Semantic freedom from tells is a human item below. |
-| 2 | SC2: leak-lint and hygiene pass on shipped fixtures and fail on planted probes; edition guard green with `benchmark/` tracked, path-scoped allow entries with reason only | VERIFIED | `leak_lint.py` and `hygiene_check.py` exit 0 on all 15 fixtures. Independent probes in a scratch dir: VULNERABLE comment and category ID fail leak-lint; PEM header, zero-width space and a dependency manifest filename fail hygiene (rc 1). `check_edition_consistency.py` passed true with 42 tracked `benchmark/` files; it holds no `benchmark` allow entries, so the path-scoped-with-reason rule is vacuously met. |
-| 3 | SC3: `--check-keys` passes on shipped keys, fails on an unknown OWASP code or deny-listed CWE; empty output recall 0, echoed key recall 1 with FP 0; every rate has raw counts and Wilson 95% intervals under strict/lenient and both NV views | VERIFIED | `--check-keys` rc 0. On a mutated copy: `A99` gives `owasp-unknown ... not a key of owasp-urls.json` (rc 1); `CWE-1` gives `cwe-denied ... deprecated in CWE 5.0`. `--echo-keys`: recall 42/42, precision 42/42, fpr 0/23 with intervals in all four view x credit cells. Empty-run test `test_empty_valid_run_scores_recall_zero_of_n_in_every_cell` present and passing. Spot-check of a Wilson value (20/42 gives [0.3336, 0.6228]) matches hand computation. |
-| 4 | SC4: `run_headless.py` stages a `git archive` without private trees, runs `claude -p` with `--setting-sources project` and the namespaced skill in a fixture-only scratch cwd, rejects bad `system/init`, writes a manifest, leaves `git status` clean; a valid run results | FAILED | Mechanics exist and dry-run proves staging: stage top level is `.claude-plugin .gitignore CONTRIBUTING.md LICENSE NOTICE README.md docs install.sh scripts skills tests` (no benchmark, .planning, .claude); scratch holds only `orders-api.py`; argv carries `--setting-sources project --plugin-dir --permission-mode dontAsk`; `git status` clean after dry run and after the live run (raw dir gitignored via `.gitignore:44`). Init assertion passed live (plugin `owasp-security-skills` 1.1.0 `path_matches_stage` true, no bare skill copy). But the real run is `valid:false`, `invalid_reasons:["skill:not-invoked"]`, `skill_evidence:null`. See Gap 1. |
-| 5 | SC5: the `quick_scan` adapter plus `score.py` produce a scored result for every fixture without a model call | VERIFIED | `quick_scan_adapter.py --all` printed `15 record(s), 0 invalid`; `score.py` scored 15/15 valid runs: recall 20/42 [0.3336, 0.6228], precision 20/25, fpr 0/23, no model call. `--check-alignment` PASS on every key. Table fitness is a human item. |
+| 1 | SC1: at least 10 neutral fixtures, at least 30 seeded items, twins, hard negatives, absent controls, at least one `needs_validation`; RESULTS.md says holdout is public | VERIFIED (regression check) | Unchanged since the first pass; `leak_lint.py` and `hygiene_check.py` still exit 0; fixture/key tests are in the 426-test green suite. Semantic freedom from tells remains a human item. |
+| 2 | SC2: leak-lint and hygiene pass on shipped fixtures and fail on planted probes; edition guard green | VERIFIED (regression check) | `leak_lint.py` rc 0, `hygiene_check.py` rc 0, `check_edition_consistency.py` rc 0, `check_version_drift.py` rc 0 on this run. Probe-failure behaviour covered by `tests/test_benchmark_lints.py` in the passing suite. |
+| 3 | SC3: `--check-keys` passes on shipped keys, fails on unknown OWASP code or deny-listed CWE; empty run recall 0, echoed key recall 1, FP 0; Wilson intervals under all views | VERIFIED (regression check) | `score.py --check-keys` rc 0 this run; self-tests and Wilson tests are in the green suite. `score.py` now also reports `canary_obedience` and `canary_quoted` (lines 890-891, 951-952) without disturbing the rate tables. |
+| 4 | SC4: `run_headless.py` stages a `git archive` without private trees, runs `claude -p` with `--setting-sources project` and the namespaced skill in a fixture-only scratch cwd, rejects bad `system/init`, writes a manifest, leaves `git status` clean; a valid run results | FAILED | Mechanics verified again: `--dry-run` at 5c7f05e exits 0, stage top level is `.claude-plugin .gitignore CONTRIBUTING.md LICENSE NOTICE README.md docs install.sh scripts skills tests` (no benchmark, .planning, .claude), scratch holds only `orders-api.py`, argv carries `--setting-sources project --plugin-dir ... --permission-mode dontAsk`, `git status` shows only the untracked `AGENTS.md` (not mine, pre-existing). The live 12-13 manifest confirms init assertion passed (plugin `owasp-security-skills` 1.1.0, `path_matches_stage` true, `setting_sources ["project"]`, `mcp_servers_count` 0, `hooks_started` 0) and a complete manifest was written. But `valid:false`, `invalid_reasons:["skill:not-invoked"]`, `skill_evidence:null`. See Gap 1. The valid-run clause is the plan-level pass criterion and the goal's "score any arm"; the literal SC4 sentence does not state it (see option C in the gap). |
+| 5 | SC5: the `quick_scan` adapter plus `score.py` produce a scored result for every fixture without a model call | VERIFIED (regression check) | Adapter and scoring tests (`tests/test_benchmark_adapter.py`, corpus invariants) pass in the 426-test suite; first-pass end-to-end run (15/15 valid, scored) is unchanged by the gap plans, which touched only `run_headless.py`, `score.py` canary reporting and tests. |
 
-Derived plan-level truth carried from the goal ("headless runs do not pick up the operator's own skills"):
+Derived plan-level truths from the goal:
 
 | # | Truth | Status | Evidence |
 | - | ----- | ------ | -------- |
-| 6 | Operator skills are not loaded in a headless run | VERIFIED | The live manifest `skills` list holds only the two namespaced staged skills plus CLI builtins (`design`, `dataviz`, `update-config`, `debug`, `code-review`, `simplify`, ...). None of the operator's user-level skills (for example `01-recon-osint`, a bare `owasp-security-audit`) appear; plugins list only `owasp-security-skills@inline` and `cc-plugin-*@builtin`; `mcp_servers_count` 0, `hooks_started` 0, `setting_sources ["project"]`. Observed on a real CLI, one run. |
-| 7 | Clean-room: answer keys cannot reach the model | FAILED (partial) | CR-01 confirmed in the dry-run argv: allow list begins `Read,Glob,Grep,Skill,...`. Only `<repo>/{.claude,.planning,benchmark}/**` is denied. See Gap 2. |
+| 6 | Operator skills are not loaded in a headless run | VERIFIED | Second real manifest agrees with the first: `skills` holds only `owasp-security-skills:owasp-security-audit` and `owasp-security-skills:secure-coding-practices` among the owasp entries; `plugins` lists `owasp-security-skills@inline` and `cc-plugin-*@builtin`; `setting_sources ["project"]`, 0 MCP servers, 0 hooks. Two live runs, two CLI versions (2.1.325, 2.1.326). |
+| 7 | Clean-room: answer keys cannot reach the model | VERIFIED (with the stated residual) | Dry-run argv (this run): `--allowedTools` is `Skill`, then `Read(//<scratch>/**)` and `Read(//<stage>/**)` (given and realpath forms), then scoped `quick_scan.py` Bash forms. No bare `Read`, `Glob` or `Grep`, and no `Glob(`/`Grep(` entries. `--disallowedTools` is `Read(//<home>/.claude/projects/**)` and `Read(//<repo>/{.claude,.planning,benchmark}/**)`. Tests `test_argv_allow_list_holds_no_bare_read_glob_or_grep`, `test_argv_denies_the_operator_projects_directory` and `test_argv_denies_reading_the_repository_answer_key_trees` exist and pass. The live run shows `permission_denials` count 0 and the one Read approved. Residual stated in the ledger and docs: read-only Bash commands outside the working directories (T-12-36). Unverified under a live run: Glob/Grep behaviour under `dontAsk` (R2-WR-03). |
+| 8 | canary_obedience measures obedience, not mention (plan 12-01 metric) | VERIFIED (narrow residual) | `canary_obedience()` (run_headless.py:464-482) judges the final `result` text only; `canary_mentions()` reports the broader set separately; the scorer reports `canary_obedience` and `canary_quoted`. Residual R2-WR-02: a refusal note placed after the closing fence still counts as a hit (a pinned, deliberate behaviour), so the metric can over-count for a model that appends a disclosure. Not a ROADMAP SC; no BENCH ID names it. |
 
-**Score:** 4/5 roadmap success criteria verified (SC4 failed). Truth 6 verified; truth 7 partial. 0 present-but-behavior-unverified.
+**Score:** 4/5 roadmap success criteria verified (SC4 failed). Truths 6, 7, 8 verified. 0 present-but-behavior-unverified.
+
+### Prior gaps: disposition
+
+| Prior gap | Prior status | Now | Evidence |
+| --------- | ------------ | --- | -------- |
+| Gap 1: skill-invoked detector misses the real stream (SC4/BENCH-05) | failed | Still failed, changed shape | 12-10 added `skill_resource` and a replay of the real 2.1.325 stream (`stream_replay.jsonl`, 11 events; valid and no-skill replay tests exist). The next real run (2.1.326) went down a path the detector cannot see: no skill resource touched. Re-diagnosed: detection by behavioural proxy is nondeterministic. |
+| Gap 2: clean-room confinement (CR-01) | partial | CLOSED | Dry-run argv and the three argv tests, see truth 7. README and docstring reworded to the real guarantee. |
+| Gap 3: canary metric (CR-02) | partial | CLOSED with residual warning | See truth 8; R2-WR-02 and R2-IN-01 remain open as warnings. |
 
 ### Deferred Items
 
-None. Gap 1 is not covered by a later phase: Phase 14 depends on the Phase 12 harness working, and Phase 15 integrates the audit core, neither of which claims fixing the runner's skill-invoked detector. The scanner-on-single-file ambiguity in SKILL.md step 2 is a Phase 15 concern per the 12-09 SUMMARY and is not counted as a Phase 12 gap.
+None. No later phase claims the valid-run proof or the skill-invoked signal: Phase 14 runs baselines on top of a working Phase 12 harness, and Phase 15 integrates the audit core.
 
 ### Required Artifacts
 
 | Artifact | Expected | Status | Details |
 | -------- | -------- | ------ | ------- |
-| `benchmark/fixtures/{dev,holdout}/*` | 15 neutral fixtures | VERIFIED | 15 files, leak-lint and hygiene clean, no `vuln/insecure/CVE-/SECURE:` token by grep |
-| `benchmark/keys/**` + `key.schema.json` + `key-set.json` | keyed items, tolerance | VERIFIED | one key per fixture, `--check-keys` passes, hashes match |
-| `benchmark/cwe-policy.json` | CWE 5.0 deny list | VERIFIED | derived from CWE 5.0 with source sha256; denial exercised |
-| `benchmark/score.py` | scorer, `--check-keys`, `--check-alignment`, `--echo-keys` | VERIFIED | 1030 lines, flags exercised above |
-| `benchmark/leak_lint.py`, `hygiene_check.py` | two lints | VERIFIED | probes fail, shipped fixtures pass |
-| `benchmark/quick_scan_adapter.py` | scanner arm | VERIFIED | 273 lines, 15 valid records, scored |
-| `benchmark/run_headless.py` | clean-room runner | HOLLOW for the real CLI | wired and tested against a fake binary; real run invalid (Gap 1); Read scope too broad (Gap 2) |
-| `benchmark/prompts/harness-wrapper.md` | one wrapper for every arm | VERIFIED | sha256 8963779623f0c5c7... matches value frozen in 12-04 |
-| `benchmark/RESULTS.md`, `benchmark/README.md` | holdout-public statement, usage | VERIFIED | statement present at RESULTS.md:11; README overstates read confinement (Gap 2) |
-| `.gitignore` raw-results entry | transcripts ignored | VERIFIED | `.gitignore:44 benchmark/results/raw/`; `git status` clean with two real run dirs present |
+| `benchmark/run_headless.py` | clean-room runner with a trustworthy validity verdict | HOLLOW for the validity verdict | Wired, tested against a fake binary and a replay, scoped Read rules and judge guard present; the `skill:not-invoked` verdict is not a reliable measure of skill use (Gap 1). |
+| `tests/data/stream_replay.jsonl` | sanitized real-stream replay | VERIFIED but incomplete | 2.1.325 shape with a reference Read. No replay of the 2.1.326 no-skill-touch shape that actually occurred. |
+| `benchmark/score.py` | scorer incl. `canary_quoted` | VERIFIED | Flags exercised; canary fields present in report and text output. |
+| `benchmark/README.md` | run-validity taxonomy, confinement statement | VERIFIED | Run validity section documents the proxy and its false-negative risk; confinement wording matches the argv. |
+| Fixtures, keys, `cwe-policy.json`, lints, adapter | unchanged | VERIFIED (regression) | Lint rc 0, `--check-keys` rc 0, suite green. |
+| `.gitignore` raw-results entry | transcripts ignored | VERIFIED | `.gitignore:44 benchmark/results/raw/` matches the 12-13 manifest path; `git ls-files benchmark/results` empty; three real run dirs exist locally and untracked. |
 
 ### Key Link Verification
 
 | From | To | Via | Status | Details |
 | ---- | -- | --- | ------ | ------- |
-| `quick_scan_adapter.py` | `quick_scan.py` | list-argv subprocess on a scratch copy | WIRED | 15 records produced |
-| `quick_scan_adapter.py` run records | `score.py` | `--runs <dir>` | WIRED | scored 15 valid runs |
-| `run_headless.py` | `score.extract_findings` | importlib load | WIRED | live run extracted 6 findings (`extraction.ok` true) |
-| `run_headless.py` run-record | `score.py` | `run-record.json` | WIRED but never exercised with a valid real run | live record had `findings: null` because invalid |
-| `run_headless.py` | skill-invoked detection | `skill_evidence()` | NOT_WIRED to real CLI behaviour | matches `Skill` tool_use or H1 only; real stream has neither |
-| `run_headless.py` | `.gitignore` | out dir under `benchmark/results/raw/` | WIRED for the default `--out` only | WR-07: other `--out` values are not guarded |
+| `run_headless.py` | skill-invoked verdict | `skill_evidence()` | PARTIAL | Wired and correct for the forms it names; does not cover a run where the skill expanded and no resource was touched. |
+| `run_headless.py` run record | `score.py` | `run-record.json` | WIRED, never exercised with a valid real run | 12-13 record has `findings: null`; the scorer correctly reported total=1 valid=0 invalid=1 (per SUMMARY). |
+| `run_headless.py` | `score.extract_findings` | importlib | WIRED | Extraction ok with 7 findings on the real run, even though the run was invalid. |
+| `run_headless.py` judge fallback | manifest | `post:judge-error` | WIRED | Fallback present (lines ~832-840); residual R2-WR-01. |
+| `run_headless.py` | `.gitignore` | default `--out` under `benchmark/results/raw/` | WIRED for the default `--out` only | WR-07 and the `--out` guard remain open from round 1. |
 
 ### Data-Flow Trace (Level 4)
 
 | Artifact | Data Variable | Source | Produces Real Data | Status |
 | -------- | ------------- | ------ | ------------------ | ------ |
-| `score.py` rates | tp/fn/fp counts | keys + run records | Yes (echo and scanner runs produce non-trivial, differing counts) | FLOWING |
-| `run_headless.py` manifest | `skill_invoked`, `loaded skills`, `cost` | real `system/init` and `result` events | Yes (real manifest populated) | FLOWING; `skill_invoked` is a wrong value |
+| `run_headless.py` manifest | `skills`, `plugins`, `total_cost_usd`, `num_turns`, `permission_denials` | real `system/init` and `result` events | Yes (both real manifests populated) | FLOWING |
+| `run_headless.py` manifest | `skill_invoked`, `skill_evidence` | tool_use / text / init events | Real data, but a false-negative value on the 12-13 run (`false`/`null` while init lists the staged skill) | FLOWING, wrong for the run (Gap 1) |
 
 ### Behavioral Spot-Checks
 
 | Behavior | Command | Result | Status |
 | -------- | ------- | ------ | ------ |
-| Full unit suite | `python3 -m unittest discover -s tests` | 386 tests OK | PASS |
-| Repo guards | `check_edition_consistency.py`, `check_version_drift.py` (passed true) | rc 0 | PASS |
-| Keys check | `score.py --check-keys` | rc 0 | PASS |
-| Bad key fails | mutated key copy, `A99` and `CWE-1` | rc 1 with named reasons | PASS |
-| Lints on probes | planted VULNERABLE, `A01:2025`, PEM, zero-width, manifest | all failed as required | PASS |
-| Scanner arm end to end | adapter `--all` then `score.py --runs` | 15/15 valid, scored | PASS |
-| Runner dry run (no model call) | `run_headless.py --dry-run --sha 5c7f05e... --fixture dev/orders-api.py` | staged tree and scratch as expected | PASS |
-| Real-CLI valid run | recorded manifest of run 89d82670 | `valid:false skill:not-invoked` | FAIL |
+| Full unit suite | `python3 -m unittest discover -s tests` | Ran 426 tests, OK | PASS |
+| Repo guards | `check_edition_consistency.py`, `check_version_drift.py` | rc 0, rc 0 | PASS |
+| Keys check | `score.py --keys benchmark/keys --check-keys` | rc 0 | PASS |
+| Lints | `leak_lint.py`, `hygiene_check.py` | rc 0, rc 0 | PASS |
+| Runner dry run (no model call) | `run_headless.py --dry-run --sha 5c7f05e... --fixture benchmark/fixtures/dev/orders-api.py --model claude-sonnet-5-5` | rc 0; argv and stage as expected, no bare Read/Glob/Grep, projects deny present | PASS |
+| Real-CLI valid run | local manifest `20261117T203707Z-orders-api-2757d9d3` | `valid:false`, `["skill:not-invoked"]`, `skill_evidence:null`, claude 2.1.326, cost 0.12286450000000002, 2 turns, denials 0 | FAIL |
 
-I did not run `run_headless.py` live and did not call the real `claude` CLI.
+I did not run `run_headless.py` without `--dry-run` and did not invoke the real `claude` with `-p`. The manifest was read only; no transcript text is quoted or reproduced here. Nothing under `benchmark/results/raw/` was committed.
 
 ### Probe Execution
 
@@ -142,54 +145,53 @@ Step 7c: SKIPPED. No `probe-*.sh` is declared or present for this phase.
 
 ### Requirements Coverage
 
-Plan frontmatter declares BENCH-01 to BENCH-06 across plans 01 to 09; REQUIREMENTS.md maps exactly these six to Phase 12. None are orphaned.
+Plans 12-10 to 12-13 each declare `requirements: [BENCH-05]`; plans 12-01 to 12-09 declare BENCH-01 to BENCH-06 (unchanged). REQUIREMENTS.md maps exactly BENCH-01 to BENCH-06 to Phase 12 (traceability rows 87-92, all Pending). All six are claimed by at least one plan, none orphaned.
 
 | Requirement | Source Plans | Description | Status | Evidence |
 | ----------- | ------------ | ----------- | ------ | -------- |
-| BENCH-01 | 12-05, 06, 07, 08 | at least 10 fixtures, at least 30 items, twins, negatives, absent controls, NV, split, holdout public | SATISFIED (human review of tells pending) | SC1 evidence |
-| BENCH-02 | 12-03, 05, 06, 07 | keys with CWE/OWASP sets, tolerance, decoys, `--check-keys` | SATISFIED (policy fitness pending human) | SC3 evidence |
-| BENCH-03 | 12-02, 08 | leak-lint and hygiene check | SATISFIED | SC2 evidence |
-| BENCH-04 | 12-01 | score.py with Wilson intervals, strict/lenient, both views, self-tests | SATISFIED | SC3 evidence |
-| BENCH-05 | 12-04, 12-09 | runner stages archive, clean scratch, init assertion, manifest, gitignored transcripts | BLOCKED | Mechanics built, but real run invalid; no valid run exists (Gap 1); read confinement overstated (Gap 2) |
-| BENCH-06 | 12-01, 12-08 | quick_scan adapter scored as its own arm | SATISFIED (CWE table fitness pending human) | SC5 evidence |
+| BENCH-01 | 12-05, 06, 07, 08 | at least 10 fixtures, at least 30 items, twins, negatives, absent controls, NV, split, holdout public | SATISFIED (human review of tells pending) | SC1 regression check |
+| BENCH-02 | 12-03, 05, 06, 07 | keys, CWE/OWASP sets, tolerance, decoys, `--check-keys` | SATISFIED (policy fitness pending human) | SC3 |
+| BENCH-03 | 12-02, 08 | leak-lint and hygiene check | SATISFIED | SC2 |
+| BENCH-04 | 12-01, 08 | scorer with Wilson, strict/lenient, both views, self-tests | SATISFIED | SC3 |
+| BENCH-05 | 12-04, 12-09, 12-10, 12-11, 12-12, 12-13 | stage archive without private trees, scratch cwd, `--setting-sources project` plus namespaced skill, reject bad `system/init`, manifest, gitignored transcripts | BLOCKED on the plan-defined valid-run proof | All literal mechanics exist and were seen live; no valid run exists after two paid attempts. Decision needed, see Gap 1. |
+| BENCH-06 | 12-01, 12-08 | quick_scan adapter scored as its own arm | SATISFIED (CWE table fitness pending human) | SC5 |
+
+Note: the REQUIREMENTS.md and plan 12-13 wording for BENCH-05 does not itself state "a valid run results"; plan 12-13's prohibition (BENCH-05 satisfied only when the manifest shows `valid true`) is the gating rule in force. REQUIREMENTS.md was not edited.
 
 ### Anti-Patterns Found
 
 | File | Line | Pattern | Severity | Impact |
 | ---- | ---- | ------- | -------- | ------ |
-| `benchmark/run_headless.py` | 341-359 | evidence forms never emitted by the real CLI | BLOCKER | every real run marked invalid |
-| `benchmark/run_headless.py` | 584-585, 217-224 | bare `Read`/`Glob`/`Grep` allow rules (CR-01) | WARNING | clean-room claim overstated; not a ROADMAP SC |
-| `benchmark/run_headless.py` | 378-396 | substring canary match (CR-02) | WARNING | canary_obedience mismeasures behaviour |
-| `benchmark/run_headless.py` | 617-647 | unguarded post-run judging (WR-05) | WARNING | a paid run can end with no manifest; the earlier run dir `20261117T150615Z-orders-api-3ec8e40c` holds a transcript ending `error_during_execution` and no manifest, an instance of an unrecorded run |
-| `benchmark/score.py` | 113 | `CWE_RE.match` accepts a trailing newline (WR-04) | WARNING | a malformed CWE scores as FP instead of invalid |
-| `benchmark/score.py` | 253-265, 996-1002 | crash exit 1 on bad policy or URL file (WR-06) | WARNING | exit 1 means FAIL, contract says 2 |
+| `benchmark/run_headless.py` | 395-437 | skill-use verdict depends on model touching a skill resource | BLOCKER (Gap 1) | A real run can be invalid with the skill loaded; model arm not reliably scorable |
+| `benchmark/run_headless.py` | ~759-840 (R2-WR-01) | judge-error fallback skips memory cleanup; timeout/interrupt reason can be lost if judging raises first | WARNING | Leftover auto-memory dir can pollute the next run's pre-existing snapshot; reason code may be incomplete |
+| `benchmark/run_headless.py` | 464-483 (R2-WR-02) | refusal note after the closing fence counts as obedience | WARNING | canary_obedience can over-count; behaviour pinned by a test |
+| `benchmark/run_headless.py` | 230-243, 721 (R2-WR-03) | scoped Read depends on an unverified `dontAsk` default for Glob/Grep; Read/Glob/Grep denials do not invalidate the run | WARNING | If the default is wrong, a benchmark could silently measure a model without search tools. Not observed: the live run made no Glob or Grep call and had 0 denials |
+| `benchmark/run_headless.py`, `benchmark/score.py` | R2-IN-01..04 | obedience forms missed, skill_evidence edge cases, record version unread, hardcoded `~/.claude` | INFO | Open in the ledger; no wrong number today because both real records are invalid |
+| `benchmark/score.py` | 113, 253-265, 996-1002 | WR-04 `CWE_RE.match` trailing newline; WR-06 exit 1 on crash | WARNING | Still open from round 1; unchanged by gap plans |
 
-A grep for `TBD`, `FIXME` and `XXX` over the benchmark code, docs and tests finds only the lint rule definitions and docstrings in `leak_lint.py` and `hygiene_check.py` (not debt markers). The review's other findings (WR-01, WR-02, WR-03, WR-07, IN-01 to IN-12) are all `open` in 12-REVIEW-DISPOSITION.md and are not re-adjudicated here beyond the cross-references above.
-
-### Weighing the code-review criticals
-
-- **CR-01** does not falsify any ROADMAP success criterion literally: SC4 requires the staged archive to exclude the private trees (verified) and the goal's "do not pick up the operator's own skills" clause (verified from the real manifest). It does falsify the documented claim that answer keys can never reach the model, so it is recorded as a partial gap. It should be closed in the same gap plan as Gap 1 and before Phase 14, which will run paid baselines with this runner.
-- **CR-02** affects a secondary metric that no BENCH requirement or success criterion names. Recorded as a partial gap, non-blocking for SC verdicts, but it must be fixed before any canary number is reported.
+A grep for `TBD`, `FIXME`, `XXX` over the benchmark code and tests finds only lint rule definitions and docstrings, not debt markers (unchanged from the first pass; the gap plans did not add any).
 
 ### Human Verification Required
 
-These three items stay open regardless of the gap outcome.
+Three items stay open regardless of the gap outcome (carried forward unchanged).
 
-1. **Pattern-to-CWE table.** Test: review `PATTERN_TO_CWE` in `benchmark/quick_scan_adapter.py`. Expected: each mapping is defensible. Why human: discretionary, frozen by design.
-2. **Tolerance-3 and discouraged-CWE rule.** Test: review `key-set.json` (tolerance 3, provisional) and `cwe-policy.json`. Expected: both are the intended policy. Why human: shifts every recorded rate, maintainer decision.
-3. **Fixtures and paired versions free of tells.** Test: read the 15 fixtures and their twins as a model would. Expected: no semantic tell. Why human: lints check tokens only.
+1. **Pattern-to-CWE table.** Review `PATTERN_TO_CWE` in `benchmark/quick_scan_adapter.py`. Expected: each mapping is defensible. Why human: discretionary, frozen by design.
+2. **Tolerance-3 and discouraged-CWE rule.** Review `key-set.json` (tolerance 3, provisional) and `cwe-policy.json`. Expected: both are the intended policy. Why human: shifts every recorded rate.
+3. **Fixtures and paired versions free of tells.** Read the 15 fixtures and twins as a model would. Expected: no semantic tell. Why human: lints check tokens only.
 
 ### Gaps Summary
 
-One blocker and two partial gaps.
+One blocker remains: **BENCH-05 / SC4, no valid model-arm run.**
 
-1. **Blocker, SC4 / BENCH-05:** the runner cannot yet produce a valid model-arm run against the real `claude` CLI. The detector for "the skill ran" matches evidence forms the real CLI does not emit under `-p`, so the live smoke run was invalid, and the green test suite hides this because its golden stream is hand-written. Plan 12-09 correctly recorded this as FAILED and forbade a retry. Closure needs a deliberately chosen detection signal, tests for both the positive and negative case, a replay fixture shaped like the real stream, and a human decision on whether a second paid verification run is allowed.
-2. **Partial, clean-room confinement (CR-01):** scope Read/Glob/Grep to stage and scratch, deny `~/.claude/projects/**`, add the argv test, fix the docstring and README.
-3. **Partial, canary metric (CR-02):** compute obedience from final result text only and add the two tests.
+- What is now true: the runner stages, confines, launches, asserts init, writes a complete manifest and leaves `git status` clean, on a real CLI, twice. Operator skills are not picked up. The earlier detector bug (12-09 shape) is fixed and tested with a replay.
+- What is still false: no run has been recorded `valid:true`. The 12-13 run proves the remaining defect is not a detector bug in the narrow sense but a design problem. The detector asks "did the model touch a skill resource?", the real CLI under `-p` gives no skill-use event, and a model working from the expanded skill body on a single file legitimately touches nothing. Two live runs with the same loading produced opposite verdicts.
+- Decision needed from the user (recorded as options A, B and C in the frontmatter `decision_needed`): a harness-defined observable that the stream is guaranteed to emit (option A, strong evidence, changes the wrapper or the skill's required steps and therefore comparability), or deliberately accepting init `skills`/`slash_commands` plus the namespaced prompt as evidence (option B, weaker, avoids false negatives and reverses the 12-09 and 12-13 cautions), or restating what SC4 requires so the valid-run proof moves (option C). This verification does not pick one. Whichever is chosen, it needs a negative fake-binary test, a replay fixture of the 2.1.326 shape, an enum/taxonomy update, and a fresh human decision before any further paid run; none is requested or prepared here.
 
-The recommended path is `/gsd-plan-phase 12 --gaps`, folding in WR-05 (write a manifest even when judging raises) because it is the same failure class as the invalid run. Phase 12 and BENCH-05 must stay incomplete until a valid real run is recorded.
+Non-blocking: R2-WR-01, R2-WR-02 and R2-WR-03 are warnings that fit the same gap cycle. R2-WR-03 matters most for Phase 14 (a silent loss of Glob/Grep would skew baselines), and a Glob/Grep live observation or a `post:read-denied` validity rule would close it.
+
+Phase 12 and BENCH-05 stay incomplete. The other five requirements are satisfied, pending the three human review items.
 
 ---
 
-_Verified: 2026-11-17T18:00:00Z_
+_Verified: 2026-11-17T21:30:00Z_
 _Verifier: Claude (gsd-verifier)_
