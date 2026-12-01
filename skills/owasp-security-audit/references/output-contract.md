@@ -135,3 +135,77 @@ The compact benchmark view of that finding is:
 ```json
 {"file":"src/view.py","line":7,"cwe":["CWE-862"],"owasp":["A01:2025"],"status":"confirmed"}
 ```
+
+## Machine-readable declarations
+
+The sync guard compares this single declarations block bidirectionally with the shipped schemas. The `forbidden` and `required_any` entries are normalized views of each branch's `not` and `anyOf` required-property clauses.
+
+<!-- output-contract-declarations:start -->
+```json
+{
+  "contract_version": 1,
+  "schemas": {
+    "coverage-ledger.schema.json": {
+      "#/definitions/coverage_unit/oneOf/0/forbidden": [],
+      "#/definitions/coverage_unit/oneOf/0/properties/status/const": "reviewed",
+      "#/definitions/coverage_unit/oneOf/0/required": ["invariant", "result", "reviewed_paths"],
+      "#/definitions/coverage_unit/oneOf/0/required_any": [],
+      "#/definitions/coverage_unit/oneOf/1/forbidden": [],
+      "#/definitions/coverage_unit/oneOf/1/properties/status/const": "candidate",
+      "#/definitions/coverage_unit/oneOf/1/required": ["finding_ids", "invariant", "result", "reviewed_paths"],
+      "#/definitions/coverage_unit/oneOf/1/required_any": [],
+      "#/definitions/coverage_unit/oneOf/2/forbidden": ["finding_ids", "invariant", "result", "reviewed_paths"],
+      "#/definitions/coverage_unit/oneOf/2/properties/status/const": "blocked",
+      "#/definitions/coverage_unit/oneOf/2/required": [],
+      "#/definitions/coverage_unit/oneOf/2/required_any": [["reason_code"], ["unresolved"]],
+      "#/definitions/coverage_unit/oneOf/3/forbidden": ["finding_ids", "invariant", "result", "reviewed_paths"],
+      "#/definitions/coverage_unit/oneOf/3/properties/status/const": "not_reviewed",
+      "#/definitions/coverage_unit/oneOf/3/required": [],
+      "#/definitions/coverage_unit/oneOf/3/required_any": [["reason_code"], ["unresolved"]],
+      "#/definitions/coverage_unit/oneOf/4/forbidden": ["finding_ids", "invariant", "result", "reviewed_paths"],
+      "#/definitions/coverage_unit/oneOf/4/properties/status/const": "out_of_scope",
+      "#/definitions/coverage_unit/oneOf/4/required": [],
+      "#/definitions/coverage_unit/oneOf/4/required_any": [["reason_code"], ["unresolved"]],
+      "#/definitions/coverage_unit/oneOf/5/forbidden": ["finding_ids", "invariant", "result", "reviewed_paths"],
+      "#/definitions/coverage_unit/oneOf/5/properties/status/const": "not_applicable",
+      "#/definitions/coverage_unit/oneOf/5/required": [],
+      "#/definitions/coverage_unit/oneOf/5/required_any": [["reason_code"], ["unresolved"]],
+      "#/definitions/coverage_unit/properties/status/enum": ["blocked", "candidate", "not_applicable", "not_reviewed", "out_of_scope", "reviewed"],
+      "#/definitions/coverage_unit/required": ["category_id", "paths", "standard", "status", "unit_id"]
+    },
+    "findings.schema.json": {
+      "#/allOf/0/else/required": ["run_reason"],
+      "#/allOf/0/if/properties/run_status/const": "complete",
+      "#/allOf/0/then/not/required": ["run_reason"],
+      "#/allOf/1/not/properties/mode/const": "scoped",
+      "#/allOf/1/not/properties/run_status/const": "complete",
+      "#/allOf/1/not/required": ["mode", "run_status"],
+      "#/definitions/counter_evidence/required": ["file", "line"],
+      "#/definitions/evidence/required": ["file", "line", "quote"],
+      "#/definitions/finding/oneOf/0/forbidden": ["counter_evidence", "open_question", "potential_impact", "rejection_reason"],
+      "#/definitions/finding/oneOf/0/properties/refutation/properties/outcome/const": "survived",
+      "#/definitions/finding/oneOf/0/properties/status/const": "confirmed",
+      "#/definitions/finding/oneOf/0/required": ["detection_confidence", "evidence", "exploit_scenario", "fix", "severity", "severity_rationale", "why_vulnerable"],
+      "#/definitions/finding/oneOf/1/forbidden": ["counter_evidence", "exploit_scenario", "fix", "rejection_reason", "severity", "severity_rationale", "why_vulnerable"],
+      "#/definitions/finding/oneOf/1/properties/refutation/properties/outcome/const": "inconclusive",
+      "#/definitions/finding/oneOf/1/properties/status/const": "needs_validation",
+      "#/definitions/finding/oneOf/1/required": ["open_question", "potential_impact"],
+      "#/definitions/finding/oneOf/2/forbidden": ["detection_confidence", "exploit_scenario", "fix", "open_question", "potential_impact", "severity", "severity_rationale", "why_vulnerable"],
+      "#/definitions/finding/oneOf/2/properties/refutation/properties/outcome/const": "refuted",
+      "#/definitions/finding/oneOf/2/properties/status/const": "rejected",
+      "#/definitions/finding/oneOf/2/required": ["counter_evidence", "rejection_reason"],
+      "#/definitions/finding/properties/detection_confidence/enum": ["high", "low", "medium"],
+      "#/definitions/finding/properties/severity/enum": ["critical", "high", "low", "medium"],
+      "#/definitions/finding/properties/status/enum": ["confirmed", "needs_validation", "rejected"],
+      "#/definitions/finding/required": ["cwe", "file", "id", "line", "owasp", "refutation", "status", "title"],
+      "#/definitions/refutation/properties/outcome/enum": ["inconclusive", "refuted", "survived"],
+      "#/definitions/refutation/required": ["attempts", "outcome"],
+      "#/properties/mode/enum": ["full", "scoped"],
+      "#/properties/run_status/enum": ["complete", "incomplete", "partial"],
+      "#/properties/schema_version/const": 1,
+      "#/required": ["coverage", "findings", "mode", "run_status", "schema_version", "standards", "target"]
+    }
+  }
+}
+```
+<!-- output-contract-declarations:end -->
