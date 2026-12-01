@@ -12,7 +12,14 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 
-from tests.test_validate_findings import VALIDATOR, confirmed_finding, coverage_unit, valid_report
+from tests.test_validate_findings import (
+    VALIDATOR,
+    confirmed_finding,
+    coverage_unit,
+    needs_validation_finding,
+    rejected_finding,
+    valid_report,
+)
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -183,6 +190,24 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
         self.assertTrue(diagnostic["valid"])
 
+    def test_nested_path_and_null_finding_line_pass(self):
+        with tempfile.TemporaryDirectory() as root:
+            self.write_source(root, "src/nested/view.py")
+            report = valid_report()
+            finding = needs_validation_finding()
+            finding["file"] = "src/nested/view.py"
+            finding["evidence"] = {
+                "file": "src/nested/view.py",
+                "line": 7,
+                "quote": "return records[user_id]",
+            }
+            report["findings"] = [finding]
+            report["coverage"][0]["paths"] = ["src/nested"]
+            report["coverage"][0]["reviewed_paths"] = ["src/nested/view.py"]
+            completed, diagnostic = run_validator(report, root=root)
+        self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
+        self.assertTrue(diagnostic["valid"])
+
     def test_unsafe_paths_fail_even_without_root(self):
         for unsafe in ("../outside.py", "/etc/passwd", "src\\view.py", "src/./view.py", "src//view.py"):
             with self.subTest(path=unsafe):
@@ -228,6 +253,23 @@ class EvidenceTests(unittest.TestCase):
             (root / "src").mkdir()
             (root / "src" / "view.py").symlink_to(outside / "view.py")
             self.assert_invalid_code(valid_report(), "semantic.evidence.io", root=root)
+
+    def test_missing_and_oversized_evidence_files_fail_cleanly(self):
+        with tempfile.TemporaryDirectory() as root:
+            self.assert_invalid_code(valid_report(), "semantic.evidence.io", root=root)
+            source = Path(root) / "src" / "view.py"
+            source.parent.mkdir(parents=True)
+            source.write_bytes(b"x" * (512 * 1024 + 1))
+            self.assert_invalid_code(valid_report(), "semantic.evidence.io", root=root)
+
+    def test_counter_evidence_line_must_exist(self):
+        with tempfile.TemporaryDirectory() as root:
+            self.write_source(root, "src/routes.py", line="# ownership middleware")
+            report = valid_report()
+            finding = rejected_finding()
+            finding["counter_evidence"]["line"] = 99
+            report["findings"] = [finding]
+            self.assert_invalid_code(report, "semantic.evidence.line", root=root)
 
     @unittest.skipUnless(hasattr(os, "mkfifo"), "FIFO creation is unavailable")
     def test_special_files_are_rejected_without_blocking(self):

@@ -6,7 +6,9 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import re
+import stat
 import sys
 from pathlib import Path
 
@@ -22,6 +24,8 @@ CWE_POLICY = SKILL_ROOT / "assets" / "cwe-policy.json"
 MAX_DIAGNOSTICS = 50
 MAX_INPUT_BYTES = 2 * 1024 * 1024
 MAX_JSON_DEPTH = 48
+MAX_EVIDENCE_BYTES = 512 * 1024
+MAX_EVIDENCE_FILES = 128
 JSON_TYPES = {"object", "array", "string", "integer", "number", "boolean", "null"}
 EXPECTED_ASVS_REQUIREMENTS = 345
 STANDARD_EDITIONS = {
@@ -74,6 +78,14 @@ class ResourceError(RuntimeError):
 
 class OperationalError(RuntimeError):
     """A CLI input path cannot be opened."""
+
+
+class RootError(RuntimeError):
+    """The supplied evidence root cannot be used safely."""
+
+
+class EvidenceReadError(RuntimeError):
+    """A report-referenced evidence file cannot be read safely."""
 
 
 class DuplicateKeyError(ValueError):
@@ -498,6 +510,148 @@ def _path_is_within(path, scope):
     return len(path_parts) >= len(scope_parts) and path_parts[: len(scope_parts)] == scope_parts
 
 
+def _is_safe_relative_path(value, allow_root=False):
+    if not isinstance(value, str):
+        return False
+    try:
+        value.encode("utf-8")
+    except UnicodeError:
+        return False
+    if allow_root and value == ".":
+        return True
+    if not value or value.startswith(("/", "//")) or "\\" in value:
+        return False
+    if re.match(r"^[A-Za-z]:", value) or any(ord(character) < 32 or ord(character) == 127 for character in value):
+        return False
+    return all(part not in {"", ".", ".."} for part in value.split("/"))
+
+
+def validate_path_semantics(report):
+    """Apply one lexical path policy before containment or filesystem checks."""
+
+    errors = []
+
+    def check(value, path, allow_root=False):
+        if not _is_safe_relative_path(value, allow_root=allow_root) and len(errors) < MAX_DIAGNOSTICS:
+            errors.append({"code": "semantic.path", "message": "path is not a safe repository-relative path", "path": _pointer(path)})
+
+    for finding_index, finding in enumerate(report["findings"]):
+        check(finding["file"], ("findings", finding_index, "file"))
+        if "evidence" in finding:
+            check(finding["evidence"]["file"], ("findings", finding_index, "evidence", "file"))
+        if "counter_evidence" in finding:
+            check(finding["counter_evidence"]["file"], ("findings", finding_index, "counter_evidence", "file"))
+    for unit_index, unit in enumerate(report["coverage"]):
+        for path_index, value in enumerate(unit["paths"]):
+            check(value, ("coverage", unit_index, "paths", path_index), allow_root=True)
+        for path_index, value in enumerate(unit.get("reviewed_paths", [])):
+            check(value, ("coverage", unit_index, "reviewed_paths", path_index))
+    return errors
+
+
+class EvidenceReader:
+    """Bounded no-follow reads anchored to one opened repository root."""
+
+    def __init__(self, root):
+        if not hasattr(os, "O_NOFOLLOW") or not hasattr(os, "O_DIRECTORY") or os.open not in os.supports_dir_fd:
+            raise RootError("safe rooted file operations are unavailable")
+        try:
+            resolved = Path(root).resolve(strict=True)
+        except (OSError, RuntimeError) as exc:
+            raise RootError("evidence root does not exist") from exc
+        if not resolved.is_dir():
+            raise RootError("evidence root is not a directory")
+        try:
+            self.root_fd = os.open(resolved, os.O_RDONLY | os.O_DIRECTORY)
+        except OSError as exc:
+            raise RootError("evidence root cannot be opened") from exc
+        self.cache = {}
+
+    def close(self):
+        if self.root_fd is not None:
+            os.close(self.root_fd)
+            self.root_fd = None
+
+    def read_lines(self, relative):
+        if relative in self.cache:
+            return self.cache[relative]
+        if len(self.cache) >= MAX_EVIDENCE_FILES:
+            raise EvidenceReadError("evidence file count exceeds the limit")
+        current_fd = os.dup(self.root_fd)
+        try:
+            parts = relative.split("/")
+            for index, part in enumerate(parts):
+                final = index == len(parts) - 1
+                flags = os.O_RDONLY | os.O_NOFOLLOW
+                flags |= os.O_NONBLOCK if final else os.O_DIRECTORY
+                next_fd = os.open(part, flags, dir_fd=current_fd)
+                os.close(current_fd)
+                current_fd = next_fd
+            if not stat.S_ISREG(os.fstat(current_fd).st_mode):
+                raise EvidenceReadError("evidence path is not a regular file")
+            chunks = []
+            size = 0
+            while size <= MAX_EVIDENCE_BYTES:
+                chunk = os.read(current_fd, min(65536, MAX_EVIDENCE_BYTES + 1 - size))
+                if not chunk:
+                    break
+                chunks.append(chunk)
+                size += len(chunk)
+            if size > MAX_EVIDENCE_BYTES:
+                raise EvidenceReadError("evidence file exceeds the byte limit")
+            try:
+                text = b"".join(chunks).decode("utf-8")
+            except UnicodeError as exc:
+                raise EvidenceReadError("evidence file is not UTF-8") from exc
+        except OSError as exc:
+            raise EvidenceReadError("evidence file could not be opened safely") from exc
+        finally:
+            os.close(current_fd)
+        lines = text.splitlines()
+        self.cache[relative] = lines
+        return lines
+
+
+def validate_evidence_semantics(report, reader=None):
+    """Check evidence coherence and, when requested, exact cited file lines."""
+
+    errors = []
+
+    def add(code, path, message):
+        if len(errors) < MAX_DIAGNOSTICS:
+            errors.append({"code": code, "message": message, "path": _pointer(path)})
+
+    def lines_for(path, pointer):
+        try:
+            return reader.read_lines(path)
+        except EvidenceReadError:
+            add("semantic.evidence.io", pointer, "evidence file could not be read safely")
+            return None
+
+    for finding_index, finding in enumerate(report["findings"]):
+        finding_path = ("findings", finding_index)
+        evidence = finding.get("evidence")
+        if evidence is not None:
+            if evidence["file"] != finding["file"] or (
+                finding["line"] is not None and evidence["line"] != finding["line"]
+            ):
+                add("semantic.evidence.location", finding_path + ("evidence",), "evidence location does not match the finding")
+            if reader is not None:
+                lines = lines_for(evidence["file"], finding_path + ("evidence", "file"))
+                if lines is not None:
+                    line_number = evidence["line"]
+                    if line_number > len(lines):
+                        add("semantic.evidence.line", finding_path + ("evidence", "line"), "evidence line does not exist")
+                    elif evidence["quote"] not in lines[line_number - 1]:
+                        add("semantic.evidence.quote", finding_path + ("evidence", "quote"), "evidence quote is not present on the cited line")
+        counter = finding.get("counter_evidence")
+        if counter is not None and reader is not None:
+            lines = lines_for(counter["file"], finding_path + ("counter_evidence", "file"))
+            if lines is not None and counter["line"] > len(lines):
+                add("semantic.evidence.line", finding_path + ("counter_evidence", "line"), "counter-evidence line does not exist")
+    return errors
+
+
 def _citation_pairs(code, catalog):
     pairs = set()
     for standard, codes in catalog.items():
@@ -617,6 +771,7 @@ def build_parser():
 
 def main(argv=None):
     args = build_parser().parse_args(argv)
+    reader = None
     try:
         findings_schema = _read_bounded_json(FINDINGS_SCHEMA, resource=True)
         coverage_schema = _read_bounded_json(COVERAGE_SCHEMA, resource=True)
@@ -630,8 +785,15 @@ def main(argv=None):
             semantic_errors, warnings = validate_policy_semantics(report, index, reasons, asvs_ids)
             errors.extend(semantic_errors[: max(0, MAX_DIAGNOSTICS - len(errors))])
             if not errors:
+                path_errors = validate_path_semantics(report)
+                errors.extend(path_errors[: max(0, MAX_DIAGNOSTICS - len(errors))])
+            if not errors:
                 ledger_errors = validate_ledger_semantics(report, index, asvs_ids)
                 errors.extend(ledger_errors[: max(0, MAX_DIAGNOSTICS - len(errors))])
+            if not errors:
+                reader = EvidenceReader(args.root) if args.root is not None else None
+                evidence_errors = validate_evidence_semantics(report, reader=reader)
+                errors.extend(evidence_errors[: max(0, MAX_DIAGNOSTICS - len(errors))])
     except InputError:
         errors = [{"code": "input.json", "message": "report JSON is malformed", "path": ""}]
         emit(False, errors, [], args.format)
@@ -644,6 +806,13 @@ def main(argv=None):
         errors = [{"code": "input.io", "message": "report file could not be opened", "path": ""}]
         emit(False, errors, [], args.format)
         return 2
+    except RootError:
+        errors = [{"code": "input.root", "message": "evidence root could not be opened safely", "path": ""}]
+        emit(False, errors, [], args.format)
+        return 2
+    finally:
+        if reader is not None:
+            reader.close()
     emit(not errors, errors, warnings, args.format)
     return 0 if not errors else 1
 
