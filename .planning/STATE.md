@@ -4,16 +4,16 @@ milestone: v1.2
 milestone_name: Measured Audit Core
 current_phase: 13
 current_phase_name: Findings & Coverage Contract
-status: planning
-stopped_at: Phase 12 complete, ready to plan Phase 13
-last_updated: "2026-12-01T10:33:14.008Z"
+status: planned
+stopped_at: Phase 13 planned, ready to execute 13-01
+last_updated: "2026-12-01T13:14:16.342Z"
 last_activity: 2026-12-01
-last_activity_desc: "Phase 12 shipped as PR #9 (e5329b3)"
+last_activity_desc: "Phase 13 planned (3 plans across 3 waves)"
 state_head: 9d17f98985fd6fca97976ff90f087c2af409f78d
 progress:
   total_phases: 6
   completed_phases: 2
-  total_plans: 18
+  total_plans: 21
   completed_plans: 18
   percent: 33
 ---
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-11-14)
 ## Current Position
 
 Phase: 13 — Findings & Coverage Contract
-Plan: Not started
-Status: Ready to plan
-Last activity: 2026-12-01 -- Phase 12 shipped as PR #9 (e5329b3)
+Plan: 13-01 next
+Status: Ready to execute
+Last activity: 2026-12-01 -- Phase 13 planned (3 plans across 3 waves)
 
 Progress: [███░░░░░░░] 33%
 
@@ -126,9 +126,9 @@ Full v1.0 decision history (20 plans, Phases 1–5): see milestones/v1.0-ROADMAP
 
 v1.2 roadmap decisions (2026-11-14):
 
-- [v1.2 roadmap]: Six phases, 11–16: debt → harness ∥ contract → baseline → skill integration → re-measure/release. Phases 12 and 13 are independent; Phase 14 needs both.
+- [v1.2 roadmap]: Six phases, 11–16: debt → harness → contract → baseline → skill integration → re-measure/release. Contract Plans 13-01/02 are harness-independent, but 13-03 verifies the scorer interface shipped by Phase 12; Phase 14 follows the completed contract.
 - [v1.2 roadmap]: The baseline SHA is Phase 11's closing commit, staged via `git archive` so later `benchmark/`, schema and validator commits never reach the baseline. Recorded here and in `benchmark/RESULTS.md`; never tagged on local `main`.
-- [v1.2 roadmap]: Baseline (Phase 14) depends on the contract phase (13) so the scorer's minimal profile (`file`, `line`, `code`, `status`) is frozen by CTR-05 before any baseline output is scored. CTR-05 stays whole in Phase 13.
+- [v1.2 roadmap]: Baseline (Phase 14) depends on the contract phase (13) so the scorer's minimal profile (`file`, `line`, `cwe`, `owasp`, `status`, as shipped in Phase 12) is preserved by CTR-05 before any baseline output is scored. CTR-05 stays whole in Phase 13.
 - [v1.2 roadmap]: WR-04..06 and the CC BY-SA 4.0 license split (quick tasks 261114-qo3, 261114-qxw) are done and not planned.
 - [Phase 12]: [12-01] A11: a rejected status in the extracted block makes the run invalid; headline recall counts confirmed-keyed items only, nv-keyed items reported separately
 - [Phase 12]: [12-01] Null-line findings credit an absent_control item or span-keyed twin unit on CWE intersection only (both credits); off-target findings and unkeyed same-line duplicates are not false positives
@@ -190,11 +190,11 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-01
-Stopped at: Phase 12 complete, ready to plan Phase 13
+Stopped at: Phase 13 planned, ready to execute 13-01
 Resume file: None
 
 ## Operator Next Steps
 
 
 - Phase 11 complete (UAT 1/1, verification passed, security 13/13 closed)
-- Plan Phase 13: Findings & Coverage Contract.
+- Execute 13-01: schemas and bounded structural validator.

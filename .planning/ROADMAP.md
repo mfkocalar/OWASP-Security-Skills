@@ -135,7 +135,7 @@ Full phase detail archived: [milestones/v1.1-ROADMAP.md](milestones/v1.1-ROADMAP
 ### Phase 13: Findings & Coverage Contract
 
 **Goal**: Any auditor's output can be checked mechanically. A findings document either passes the stdlib validator against the shipped draft-07 schemas and the repo's own OWASP and CWE policy, or fails with a specific reason
-**Depends on**: Phase 11 (the contract files must land after the recorded baseline SHA, so the staged pre-core skill carries none of them). Independent of Phase 12 and may run in parallel with it; adds files under `skills/owasp-security-audit/` but makes no `SKILL.md` edit, so it cannot change audit behaviour
+**Depends on**: Phase 11 (the contract files must land after the recorded baseline SHA, so the staged pre-core skill carries none of them) and Phase 12 (Plan 13-03 projects validated findings through the shipped scorer interface). Plans 13-01 and 13-02 do not consume the harness. The phase adds files under `skills/owasp-security-audit/` but makes no `SKILL.md` edit, so it cannot change audit behaviour
 **Requirements**: CTR-01, CTR-02, CTR-03, CTR-04, CTR-05, CTR-06
 **Success Criteria** (what must be TRUE):
 
@@ -143,9 +143,13 @@ Full phase detail archived: [milestones/v1.1-ROADMAP.md](milestones/v1.1-ROADMAP
   2. The validator fails closed on unsupported schema keywords, duplicate JSON keys, NaN/Infinity, booleans passed as integers, and oversize or over-deep input, and its exit codes 0/1/2 are each exercised by a test
   3. Each semantic rule has a failing vector: duplicate finding ID, unsafe path (absolute or `..`), OWASP code missing from `owasp-urls.json`, malformed ASVS ID, deprecated or prohibited CWE (hard fail), discouraged CWE (warning only), dangling ledger reference, and, with `--root`, a quoted line not present at the cited location
   4. A document that lists a standard but omits one of its categories (ASVS counted by chapter V1–V17) fails validation, and no ledger status outside `reviewed`, `candidate`, `blocked`, `not_reviewed`, `out_of_scope` and `not_applicable` is accepted, so `secure`, `pass` or `clean` is rejected
-  5. The sync guard fails when a schema enum or required field is mutated away from `SKILL.md` and the references (for example, adding an `info` severity); the minimal-profile test proves `file`, `line`, `code` and `status` are a subset of the schema; and a SARIF 2.1.0 mapping table gives every finding field a row
+  5. The sync guard fails when a schema enum or required field is mutated away from `SKILL.md` and the references (for example, adding an `info` severity); the minimal-profile test proves `file`, `line`, `cwe`, `owasp` and `status` are a subset of the schema for scoreable findings; and a SARIF 2.1.0 mapping table gives every finding field a row
 
-**Plans**: TBD
+**Plans**: 3 plans across 3 waves
+
+- [ ] 13-01-PLAN.md — Ship the two draft-07 schemas and bounded, fail-closed stdlib structural validator (CTR-01, CTR-02)
+- [ ] 13-02-PLAN.md — Enforce OWASP/CWE policy, complete category accounting, cross-record links and safe evidence reads (CTR-03, CTR-04)
+- [ ] 13-03-PLAN.md — Prove scorer compatibility, guard contract drift and document the SARIF 2.1.0 mapping (CTR-05, CTR-06)
 
 ### Phase 14: Baseline Measurement
 
@@ -193,7 +197,7 @@ Full phase detail archived: [milestones/v1.1-ROADMAP.md](milestones/v1.1-ROADMAP
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 11 → 12 → 13 → 14 → 15 → 16. Phases 12 and 13 are independent of each other and may run in parallel; Phase 14 needs both.
+Phases execute in numeric order: 11 → 12 → 13 → 14 → 15 → 16. The schema and semantic work in Plans 13-01 and 13-02 is harness-independent, while Plan 13-03 consumes Phase 12's shipped scorer interface; Phase 14 needs the completed contract.
 
 | Phase | Milestone | Plans | Status | Completed |
 |-------|-----------|-------|--------|-----------|
@@ -209,7 +213,7 @@ Phases execute in numeric order: 11 → 12 → 13 → 14 → 15 → 16. Phases 1
 | 10. Cross-Cutting Consistency Sweep | v1.1 | 3/3 | Complete | 2026-11-09 |
 | 11. Pre-Baseline Debt Paydown | v1.2 | 3/3 | Complete    | 2026-11-14 |
 | 12. Benchmark Harness | v1.2 | 15/15 executed | Complete    | 2026-12-01 |
-| 13. Findings & Coverage Contract | v1.2 | 0/TBD | Not started | - |
+| 13. Findings & Coverage Contract | v1.2 | 0/3 | Planned | - |
 | 14. Baseline Measurement | v1.2 | 0/TBD | Not started | - |
 | 15. Audit Core Skill Integration | v1.2 | 0/TBD | Not started | - |
 | 16. Re-measurement & v1.2.0 Release | v1.2 | 0/TBD | Not started | - |
@@ -252,7 +256,7 @@ Phases execute in numeric order: 11 → 12 → 13 → 14 → 15 → 16. Phases 1
 
 - **Already done, not planned.** The WR-04..06 fixes (quick task 261114-qo3) and the CC BY-SA 4.0 license split with the Phase 7 IN-01 rewording (quick task 261114-qxw) are on `main`. The research plan's "license split before the ASVS enumeration" ordering is therefore already satisfied.
 - **The baseline SHA is Phase 11's closing commit.** The runner stages that SHA with `git archive`, so later commits (`benchmark/`, schemas, validator) never reach the baseline. If harness or contract work forces a change to the skill tree before Phase 14, re-record the SHA and say why. Record it in STATE.md and `RESULTS.md`; never tag local `main`.
-- **Why Phase 14 waits for Phase 13.** The scorer reads only `file`, `line`, `code` and `status`. Phase 12 builds `score.py` with those names exactly as CTR-05 spells them, and Phase 13 proves they are a subset of the schema. Baseline scoring starts only after both, so the profile cannot shift under recorded results.
+- **Why Phase 14 waits for Phase 13.** The Phase 12 scorer and wrapper use `file`, `line`, `cwe`, `owasp` and `status`. Phase 13 proves those fields are a subset of the schema for scoreable findings. The earlier reference to `code` was shorthand before the scorer shipped. Baseline scoring starts only after both, so the profile cannot shift under recorded results.
 - **One wrapper for every arm.** The pre-core skill emits markdown only, so the harness wrapper asks for the minimal JSON list. Phase 16 applies the same wrapper text to the core, and each arm's compliance with it is itself a measured quantity.
 - **Sync guard timing.** CTR-05's guard is built while `SKILL.md` does not yet describe the contract (Phase 13 makes no `SKILL.md` edit). Design it so the prose Phase 15 adds is checked as well; Phase 15 exits only with it green.
 - **Overfitting controls.** Refutation is tuned on dev fixtures only. The holdout is scored for the headline in Phase 16. Edits made after viewing dev failures are logged, and `skills/**` is grepped for fixture identifiers.

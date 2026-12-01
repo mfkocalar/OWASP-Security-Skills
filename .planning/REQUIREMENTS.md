@@ -35,7 +35,7 @@
 - [ ] **CTR-02**: `scripts/validate_findings.py` (stdlib) interprets the shipped schemas, fails closed on unsupported keywords, rejects booleans-as-integers, NaN/Infinity and duplicate keys, caps size/depth, uses exit codes 0/1/2, and passes golden-valid and negative test vectors
 - [ ] **CTR-03**: The validator's semantic checks enforce unique finding IDs, safe repo-relative paths, OWASP codes resolving in `owasp-urls.json`, ASVS IDs matching `v5.0.0-X.Y.Z`, a CWE 5.0 policy list (hard-fail deprecated/prohibited, warn discouraged), valid ledger references, and an optional `--root` check that each quoted line exists at the cited location
 - [ ] **CTR-04**: The coverage ledger has one unit per category of every standard the run lists (categories from `owasp-urls.json`; ASVS by chapter V1–V17), uses six statuses (`reviewed`, `candidate`, `blocked`, `not_reviewed`, `out_of_scope`, `not_applicable`) with no "secure/pass/clean" status, and a missing category is a validation error
-- [ ] **CTR-05**: A sync guard fails if schema enums or required fields drift from `SKILL.md` and the references, and a test proves the scorer's minimal profile (`file`, `line`, `code`, `status`) is a subset of the schema
+- [ ] **CTR-05**: A sync guard fails if schema enums or required fields drift from `SKILL.md` and the references, and a test proves the scorer's minimal profile (`file`, `line`, `cwe`, `owasp`, `status`) is a subset of the schema for scoreable findings
 - [ ] **CTR-06**: A documented mapping table shows how each finding field maps to SARIF 2.1.0 (documentation only; no converter)
 
 ### Skill integration
