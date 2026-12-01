@@ -4,17 +4,17 @@ milestone: v1.2
 milestone_name: Measured Audit Core
 current_phase: 13
 current_phase_name: Findings & Coverage Contract
-status: executing
-stopped_at: Completed 13-02-PLAN.md
-last_updated: "2026-12-01T13:43:31.283Z"
+status: verifying
+stopped_at: Completed 13-03-PLAN.md
+last_updated: "2026-12-01T14:00:57.152Z"
 last_activity: 2026-12-01
 last_activity_desc: Phase 13 Plan 02 complete; Plan 03 ready
-state_head: f1701fe09c8edac81a4ba66371f18b93fb37a262
+state_head: 20d44c359421f05cfe7fcc508fdc77d5780452bf
 progress:
   total_phases: 6
   completed_phases: 2
   total_plans: 21
-  completed_plans: 20
+  completed_plans: 21
   percent: 33
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-11-14)
 
 Phase: 13 (Findings & Coverage Contract) — EXECUTING
 Plan: 3 of 3
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-01 — Phase 13 Plan 02 complete; Plan 03 ready
 
 Progress: [███░░░░░░░] 33%
@@ -95,6 +95,7 @@ Baseline SHA: 5c7f05e6b3f06269ab211364ac181c0ec7c38476 (Phase 11 closing commit 
 | Phase 12 P09 | n/a (human-gated) | 2 tasks | 0 files |
 | Phase 13 P01 | 12min | 3 tasks | 4 files |
 | Phase 13 P02 | 9min | 3 tasks | 4 files |
+| Phase 13 P03 | 14min | 3 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -156,6 +157,9 @@ v1.2 roadmap decisions (2026-11-14):
 - [Phase 13]: CWE 5.0 policy ships as a complete denied/discouraged reason map; discouraged warns while deprecated/prohibited fail
 - [Phase 13]: Coverage is exact per declared family; ASVS ledger units use V1-V17 while findings retain requirement IDs
 - [Phase 13]: Evidence reads are component-anchored, no-follow, bounded, and redact source values from diagnostics
+- [Phase 13]: Full reports retain rejected findings; only confirmed and needs_validation project to the unchanged five-field scorer.
+- [Phase 13]: The reference declaration is canonical now; --require-skill-contract activates Phase 15 skill declaration enforcement.
+- [Phase 13]: SARIF guidance preserves non-failure semantics and exact severity without adding a converter.
 
 ### Pending Todos
 
@@ -196,8 +200,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-01T13:43:31.169Z
-Stopped at: Completed 13-02-PLAN.md
+Last session: 2026-12-01T14:00:57.041Z
+Stopped at: Completed 13-03-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
