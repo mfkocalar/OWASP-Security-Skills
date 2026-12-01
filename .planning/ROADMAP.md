@@ -94,7 +94,7 @@ Full phase detail archived: [milestones/v1.1-ROADMAP.md](milestones/v1.1-ROADMAP
   4. `run_headless.py` on one fixture at a given SHA stages a `git archive` without `benchmark/`, `.planning/` or `.claude/`, runs `claude -p` with `--setting-sources project` and the namespaced skill in a scratch cwd holding only that fixture, rejects any run whose `system/init` event does not show the staged plugin loaded cleanly, writes a manifest (model, CLI version, SHA, fixture hash, loaded skills, cost), and leaves `git status` clean because raw transcripts are gitignored
   5. The `quick_scan` adapter plus `score.py` produce a scored result for every fixture without any model call
 
-**Plans**: 15 plans (13 attempted, including two failed smoke runs; 12-14 and 12-15 ready)
+**Plans**: 15 plans (14 executed, including two failed smoke runs; 12-15 passed offline checks and awaits the live decision)
 **Wave 1**
 - [x] 12-01-PLAN.md — Scorer core (`score.py`: minimal profile, fenced-block extraction, deterministic matching, Wilson intervals, four views, invalid-run accounting) and the scanner arm (`quick_scan_adapter.py` with the frozen pattern→CWE table) (BENCH-04, BENCH-06)
 - [x] 12-02-PLAN.md — Leak-lint and hygiene check with runtime-built planted probes; repo guards stay green (BENCH-03)
@@ -127,7 +127,7 @@ Full phase detail archived: [milestones/v1.1-ROADMAP.md](milestones/v1.1-ROADMAP
 - [x] 12-13-PLAN.md — Suite, guards and free dry run by the executor, ledger update, then the one user-started paid verification run (blocking-human `checkpoint:human-action`); BENCH-05 satisfied only on valid:true, no retry (BENCH-05) — EXECUTED, verification run FAILED (run 20261117T203707Z-orders-api-2757d9d3, skill:not-invoked); BENCH-05 still open, no retry
 
 **Second gap closure Wave 1**
-- [ ] 12-14-PLAN.md — Require and verify a successful read of the staged OWASP reference, with offline regression coverage (BENCH-05)
+- [x] 12-14-PLAN.md — Require and verify a successful read of the staged OWASP reference, with offline regression coverage (BENCH-05)
 
 **Second gap closure Wave 2** *(after 12-14; human-gated after offline checks)*
 - [ ] 12-15-PLAN.md — Verify the new protocol offline and record the result of one live smoke run if separately authorized (BENCH-05)
@@ -208,7 +208,7 @@ Phases execute in numeric order: 11 → 12 → 13 → 14 → 15 → 16. Phases 1
 | 9. MASWE Companion Addition | v1.1 | 1/1 | Complete | 2026-11-09 |
 | 10. Cross-Cutting Consistency Sweep | v1.1 | 3/3 | Complete | 2026-11-09 |
 | 11. Pre-Baseline Debt Paydown | v1.2 | 3/3 | Complete    | 2026-11-14 |
-| 12. Benchmark Harness | v1.2 | 13/15 attempted | In Progress | - |
+| 12. Benchmark Harness | v1.2 | 14/15 executed | In Progress | - |
 | 13. Findings & Coverage Contract | v1.2 | 0/TBD | Not started | - |
 | 14. Baseline Measurement | v1.2 | 0/TBD | Not started | - |
 | 15. Audit Core Skill Integration | v1.2 | 0/TBD | Not started | - |
