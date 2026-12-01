@@ -2,6 +2,7 @@
 
 import copy
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -161,6 +162,86 @@ class LedgerTests(unittest.TestCase):
         report = valid_report()
         report["coverage"][0]["paths"] = ["src/api"]
         self.assert_invalid_code(report, "semantic.coverage.path")
+
+
+class EvidenceTests(unittest.TestCase):
+    def write_source(self, root, relative="src/view.py", line="return records[user_id]"):
+        path = Path(root) / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("\n".join(["# filler"] * 6 + [line, "# end"]) + "\n", encoding="utf-8")
+        return path
+
+    def assert_invalid_code(self, report, code, *, root=None):
+        completed, diagnostic = run_validator(report, root=root)
+        self.assertEqual(completed.returncode, 1, completed.stdout + completed.stderr)
+        self.assertIn(code, {item["code"] for item in diagnostic["errors"]})
+
+    def test_exact_line_quote_passes_with_root(self):
+        with tempfile.TemporaryDirectory() as root:
+            self.write_source(root)
+            completed, diagnostic = run_validator(valid_report(), root=root)
+        self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
+        self.assertTrue(diagnostic["valid"])
+
+    def test_unsafe_paths_fail_even_without_root(self):
+        for unsafe in ("../outside.py", "/etc/passwd", "src\\view.py", "src/./view.py", "src//view.py"):
+            with self.subTest(path=unsafe):
+                report = valid_report()
+                report["findings"][0]["file"] = unsafe
+                report["findings"][0]["evidence"]["file"] = unsafe
+                report["coverage"][0]["reviewed_paths"] = [unsafe]
+                self.assert_invalid_code(report, "semantic.path")
+
+    def test_quote_and_line_must_match_exact_location(self):
+        with tempfile.TemporaryDirectory() as root:
+            self.write_source(root)
+            wrong_quote = valid_report()
+            wrong_quote["findings"][0]["evidence"]["quote"] = "different source text"
+            self.assert_invalid_code(wrong_quote, "semantic.evidence.quote", root=root)
+
+            wrong_line = valid_report()
+            wrong_line["findings"][0]["evidence"]["line"] = 8
+            self.assert_invalid_code(wrong_line, "semantic.evidence.location", root=root)
+
+            past_eof = valid_report()
+            past_eof["findings"][0]["line"] = 99
+            past_eof["findings"][0]["evidence"]["line"] = 99
+            self.assert_invalid_code(past_eof, "semantic.evidence.line", root=root)
+
+    def test_symlink_parent_and_leaf_are_never_followed(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            root = base / "root"
+            outside = base / "outside"
+            root.mkdir()
+            outside.mkdir()
+            self.write_source(outside, "view.py")
+
+            (root / "linked").symlink_to(outside, target_is_directory=True)
+            parent_link = valid_report()
+            parent_link["findings"][0]["file"] = "linked/view.py"
+            parent_link["findings"][0]["evidence"]["file"] = "linked/view.py"
+            parent_link["coverage"][0]["paths"] = ["linked"]
+            parent_link["coverage"][0]["reviewed_paths"] = ["linked/view.py"]
+            self.assert_invalid_code(parent_link, "semantic.evidence.io", root=root)
+
+            (root / "src").mkdir()
+            (root / "src" / "view.py").symlink_to(outside / "view.py")
+            self.assert_invalid_code(valid_report(), "semantic.evidence.io", root=root)
+
+    @unittest.skipUnless(hasattr(os, "mkfifo"), "FIFO creation is unavailable")
+    def test_special_files_are_rejected_without_blocking(self):
+        with tempfile.TemporaryDirectory() as root:
+            (Path(root) / "src").mkdir()
+            os.mkfifo(Path(root) / "src" / "view.py")
+            self.assert_invalid_code(valid_report(), "semantic.evidence.io", root=root)
+
+    def test_missing_root_is_an_operational_error(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            missing = Path(temporary) / "missing"
+            completed, diagnostic = run_validator(valid_report(), root=missing)
+        self.assertEqual(completed.returncode, 2, completed.stdout + completed.stderr)
+        self.assertIn("input.root", {item["code"] for item in diagnostic["errors"]})
 
 
 if __name__ == "__main__":
