@@ -87,6 +87,29 @@ class PolicyTests(unittest.TestCase):
                 report["findings"][0]["cwe"] = [cwe]
                 self.assert_invalid_code(report, "semantic.cwe.denied")
 
+    def test_warning_saturation_cannot_hide_a_later_error(self):
+        policy = json.loads(SKILL_POLICY.read_text(encoding="utf-8"))
+        discouraged = [
+            f"CWE-{identifier}"
+            for identifier, reason in policy["reason"].items()
+            if reason == "discouraged"
+        ]
+        self.assertGreaterEqual(len(discouraged), 44)
+
+        report = valid_report()
+        first = report["findings"][0]
+        first["cwe"] = discouraged
+        second = copy.deepcopy(first)
+        second["id"] = "F-002"
+        second["cwe"] = [*discouraged[:6], "NOT-A-CWE"]
+        report["findings"].append(second)
+
+        completed, diagnostic = run_validator(report)
+        self.assertEqual(completed.returncode, 1, completed.stdout + completed.stderr)
+        self.assertFalse(diagnostic["valid"])
+        self.assertEqual(len(diagnostic["warnings"]), 50)
+        self.assertIn("semantic.cwe", {item["code"] for item in diagnostic["errors"]})
+
     def test_skill_policy_matches_pinned_benchmark_inputs(self):
         benchmark = json.loads(BENCHMARK_POLICY.read_text(encoding="utf-8"))
         shipped = json.loads(SKILL_POLICY.read_text(encoding="utf-8"))

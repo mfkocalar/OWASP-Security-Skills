@@ -466,7 +466,10 @@ def validate_policy_semantics(report, index, reasons, asvs_ids):
     warnings = []
 
     def add(target, code, path, message):
-        if len(errors) + len(warnings) < MAX_DIAGNOSTICS:
+        # Warnings must never consume the capacity needed to report an error.
+        # Validity is derived from ``errors``, so sharing one display budget
+        # would let warning-heavy input hide a later hard failure.
+        if len(target) < MAX_DIAGNOSTICS:
             target.append({"code": code, "message": message, "path": _pointer(path)})
 
     catalog = _standard_catalog(index, asvs_ids)
