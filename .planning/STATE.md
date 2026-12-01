@@ -5,11 +5,11 @@ milestone_name: Measured Audit Core
 current_phase: 14
 current_phase_name: Baseline Measurement
 status: planning
-stopped_at: Phase 13 complete, ready to plan Phase 14
-last_updated: "2026-12-01T16:08:03.000Z"
+stopped_at: Phase 14 context gathered
+last_updated: "2026-12-01T19:41:39.052Z"
 last_activity: 2026-12-01
 last_activity_desc: "Phase 13 shipped as PR #10 (b82848f)"
-state_head: a129e733dc7059372f4fd46935660becafbb4805
+state_head: 3e5be212385a6ff698fec595abbde4028addef7e
 progress:
   total_phases: 6
   completed_phases: 3
@@ -200,9 +200,9 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-01T14:30:17.491Z
-Stopped at: Phase 13 complete, ready to plan Phase 14
-Resume file: None
+Last session: 2026-12-01T19:41:38.627Z
+Stopped at: Phase 14 context gathered
+Resume file: .planning/phases/14-baseline-measurement/14-CONTEXT.md
 
 ## Operator Next Steps
 
