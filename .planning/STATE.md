@@ -5,16 +5,16 @@ milestone_name: Measured Audit Core
 current_phase: 13
 current_phase_name: Findings & Coverage Contract
 status: executing
-stopped_at: Completed 13-01-PLAN.md
-last_updated: "2026-12-01T13:31:07.478Z"
+stopped_at: Completed 13-02-PLAN.md
+last_updated: "2026-12-01T13:43:31.283Z"
 last_activity: 2026-12-01
-last_activity_desc: Phase 13 Plan 01 complete; Plan 02 ready
-state_head: 53a5f579762f693dee838d5d21a0544ffd47e89b
+last_activity_desc: Phase 13 Plan 02 complete; Plan 03 ready
+state_head: f1701fe09c8edac81a4ba66371f18b93fb37a262
 progress:
   total_phases: 6
   completed_phases: 2
   total_plans: 21
-  completed_plans: 19
+  completed_plans: 20
   percent: 33
 ---
 
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-11-14)
 ## Current Position
 
 Phase: 13 (Findings & Coverage Contract) — EXECUTING
-Plan: 2 of 3
+Plan: 3 of 3
 Status: Ready to execute
-Last activity: 2026-12-01 — Phase 13 Plan 01 complete; Plan 02 ready
+Last activity: 2026-12-01 — Phase 13 Plan 02 complete; Plan 03 ready
 
 Progress: [███░░░░░░░] 33%
 
@@ -94,6 +94,7 @@ Baseline SHA: 5c7f05e6b3f06269ab211364ac181c0ec7c38476 (Phase 11 closing commit 
 | Phase 12 P08 | 22 min | 2 tasks | 4 files |
 | Phase 12 P09 | n/a (human-gated) | 2 tasks | 0 files |
 | Phase 13 P01 | 12min | 3 tasks | 4 files |
+| Phase 13 P02 | 9min | 3 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -152,6 +153,9 @@ v1.2 roadmap decisions (2026-11-14):
 - [Phase 12]: 12-08: corpus helper lives in the test module; the scanner arm runs once per module and is cached; RESULTS.md carries only the public-holdout disclosure and the baseline SHA, no metric values; release pathspec now ends in benchmark
 - [Phase 13]: 13-01: findings and coverage schemas stay independent; the CLI applies both before semantic checks
 - [Phase 13]: 13-01: complete means declared category accounting, not an all-reviewed or secure claim; scoped runs cannot be complete
+- [Phase 13]: CWE 5.0 policy ships as a complete denied/discouraged reason map; discouraged warns while deprecated/prohibited fail
+- [Phase 13]: Coverage is exact per declared family; ASVS ledger units use V1-V17 while findings retain requirement IDs
+- [Phase 13]: Evidence reads are component-anchored, no-follow, bounded, and redact source values from diagnostics
 
 ### Pending Todos
 
@@ -192,12 +196,12 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-01T13:31:07.361Z
-Stopped at: Completed 13-01-PLAN.md
+Last session: 2026-12-01T13:43:31.169Z
+Stopped at: Completed 13-02-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
 
 
 - Phase 11 complete (UAT 1/1, verification passed, security 13/13 closed)
-- Execute 13-02: semantic policy, category accounting, and safe evidence reads.
+- Execute 13-03: scorer compatibility, contract drift guard, and SARIF mapping.

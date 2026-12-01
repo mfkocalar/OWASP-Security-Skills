@@ -145,10 +145,10 @@ Full phase detail archived: [milestones/v1.1-ROADMAP.md](milestones/v1.1-ROADMAP
   4. A document that lists a standard but omits one of its categories (ASVS counted by chapter V1–V17) fails validation, and no ledger status outside `reviewed`, `candidate`, `blocked`, `not_reviewed`, `out_of_scope` and `not_applicable` is accepted, so `secure`, `pass` or `clean` is rejected
   5. The sync guard fails when a schema enum or required field is mutated away from `SKILL.md` and the references (for example, adding an `info` severity); the minimal-profile test proves `file`, `line`, `cwe`, `owasp` and `status` are a subset of the schema for scoreable findings; and a SARIF 2.1.0 mapping table gives every finding field a row
 
-**Plans**: 1/3 plans executed across 3 waves
+**Plans**: 2/3 plans executed across 3 waves
 
 - [x] 13-01-PLAN.md — Ship the two draft-07 schemas and bounded, fail-closed stdlib structural validator (CTR-01, CTR-02)
-- [ ] 13-02-PLAN.md — Enforce OWASP/CWE policy, complete category accounting, cross-record links and safe evidence reads (CTR-03, CTR-04)
+- [x] 13-02-PLAN.md — Enforce OWASP/CWE policy, complete category accounting, cross-record links and safe evidence reads (CTR-03, CTR-04)
 - [ ] 13-03-PLAN.md — Prove scorer compatibility, guard contract drift and document the SARIF 2.1.0 mapping (CTR-05, CTR-06)
 
 ### Phase 14: Baseline Measurement
@@ -213,7 +213,7 @@ Phases execute in numeric order: 11 → 12 → 13 → 14 → 15 → 16. The sche
 | 10. Cross-Cutting Consistency Sweep | v1.1 | 3/3 | Complete | 2026-11-09 |
 | 11. Pre-Baseline Debt Paydown | v1.2 | 3/3 | Complete    | 2026-11-14 |
 | 12. Benchmark Harness | v1.2 | 15/15 executed | Complete    | 2026-12-01 |
-| 13. Findings & Coverage Contract | v1.2 | 1/3 | In Progress | - |
+| 13. Findings & Coverage Contract | v1.2 | 2/3 | In Progress | - |
 | 14. Baseline Measurement | v1.2 | 0/TBD | Not started | - |
 | 15. Audit Core Skill Integration | v1.2 | 0/TBD | Not started | - |
 | 16. Re-measurement & v1.2.0 Release | v1.2 | 0/TBD | Not started | - |
