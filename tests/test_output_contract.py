@@ -1,6 +1,5 @@
 """Compatibility and documentation tests for the findings output contract."""
 
-import copy
 import importlib.util
 import json
 import re
@@ -268,7 +267,8 @@ class SarifMappingTests(unittest.TestCase):
     def test_every_contract_field_has_exactly_one_mapping_row(self):
         self.assertTrue(SARIF_MAPPING.is_file(), "SARIF mapping reference must exist")
         text = SARIF_MAPPING.read_text(encoding="utf-8")
-        rows = re.findall(r"(?m)^\| `([^`]+)` \|", text)
+        table = text.split("## Complete field mapping", 1)[1].split("## Export cautions", 1)[0]
+        rows = re.findall(r"(?m)^\| `([^`]+)` \|", table)
         self.assertEqual(len(rows), len(set(rows)), "mapping rows must be unique")
         self.assertEqual(set(rows), expected_mapping_fields())
 
