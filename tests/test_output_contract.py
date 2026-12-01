@@ -3,6 +3,7 @@
 import copy
 import importlib.util
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -38,8 +39,17 @@ FINDINGS_SCHEMA = (
 )
 GUARD = REPO_ROOT / "scripts" / "check_output_contract.py"
 SKILL = REPO_ROOT / "skills" / "owasp-security-audit" / "SKILL.md"
+SARIF_MAPPING = (
+    REPO_ROOT
+    / "skills"
+    / "owasp-security-audit"
+    / "references"
+    / "sarif-mapping.md"
+)
 DECLARATION_START = "<!-- output-contract-declarations:start -->"
 DECLARATION_END = "<!-- output-contract-declarations:end -->"
+PINNED_PROTECTED_BASE = "9d17f98985fd6fca97976ff90f087c2af409f78d"
+BASELINE_SHA = "5c7f05e6b3f06269ab211364ac181c0ec7c38476"
 
 
 def load_score_module():
@@ -227,6 +237,75 @@ class SyncTests(unittest.TestCase):
             )
             self.assertEqual(completed.returncode, 1)
             self.assertIn("skill contract declaration differs", completed.stdout)
+
+
+def expected_mapping_fields():
+    findings = json.loads(FINDINGS_SCHEMA.read_text(encoding="utf-8"))
+    coverage = json.loads(
+        (
+            REPO_ROOT
+            / "skills/owasp-security-audit/assets/schemas/coverage-ledger.schema.json"
+        ).read_text(encoding="utf-8")
+    )
+    fields = {f"report.{name}" for name in findings["properties"]}
+    fields.update(
+        f"finding.{name}"
+        for name in findings["definitions"]["finding"]["properties"]
+    )
+    for container in ("evidence", "counter_evidence", "refutation"):
+        fields.update(
+            f"finding.{container}.{name}"
+            for name in findings["definitions"][container]["properties"]
+        )
+    fields.update(
+        f"coverage.{name}"
+        for name in coverage["definitions"]["coverage_unit"]["properties"]
+    )
+    return fields
+
+
+class SarifMappingTests(unittest.TestCase):
+    def test_every_contract_field_has_exactly_one_mapping_row(self):
+        self.assertTrue(SARIF_MAPPING.is_file(), "SARIF mapping reference must exist")
+        text = SARIF_MAPPING.read_text(encoding="utf-8")
+        rows = re.findall(r"(?m)^\| `([^`]+)` \|", text)
+        self.assertEqual(len(rows), len(set(rows)), "mapping rows must be unique")
+        self.assertEqual(set(rows), expected_mapping_fields())
+
+    def test_mapping_preserves_verdict_semantics_without_a_converter(self):
+        text = SARIF_MAPPING.read_text(encoding="utf-8")
+        self.assertIn("documentation only", text.lower())
+        self.assertIn("no converter", text.lower())
+        self.assertIn("artifactLocation.uri", text)
+        self.assertIn("region.startLine", text)
+        self.assertIn("relatedLocations", text)
+        self.assertIn("kind: review", text)
+        self.assertIn("kind: notApplicable", text)
+        self.assertIn("properties.exact_severity", text)
+        self.assertIn("https://docs.oasis-open.org/sarif/sarif/v2.1.0/os/sarif-v2.1.0-os.html", text)
+
+    def test_protected_phase_inputs_are_byte_identical_to_pinned_base(self):
+        protected = (
+            "skills/owasp-security-audit/SKILL.md",
+            "skills/secure-coding-practices/SKILL.md",
+            "docs/SKILL-STRUCTURE.md",
+            "benchmark/score.py",
+            "benchmark/prompts/harness-wrapper.md",
+        )
+        for relative in protected:
+            with self.subTest(path=relative):
+                baseline = subprocess.run(
+                    ["git", "show", f"{PINNED_PROTECTED_BASE}:{relative}"],
+                    cwd=REPO_ROOT,
+                    capture_output=True,
+                    check=True,
+                ).stdout
+                self.assertEqual((REPO_ROOT / relative).read_bytes(), baseline)
+
+        state = (REPO_ROOT / ".planning/STATE.md").read_text(encoding="utf-8")
+        results = (REPO_ROOT / "benchmark/RESULTS.md").read_text(encoding="utf-8")
+        self.assertIn(BASELINE_SHA, state)
+        self.assertIn(BASELINE_SHA, results)
 
 
 if __name__ == "__main__":
