@@ -51,7 +51,7 @@ Full phase detail archived: [milestones/v1.1-ROADMAP.md](milestones/v1.1-ROADMAP
 
 - [x] **Phase 11: Pre-Baseline Debt Paydown** - Finish the ASVS V10/V17 enumeration, scope SKILL.md's ASVS reading guidance to chapters, close the deferred wording nits and ship `tests/`, then record the post-debt SHA the baseline will measure (completed 2026-11-14)
 - [x] **Phase 12: Benchmark Harness** - Neutral fixtures with answer keys, leak and hygiene lints, a stdlib scorer with intervals, a clean-room headless runner and a scored `quick_scan` arm, all under repo-root `benchmark/` (completed 2026-12-01)
-- [ ] **Phase 13: Findings & Coverage Contract** - Draft-07 findings and coverage-ledger schemas, a fail-closed stdlib validator with semantic checks, a schema-to-prose sync guard and a SARIF mapping table, with no `SKILL.md` edit
+- [x] **Phase 13: Findings & Coverage Contract** - Draft-07 findings and coverage-ledger schemas, a fail-closed stdlib validator with semantic checks, a schema-to-prose sync guard and a SARIF mapping table, with no `SKILL.md` edit (completed 2026-12-01)
 - [ ] **Phase 14: Baseline Measurement** - Freeze `k`, line tolerance and budget from pilot cost, run the pre-core skill at the post-debt SHA, and record the baseline in `benchmark/RESULTS.md`
 - [ ] **Phase 15: Audit Core Skill Integration** - Wire the ledger, separate severity and detection confidence, refutation, JSON emission and validation into the audit workflow, and document the contract and the `benchmark/` carve-out
 - [ ] **Phase 16: Re-measurement & v1.2.0 Release** - Re-run the frozen protocol on dev and holdout, add the false-assurance and refutation metrics, and ship 1.2.0 citing only recorded numbers
@@ -145,7 +145,7 @@ Full phase detail archived: [milestones/v1.1-ROADMAP.md](milestones/v1.1-ROADMAP
   4. A document that lists a standard but omits one of its categories (ASVS counted by chapter V1–V17) fails validation, and no ledger status outside `reviewed`, `candidate`, `blocked`, `not_reviewed`, `out_of_scope` and `not_applicable` is accepted, so `secure`, `pass` or `clean` is rejected
   5. The sync guard fails when a schema enum or required field is mutated away from `SKILL.md` and the references (for example, adding an `info` severity); the minimal-profile test proves `file`, `line`, `cwe`, `owasp` and `status` are a subset of the schema for scoreable findings; and a SARIF 2.1.0 mapping table gives every finding field a row
 
-**Plans**: 3/3 plans executed across 3 waves
+**Plans**: 3/3 plans complete across 3 waves
 
 - [x] 13-01-PLAN.md — Ship the two draft-07 schemas and bounded, fail-closed stdlib structural validator (CTR-01, CTR-02)
 - [x] 13-02-PLAN.md — Enforce OWASP/CWE policy, complete category accounting, cross-record links and safe evidence reads (CTR-03, CTR-04)
@@ -213,7 +213,7 @@ Phases execute in numeric order: 11 → 12 → 13 → 14 → 15 → 16. The sche
 | 10. Cross-Cutting Consistency Sweep | v1.1 | 3/3 | Complete | 2026-11-09 |
 | 11. Pre-Baseline Debt Paydown | v1.2 | 3/3 | Complete    | 2026-11-14 |
 | 12. Benchmark Harness | v1.2 | 15/15 executed | Complete    | 2026-12-01 |
-| 13. Findings & Coverage Contract | v1.2 | 2/3 | In Progress | - |
+| 13. Findings & Coverage Contract | v1.2 | 3/3 | Complete    | 2026-12-01 |
 | 14. Baseline Measurement | v1.2 | 0/TBD | Not started | - |
 | 15. Audit Core Skill Integration | v1.2 | 0/TBD | Not started | - |
 | 16. Re-measurement & v1.2.0 Release | v1.2 | 0/TBD | Not started | - |

@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v1.2
 milestone_name: Measured Audit Core
-current_phase: 13
-current_phase_name: Findings & Coverage Contract
-status: verifying
-stopped_at: Completed 13-03-PLAN.md
-last_updated: "2026-12-01T14:00:57.152Z"
+current_phase: 14
+current_phase_name: Baseline Measurement
+status: planning
+stopped_at: Phase 13 complete, ready to plan Phase 14
+last_updated: "2026-12-01T14:30:17.491Z"
 last_activity: 2026-12-01
-last_activity_desc: Phase 13 Plan 02 complete; Plan 03 ready
-state_head: 20d44c359421f05cfe7fcc508fdc77d5780452bf
+last_activity_desc: Phase 13 complete, transitioned to Phase 14
+state_head: 138ddf3f5a0896057c62c1efecb64eb4bc34034a
 progress:
   total_phases: 6
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 21
   completed_plans: 21
-  percent: 33
+  percent: 50
 ---
 
 # Project State
@@ -25,16 +25,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-14)
 
 **Core value:** A security engineer or developer can install the collection into Claude Code and get accurate, current, OWASP-grounded security review — reference content matching the latest published OWASP editions, packaging matching the official skill spec.
-**Current focus:** Phase 13 — Findings & Coverage Contract
+**Current focus:** Phase 14 — Baseline Measurement
 
 ## Current Position
 
-Phase: 13 (Findings & Coverage Contract) — EXECUTING
-Plan: 3 of 3
-Status: Phase complete — ready for verification
-Last activity: 2026-12-01 — Phase 13 Plan 02 complete; Plan 03 ready
+Phase: 14 — Baseline Measurement
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-12-01 — Phase 13 complete, transitioned to Phase 14
 
-Progress: [███░░░░░░░] 33%
+Progress: [█████░░░░░] 50%
 
 Baseline SHA: 5c7f05e6b3f06269ab211364ac181c0ec7c38476 (Phase 11 closing commit 5c7f05e, recorded 2026-11-14; lint_skill_md, check_edition_consistency, check_version_drift and unittest green in a fresh clone at this commit; no tag, never tag local main)
 
@@ -200,12 +200,12 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-01T14:00:57.041Z
-Stopped at: Completed 13-03-PLAN.md
+Last session: 2026-12-01T14:30:17.491Z
+Stopped at: Phase 13 complete, ready to plan Phase 14
 Resume file: None
 
 ## Operator Next Steps
 
 
 - Phase 11 complete (UAT 1/1, verification passed, security 13/13 closed)
-- Execute 13-03: scorer compatibility, contract drift guard, and SARIF mapping.
+- Plan Phase 14: freeze the baseline protocol before the first measurement run.
