@@ -2,9 +2,9 @@
 phase: "13"
 slug: "findings-coverage-contract"
 # status lifecycle: draft (seeded by plan-phase) → validated (set by validate-phase)
-status: draft
-nyquist_compliant: false
-wave_0_complete: false
+status: validated
+nyquist_compliant: true
+wave_0_complete: true
 created: "2026-12-01"
 ---
 
@@ -33,20 +33,20 @@ created: "2026-12-01"
 
 | Requirement | Behavior | Test Type | Automated Command | Status |
 |-------------|----------|-----------|-------------------|--------|
-| CTR-01 | Three verdict branches, non-vacuous scope, nonempty citations and six explained coverage states | schema + subprocess unit | `python3 -B -m unittest tests.test_validate_findings.ContractBranchTests -v` | ⬜ pending |
-| CTR-02 | Bounded JSON, strict numerics, supported Draft-07 subset and exit codes 0/1/2 | subprocess unit | `python3 -B -m unittest tests.test_validate_findings -v` | ⬜ pending |
-| CTR-03 | Pinned OWASP/ASVS/CWE semantics, cross-record references and safe optional evidence reads | semantic unit | `python3 -B -m unittest tests.test_validate_findings_semantics -v` | ⬜ pending |
-| CTR-04 | Every category exactly once for each declared standard; missing/surplus/unknown units fail | semantic unit | `python3 -B -m unittest tests.test_validate_findings_semantics.LedgerTests -v` | ⬜ pending |
-| CTR-05 | Live scorer projection and bidirectional contract drift detection | integration unit + guard | `python3 -B -m unittest tests.test_output_contract -v` and `python3 -B scripts/check_output_contract.py --format text` | ⬜ pending |
-| CTR-06 | Every schema finding field has exactly one documented SARIF disposition | documentation completeness unit | `python3 -B -m unittest tests.test_output_contract -v` | ⬜ pending |
+| CTR-01 | Three verdict branches, non-vacuous scope, nonempty citations and six explained coverage states | schema + subprocess unit | `python3 -B -m unittest tests.test_validate_findings.ContractBranchTests -v` | ✅ green |
+| CTR-02 | Bounded JSON, strict numerics, supported Draft-07 subset and exit codes 0/1/2 | subprocess unit | `python3 -B -m unittest tests.test_validate_findings -v` | ✅ green |
+| CTR-03 | Pinned OWASP/ASVS/CWE semantics, cross-record references and safe optional evidence reads | semantic unit | `python3 -B -m unittest tests.test_validate_findings_semantics -v` | ✅ green |
+| CTR-04 | Every category exactly once for each declared standard; missing/surplus/unknown units fail | semantic unit | `python3 -B -m unittest tests.test_validate_findings_semantics.LedgerTests -v` | ✅ green |
+| CTR-05 | Live scorer projection and bidirectional contract drift detection | integration unit + guard | `python3 -B -m unittest tests.test_output_contract -v` and `python3 -B scripts/check_output_contract.py --format text` | ✅ green |
+| CTR-06 | Every schema finding field has exactly one documented SARIF disposition | documentation completeness unit | `python3 -B -m unittest tests.test_output_contract -v` | ✅ green |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
 ## Wave 0 Requirements
 
-- [ ] `tests/test_validate_findings.py` — structural, loader and CLI vectors.
-- [ ] `tests/test_validate_findings_semantics.py` — policy, ledger and evidence-root vectors.
-- [ ] `tests/test_output_contract.py` — scorer projection, drift mutations and SARIF completeness.
+- [x] `tests/test_validate_findings.py` — structural, loader and CLI vectors.
+- [x] `tests/test_validate_findings_semantics.py` — policy, ledger and evidence-root vectors.
+- [x] `tests/test_output_contract.py` — scorer projection, drift mutations and SARIF completeness.
 
 The execution plans create these tests before or alongside their implementations; no external service or package is required.
 
@@ -63,7 +63,15 @@ The execution plans create these tests before or alongside their implementations
 - [x] No three consecutive tasks lack automated verification.
 - [x] No watch-mode command is used.
 - [x] Planned feedback latency is under 30 seconds.
-- [ ] Wave 0 test files exist and pass.
-- [ ] `nyquist_compliant: true` set by validation after implementation.
+- [x] Wave 0 test files exist and pass.
+- [x] `nyquist_compliant: true` set after 49 Phase 13 tests and the 482-test repository suite passed.
 
-**Approval:** pending implementation and `/gsd-validate-phase`
+**Approval:** validated 2026-12-01
+
+## Validation Audit
+
+| Metric | Count |
+|---|---:|
+| Gaps found | 0 |
+| Resolved | 0 |
+| Escalated | 0 |
