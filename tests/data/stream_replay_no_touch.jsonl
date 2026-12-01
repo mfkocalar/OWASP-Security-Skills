@@ -1,0 +1,7 @@
+{"type":"system","subtype":"init","cwd":"<SCRATCH>","session_id":"00000000-0000-0000-0000-000000000000","tools":["Read"],"mcp_servers":[],"model":"<MODEL>","permissionMode":"<PERMISSION_MODE>","apiKeySource":"none","claude_code_version":"<VERSION>","slash_commands":["owasp-security-skills:owasp-security-audit","owasp-security-skills:secure-coding-practices"],"skills":["owasp-security-skills:owasp-security-audit","owasp-security-skills:secure-coding-practices"],"plugins":[{"name":"owasp-security-skills","path":"<STAGE>","source":"owasp-security-skills@inline","version":"<PLUGIN_VERSION>"}],"memory_paths":{"auto":"<HOME>/.claude/projects/<KEY>/memory/"}}
+{"type":"assistant","parent_tool_use_id":null,"message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_no_touch_1","name":"Read","input":{"file_path":"<SCRATCH>/<FIXTURE>"}}]}}
+{"type":"rate_limit_event"}
+{"type":"user","parent_tool_use_id":null,"message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_no_touch_1","content":"<omitted>"}]},"tool_use_result":{"type":"text","file":{"filePath":"<SCRATCH>/<FIXTURE>","numLines":1}},"tool_result_meta":[{"id":"toolu_no_touch_1","permission_decision":{"decision":"accept"}}]}
+{"type":"system","subtype":"commands_changed"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"<omitted>"}]}}
+{"type":"result","subtype":"success","is_error":false,"terminal_reason":"completed","result":"<RESULT_TEXT>","permission_denials":[]}

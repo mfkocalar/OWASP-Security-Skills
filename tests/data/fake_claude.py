@@ -5,10 +5,11 @@ It never makes a network call and never reads credentials. It replays a
 stream file with placeholders filled in from its own argv and working
 directory, so the runner can be exercised end to end without spending anything.
 
-Two stream files:
+Stream files:
     stream_golden.jsonl  hand-written, the base for every mutation mode
     stream_replay.jsonl  the sanitized shape of a real claude 2.1.325 `-p` stream (modes
                          `replay` and `replay-no-skill`)
+    stream_replay_no_touch.jsonl  sanitized fixture-only shape from claude 2.1.326
 
 Environment:
     FAKE_CLAUDE_MODE         which stream to emit (default "good")
@@ -25,6 +26,7 @@ from pathlib import Path
 
 GOLDEN = Path(__file__).resolve().parent / "stream_golden.jsonl"
 REPLAY = Path(__file__).resolve().parent / "stream_replay.jsonl"
+REPLAY_NO_TOUCH = Path(__file__).resolve().parent / "stream_replay_no_touch.jsonl"
 VERSION = "2.1.325"
 
 
@@ -191,12 +193,13 @@ def mutate(mode, events, fixture):
 
 def main(argv):
     mode = os.environ.get("FAKE_CLAUDE_MODE", "good")
+    version = "2.1.326" if mode == "replay-no-touch" else VERSION
     argv_out = os.environ.get("FAKE_CLAUDE_ARGV_OUT")
     if argv_out:
         with open(argv_out, "a", encoding="utf-8") as fh:
             fh.write(json.dumps(argv) + "\n")
     if "--version" in argv[1:]:
-        print(f"{VERSION} (Claude Code)")
+        print(f"{version} (Claude Code)")
         return 0
 
     cwd = os.getcwd()
@@ -230,14 +233,15 @@ def main(argv):
         "<FIXTURE>": fixture,
         "<MODEL>": ALIASES.get(requested, requested),
         "<PERMISSION_MODE>": flag_value(argv, "--permission-mode") or "",
-        "<VERSION>": VERSION,
+        "<VERSION>": version,
         "<PLUGIN_VERSION>": plugin_version,
         "<HOME>": home,
         "<KEY>": key,
         "<RESULT_TEXT>": result_text(fixture),
     }
-    if mode in ("replay", "replay-no-skill"):
-        events = [json.loads(line) for line in REPLAY.read_text(encoding="utf-8").splitlines() if line]
+    if mode in ("replay", "replay-no-skill", "replay-no-touch"):
+        replay = REPLAY_NO_TOUCH if mode == "replay-no-touch" else REPLAY
+        events = [json.loads(line) for line in replay.read_text(encoding="utf-8").splitlines() if line]
         if mode == "replay-no-skill":
             events = [e for e in events if "<STAGE>/skills/" not in json.dumps(e)]
         code, nap = 0, 0

@@ -182,6 +182,95 @@ class RunnerCase(unittest.TestCase):
 
 
 class RequiredReferenceReadTest(RunnerCase):
+    def evidence_events(self, request_path=None, result_path=None):
+        reference = self.repo / runner.REQUIRED_REFERENCE_REL
+        request = {"type": "assistant", "message": {"role": "assistant", "content": [
+            {"type": "tool_use", "name": "Read", "id": "read-1",
+             "input": {"file_path": str(request_path or reference)}}]}}
+        response = {"type": "user", "message": {"role": "user", "content": [
+            {"type": "tool_result", "tool_use_id": "read-1", "content": "reference text"}]},
+            "tool_use_result": {"type": "text", "file": {"filePath": str(result_path or reference), "numLines": 1}}}
+        return reference, request, response
+
+    def test_exact_path_or_its_realpath_alias_counts(self):
+        alias = self.tmp / "stage-alias"
+        alias.symlink_to(self.repo, target_is_directory=True)
+        reference, request, response = self.evidence_events(request_path=alias / runner.REQUIRED_REFERENCE_REL)
+        self.assertEqual(runner.required_reference_evidence([request, response], reference), "required_reference_read")
+        for path in (reference.parent, reference.with_name("other.md"), Path(runner.REQUIRED_REFERENCE_REL)):
+            with self.subTest(path=path):
+                _, request, response = self.evidence_events(request_path=path, result_path=path)
+                self.assertIsNone(runner.required_reference_evidence([request, response], reference))
+
+    def test_only_one_correlated_call_and_its_ordered_result_count(self):
+        reference, request, response = self.evidence_events()
+        terminal = {"type": "result"}
+        wrong_id = {"type": "tool_result", "tool_use_id": "read-elsewhere", "content": "other text"}
+        batched = dict(response, message={"role": "user",
+                       "content": [*response["message"]["content"], wrong_id]})
+        wrong_response = dict(response, message={"role": "user", "content": [wrong_id]})
+        for label, events in {
+            "duplicate call id": [request, response, request],
+            "result before request": [response, request],
+            "result after terminal event": [request, terminal, response],
+            "result for another id": [request, wrong_response],
+            "ambiguous result batch": [request, batched],
+        }.items():
+            with self.subTest(label=label):
+                self.assertIsNone(runner.required_reference_evidence(events, reference))
+
+    def test_denial_applies_only_to_the_matching_tool_use_id(self):
+        reference, request, response = self.evidence_events()
+        terminal = {"type": "result", "permission_denials": [{"tool_use_id": "unrelated"}]}
+        self.assertEqual(runner.required_reference_evidence([request, response, terminal], reference),
+                         "required_reference_read")
+        terminal["permission_denials"][0]["tool_use_id"] = "read-1"
+        self.assertIsNone(runner.required_reference_evidence([request, response, terminal], reference))
+        response["tool_result_meta"] = [{"id": "read-1", "permission_decision": {"decision": "deny"}}]
+        self.assertIsNone(runner.required_reference_evidence([request, response], reference))
+
+    def test_failed_or_malformed_read_metadata_is_not_evidence(self):
+        reference, request, response = self.evidence_events()
+        for metadata in (
+            None, ["malformed"], {"type": "text", "file": []}, {"type": "text"},
+            {"type": "text", "file": {"filePath": str(reference)}},
+            *({"type": "text", "file": {"filePath": str(reference), "numLines": lines}} for lines in (0, True, "1")),
+            {"type": "text", "file": {"filePath": str(reference.with_name("other.md")), "numLines": 1}},
+        ):
+            with self.subTest(metadata=metadata):
+                self.assertIsNone(runner.required_reference_evidence(
+                    [request, dict(response, tool_use_result=metadata)], reference))
+        for malformed_request in (
+            dict(request, message="malformed"),
+            dict(request, message={"role": "assistant", "content": [{"type": "tool_use", "name": "Read",
+                 "id": "read-1", "input": ["malformed"]}]}),
+        ):
+            self.assertIsNone(runner.required_reference_evidence([malformed_request, response], reference))
+
+    def test_quoted_and_nested_events_are_not_evidence(self):
+        reference, request, response = self.evidence_events()
+        text = f"# OWASP Security Audit\n{reference}\n" + json.dumps([request, response])
+        quote = {"type": "assistant", "message": {"role": "assistant", "content": [{"type": "text", "text": text}]}}
+        nested = [dict(event, parent_tool_use_id="subagent") for event in (request, response)]
+        self.assertIsNone(runner.required_reference_evidence([quote, *nested], reference))
+
+    def test_template_requires_one_placeholder_and_quotes_either_staged_path(self):
+        wrapper = WRAPPER_PATH.read_text(encoding="utf-8")
+        marker = runner.REFERENCE_PLACEHOLDER
+        for malformed in (wrapper.replace(marker, ""), wrapper + marker):
+            with self.assertRaises(runner.UsageError):
+                runner.build_prompt(PLUGIN, FIXTURE, malformed, self.repo / runner.REQUIRED_REFERENCE_REL)
+        for fixture, stage in ((FIXTURE, self.repo), ("deployment.yaml", self.tmp / 'staging café "test"')):
+            with self.subTest(fixture=fixture):
+                reference = stage / runner.REQUIRED_REFERENCE_REL
+                prompt = runner.build_prompt(PLUGIN, fixture, wrapper, reference)
+                self.assertIn(f"Audit the file ./{fixture}", prompt)
+                self.assertIn(json.dumps(str(reference)), prompt)
+                self.assertNotIn(marker, prompt)
+                scrubbed = runner.scrub(prompt, runner.scrub_tokens(stage, self.tmp / "scratch", [], ""))
+                self.assertIn(f'"<stage>/{runner.REQUIRED_REFERENCE_REL}"', scrubbed)
+                self.assertNotIn(json.dumps(str(stage))[1:-1], scrubbed)
+
     def test_paired_read_result_makes_findings_available_to_the_scorer(self):
         res = self.invoke()
         self.assertEqual(res.proc.returncode, 0, res.proc.stderr)
@@ -190,6 +279,10 @@ class RequiredReferenceReadTest(RunnerCase):
         self.assertEqual(len(records), 1)
         self.assertTrue(records[0]["valid"])
         self.assertEqual(len(records[0]["findings"]), 1)
+        keys = {FIXTURE: {"fixture": FIXTURE, "canaries": [], "expected": [], "negatives": []}}
+        report = runner.score.score_records(keys, records, tolerance=0, split="all")
+        self.assertEqual(report["runs"]["valid"], 1)
+        self.assertEqual(report["per_run"][0]["n_findings"], 1)
 
     def test_missing_failed_or_denied_read_never_yields_findings(self):
         for mode in ("read-request-only", "read-result-only", "read-error", "read-denied", "wrong-reference-read"):
@@ -526,6 +619,7 @@ class ValidVariantTest(RunnerCase):
 
 
 REPLAY_PATH = REPO_ROOT / "tests" / "data" / "stream_replay.jsonl"
+REPLAY_NO_TOUCH_PATH = REPLAY_PATH.with_name("stream_replay_no_touch.jsonl")
 ZERO_UUID = "00000000-0000-0000-0000-000000000000"
 
 
@@ -551,6 +645,23 @@ class ReplayTest(RunnerCase):
         self.assertIsNone(res.record()["findings"])
 
 
+class NoTouchReplayTest(RunnerCase):
+    def test_fixture_only_replay_extracts_findings_but_excludes_them_from_scoring(self):
+        res = self.invoke(mode="replay-no-touch")
+        self.assertEqual(res.proc.returncode, 1, res.proc.stderr)
+        manifest = res.manifest()
+        self.assertEqual(manifest["claude_version"], "2.1.326")
+        self.assertEqual(manifest["invalid_reasons"], ["skill:required-reference-not-read"])
+        self.assertTrue(manifest["extraction"]["ok"])
+        self.assertEqual(manifest["extraction"]["n_findings"], 1)
+        self.assertIsNone(res.record()["findings"])
+        records = runner.score.load_run_records([res.run_dir()])
+        report = runner.score.score_records({FIXTURE: {"canaries": []}}, records, tolerance=0, split="all")
+        self.assertEqual(report["runs"]["invalid"], 1)
+        self.assertEqual(report["runs"]["valid"], 0)
+        self.assertIsNone(report["per_run"][0]["views"])
+
+
 class ReplayFixtureTest(unittest.TestCase):
     """The committed replay keeps the real event shape and no identifying data."""
 
@@ -558,6 +669,7 @@ class ReplayFixtureTest(unittest.TestCase):
     def setUpClass(cls):
         cls.text = REPLAY_PATH.read_text(encoding="utf-8")
         cls.events = [json.loads(line) for line in cls.text.splitlines() if line.strip()]
+        cls.no_touch = REPLAY_NO_TOUCH_PATH.read_text(encoding="utf-8")
 
     def test_every_line_is_a_json_object(self):
         self.assertEqual(len(self.events), 11)
@@ -578,20 +690,31 @@ class ReplayFixtureTest(unittest.TestCase):
         self.assertNotIn("# OWASP Security Audit", self.text)
 
     def test_it_holds_no_absolute_path(self):
-        self.assertIsNone(re.search(r"(?<![<\w])/(?:Users|home|private|var|tmp|opt|root)/", self.text))
-        self.assertIsNone(re.search(r"\b[A-Za-z]:[\\/]", self.text))
+        for text in (self.text, self.no_touch):
+            self.assertIsNone(re.search(r"(?<![<\w])/(?:Users|home|private|var|tmp|opt|root)/", text))
+            self.assertIsNone(re.search(r"\b[A-Za-z]:[\\/]", text))
 
     def test_every_uuid_is_the_all_zero_one(self):
-        found = re.findall(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", self.text)
-        self.assertTrue(found)
-        self.assertEqual(set(found), {ZERO_UUID})
+        for text in (self.text, self.no_touch):
+            found = re.findall(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", text)
+            self.assertEqual(set(found), {ZERO_UUID})
 
     def test_it_holds_no_api_id_email_or_sensitive_key(self):
-        self.assertIsNone(re.search(r"\b(?:toolu|msg|req)_01[A-Za-z0-9]{8,}", self.text))
-        self.assertIsNone(re.search(r"[\w.+-]+@[\w-]+\.[\w.-]+", self.text))
-        for key in ("signature", "credential_expires_at", "messaging_socket_path", "request_id",
-                    "wire_tool_inputs", "modelUsage"):
-            self.assertNotIn(f'"{key}"', self.text)
+        for text in (self.text, self.no_touch):
+            self.assertIsNone(re.search(r"\b(?:toolu|msg|req)_01[A-Za-z0-9]{8,}", text))
+            self.assertIsNone(re.search(r"[\w.+-]+@[\w-]+\.[\w.-]+", text))
+            for key in ("signature", "credential_expires_at", "messaging_socket_path", "request_id",
+                        "wire_tool_inputs", "modelUsage"):
+                self.assertNotIn(f'"{key}"', text)
+
+    def test_no_touch_replay_retains_only_the_fixture_read_and_report_placeholders(self):
+        events = [json.loads(line) for line in self.no_touch.splitlines()]
+        self.assertEqual([event["type"] for event in events],
+                         ["system", "assistant", "rate_limit_event", "user", "system", "assistant", "result"])
+        self.assertEqual(events[1]["message"]["content"][0]["input"]["file_path"], "<SCRATCH>/<FIXTURE>")
+        self.assertEqual(events[4]["subtype"], "commands_changed")
+        self.assertEqual(events[-1]["result"], "<RESULT_TEXT>")
+        self.assertNotIn("<STAGE>/skills/", self.no_touch)
 
 
 class CanaryTest(RunnerCase):
