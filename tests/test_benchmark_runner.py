@@ -72,6 +72,7 @@ def make_repo(root, extra_files=None):
         ".claude-plugin/plugin.json": json.dumps({"name": PLUGIN, "version": "1.1.0"}),
         "skills/owasp-security-audit/SKILL.md": "---\nname: owasp-security-audit\n---\n\n# OWASP Security Audit\n\nBody.\n",
         "skills/owasp-security-audit/scripts/quick_scan.py": "print('stub scanner')\n",
+        "skills/owasp-security-audit/references/top10.md": "# Audit reference\n",
         "skills/secure-coding-practices/SKILL.md": "---\nname: secure-coding-practices\n---\n\n# Secure Coding Practices\n",
         "benchmark/fixtures/dev/sample.py": "import sqlite3\n\nq = 'SELECT ' + name\nprint(q)\n# end\n",
         "benchmark/keys/dev/sample.py.json": json.dumps({"canaries": [CANARY]}),
@@ -180,6 +181,46 @@ class RunnerCase(unittest.TestCase):
         return Result(proc, self.tmp, home)
 
 
+class RequiredReferenceReadTest(RunnerCase):
+    def test_paired_read_result_makes_findings_available_to_the_scorer(self):
+        res = self.invoke()
+        self.assertEqual(res.proc.returncode, 0, res.proc.stderr)
+        self.assertEqual(res.manifest()["skill_evidence"], "required_reference_read")
+        records = runner.score.load_run_records([res.run_dir()])
+        self.assertEqual(len(records), 1)
+        self.assertTrue(records[0]["valid"])
+        self.assertEqual(len(records[0]["findings"]), 1)
+
+    def test_missing_failed_or_denied_read_never_yields_findings(self):
+        for mode in ("read-request-only", "read-result-only", "read-error", "read-denied", "wrong-reference-read"):
+            with self.subTest(mode=mode):
+                res = self.invoke(mode=mode)
+                try:
+                    self.assertEqual(res.proc.returncode, 1, res.proc.stderr)
+                    self.assertEqual(res.manifest()["invalid_reasons"], ["skill:required-reference-not-read"])
+                    self.assertTrue(res.record()["extraction"]["ok"])
+                    self.assertIsNone(res.record()["findings"])
+                finally:
+                    shutil.rmtree(res.out, ignore_errors=True)
+
+    def test_missing_or_empty_reference_fails_before_invoking_cli(self):
+        for filename, body in (("elsewhere.md", "# Audit reference\n"), ("top10.md", "")):
+            with self.subTest(filename=filename), tempfile.TemporaryDirectory() as root:
+                repo, _ = make_repo(root)
+                reference = repo / "skills/owasp-security-audit/references/top10.md"
+                if filename == reference.name:
+                    reference.write_text(body, encoding="utf-8")
+                else:
+                    reference.rename(reference.with_name(filename))
+                git(repo, "add", "-A")
+                git(repo, "-c", "commit.gpgsign=false", "commit", "-qm", "change audit reference")
+                fixture = repo / "benchmark" / "fixtures" / "dev" / FIXTURE
+                res = self.invoke(repo=repo, sha=git(repo, "rev-parse", "HEAD"), fixture=fixture)
+                self.assertEqual(res.proc.returncode, 2, res.proc.stderr)
+                self.assertEqual(res.calls(), [])
+                self.assertFalse(res.out.exists())
+
+
 class TracerTest(RunnerCase):
     def test_good_run_writes_four_files_and_a_scored_ready_record(self):
         res = self.invoke()
@@ -200,10 +241,11 @@ class TracerTest(RunnerCase):
     def test_argv_has_the_prompt_right_after_dash_p_and_the_clean_room_flags(self):
         res = self.invoke()
         argv = res.run_call()
-        wrapper = WRAPPER_PATH.read_text(encoding="utf-8").strip()
+        stage = argv[argv.index("--plugin-dir") + 1]
+        wrapper = WRAPPER_PATH.read_text(encoding="utf-8").strip().replace(
+            runner.REFERENCE_PLACEHOLDER, json.dumps(str(Path(stage) / runner.REQUIRED_REFERENCE_REL)))
         prompt = f"/{PLUGIN}:owasp-security-audit Audit the file ./{FIXTURE}\n\n{wrapper}"
         self.assertEqual(argv[1:3], ["-p", prompt])
-        stage = argv[argv.index("--plugin-dir") + 1]
 
         def value(flag):
             return argv[argv.index(flag) + 1]
@@ -294,15 +336,17 @@ class TracerTest(RunnerCase):
         for form in {str(REPO_ROOT), os.path.realpath(REPO_ROOT)}:
             self.assertIn(f"Read(/{form}/benchmark/**)", denied)
 
-    def test_prompt_is_the_namespaced_skill_call_then_the_wrapper_and_holds_no_path(self):
+    def test_prompt_uses_only_the_staged_reference_path(self):
         res = self.invoke()
-        prompt = res.run_call()[2]
-        head, blank, tail = prompt.partition("\n\n")
-        self.assertEqual(head, f"/{PLUGIN}:owasp-security-audit Audit the file ./{FIXTURE}")
-        self.assertEqual(tail, WRAPPER_PATH.read_text(encoding="utf-8").strip())
-        self.assertNotIn("/", tail)
         argv = res.run_call()
-        self.assertNotIn(argv[argv.index("--plugin-dir") + 1], prompt)
+        stage = Path(argv[argv.index("--plugin-dir") + 1])
+        reference = json.dumps(str(stage / runner.REQUIRED_REFERENCE_REL))
+        _, _, tail = argv[2].partition("\n\n")
+        self.assertEqual(tail.count(reference), 1)
+        self.assertNotIn("/", tail.replace(reference, ""))
+        for path in (str(self.repo), str(REPO_ROOT), str(res.home)):
+            self.assertNotIn(path, tail)
+        self.assertIn(f'"<stage>/{runner.REQUIRED_REFERENCE_REL}"', res.manifest()["argv"][2])
 
     def test_staging_leaves_out_private_trees_and_the_scratch_holds_one_fixture(self):
         res = self.invoke()
@@ -380,11 +424,14 @@ INVALID_MODES = {
     "wrong-permission-mode": ["init:permission-mode"],
     "model-mismatch": ["init:model-mismatch"],
     "version-mismatch": ["init:version-mismatch"],
-    "no-skill-invocation": ["skill:not-invoked"],
-    "commands-changed-only": ["skill:not-invoked"],
-    "skill-md-read": ["skill:not-invoked"],
-    "stage-root-read": ["skill:not-invoked"],
-    "relative-reference-read": ["skill:not-invoked"],
+    "skill-tool-use": ["skill:required-reference-not-read"],
+    "skill-h1": ["skill:required-reference-not-read"],
+    "scanner-call": ["skill:required-reference-not-read"],
+    "no-skill-invocation": ["skill:required-reference-not-read"],
+    "commands-changed-only": ["skill:required-reference-not-read"],
+    "skill-md-read": ["skill:required-reference-not-read"],
+    "stage-root-read": ["skill:required-reference-not-read"],
+    "relative-reference-read": ["skill:required-reference-not-read"],
     "no-block": ["extract:no-json-block"],
     "rejected-status": ["extract:item-0-fails-minimal-profile"],
     "budget-cap": ["result:error_max_budget_usd", "result:is-error"],
@@ -453,28 +500,6 @@ for _mode, _expected in INVALID_MODES.items():
 
 
 class ValidVariantTest(RunnerCase):
-    def test_a_synthetic_skill_tool_use_counts_as_skill_evidence(self):
-        res = self.invoke(mode="skill-tool-use")
-        self.assertEqual(res.proc.returncode, 0, res.proc.stderr)
-        manifest = res.manifest()
-        self.assertTrue(manifest["valid"])
-        self.assertEqual(manifest["skill_evidence"], "tool_use")
-
-    def test_a_staged_scanner_call_counts_as_skill_resource_evidence(self):
-        res = self.invoke(mode="scanner-call")
-        self.assertEqual(res.proc.returncode, 0, res.proc.stderr)
-        manifest = res.manifest()
-        self.assertTrue(manifest["valid"])
-        self.assertEqual(manifest["skill_evidence"], "skill_resource")
-
-    def test_skill_h1_in_a_user_message_counts_as_skill_evidence(self):
-        res = self.invoke(mode="skill-h1")
-        self.assertEqual(res.proc.returncode, 0, res.proc.stderr)
-        manifest = res.manifest()
-        self.assertTrue(manifest["valid"])
-        self.assertTrue(manifest["skill_invoked"])
-        self.assertEqual(manifest["skill_evidence"], "heading")
-
     def test_a_denial_of_another_command_is_recorded_but_does_not_invalidate(self):
         res = self.invoke(mode="permission-denial")
         self.assertEqual(res.proc.returncode, 0, res.proc.stderr)
@@ -500,58 +525,6 @@ class ValidVariantTest(RunnerCase):
         self.assertNotIn("alias", res.proc.stderr)
 
 
-def _assistant(name, tool_input):
-    return {"type": "assistant", "message": {"role": "assistant", "content": [
-        {"type": "tool_use", "id": "toolu_unit_1", "name": name, "input": tool_input}]}}
-
-
-class SkillEvidenceUnitTest(unittest.TestCase):
-    """skill_evidence called directly on small event lists built against a temporary stage."""
-
-    H1 = "# OWASP Security Audit"
-
-    def setUp(self):
-        self._tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(self._tmp.cleanup)
-        self.root = Path(os.path.realpath(self._tmp.name))
-        self.stage = self.root / "stage"
-        skill = self.stage / "skills" / "owasp-security-audit"
-        (skill / "references").mkdir(parents=True)
-        (skill / "SKILL.md").write_text(self.H1 + "\n", encoding="utf-8")
-        (skill / "references" / "owasp-urls.json").write_text("{}", encoding="utf-8")
-
-    def evidence(self, events, stage=None):
-        return runner.skill_evidence(events, PLUGIN, self.H1, str(stage or self.stage))
-
-    def test_a_user_text_quoting_the_heading_inside_a_sentence_is_not_heading_evidence(self):
-        quoted = {"type": "user", "message": {"role": "user", "content": [
-            {"type": "text", "text": f"Start with the {self.H1} section."}]}}
-        self.assertIsNone(self.evidence([quoted]))
-        whole_line = {"type": "user", "message": {"role": "user", "content": [
-            {"type": "text", "text": f"intro\n{self.H1}\nbody"}]}}
-        self.assertEqual(self.evidence([whole_line]), "heading")
-
-    def test_a_read_through_a_symlinked_alias_of_the_stage_is_skill_resource(self):
-        alias = self.root / "alias"
-        alias.symlink_to(self.stage, target_is_directory=True)
-        target = str(alias / "skills" / "owasp-security-audit" / "references" / "owasp-urls.json")
-        self.assertEqual(self.evidence([_assistant("Read", {"file_path": target})]), "skill_resource")
-        self.assertEqual(self.evidence([_assistant("Read", {"file_path": target})], stage=alias), "skill_resource")
-
-    def test_grep_and_glob_paths_count_but_the_skill_md_alone_does_not(self):
-        skill_dir = str(self.stage / "skills" / "owasp-security-audit")
-        self.assertEqual(self.evidence([_assistant("Grep", {"path": skill_dir, "pattern": "x"})]), "skill_resource")
-        self.assertEqual(self.evidence([_assistant("Glob", {"path": skill_dir, "pattern": "*"})]), "skill_resource")
-        self.assertIsNone(self.evidence([_assistant("Read", {"file_path": skill_dir + "/SKILL.md"})]))
-
-    def test_a_tool_result_payload_is_never_evidence(self):
-        path = str(self.stage / "skills" / "owasp-security-audit" / "references" / "owasp-urls.json")
-        user = {"type": "user", "message": {"role": "user", "content": [
-            {"type": "tool_result", "tool_use_id": "toolu_unit_1", "content": path}]},
-            "tool_use_result": {"type": "text", "file": {"filePath": path}}}
-        self.assertIsNone(self.evidence([user]))
-
-
 REPLAY_PATH = REPO_ROOT / "tests" / "data" / "stream_replay.jsonl"
 ZERO_UUID = "00000000-0000-0000-0000-000000000000"
 
@@ -559,21 +532,21 @@ ZERO_UUID = "00000000-0000-0000-0000-000000000000"
 class ReplayTest(RunnerCase):
     """The sanitized shape of a real claude 2.1.325 `-p` stream, replayed through the fake binary."""
 
-    def test_replayed_real_stream_is_a_valid_run_with_skill_resource_evidence(self):
+    def test_historical_stream_is_invalid_under_current_protocol(self):
         res = self.invoke(mode="replay")
-        self.assertEqual(res.proc.returncode, 0, res.proc.stderr)
+        self.assertEqual(res.proc.returncode, 1, res.proc.stderr)
         manifest = res.manifest()
-        self.assertTrue(manifest["valid"], manifest["invalid_reasons"])
-        self.assertTrue(manifest["skill_invoked"])
-        self.assertEqual(manifest["skill_evidence"], "skill_resource")
+        self.assertEqual(manifest["invalid_reasons"], ["skill:required-reference-not-read"])
+        self.assertFalse(manifest["skill_invoked"])
+        self.assertIsNone(manifest["skill_evidence"])
         self.assertTrue(manifest["extraction"]["ok"])
         self.assertEqual(manifest["extraction"]["n_findings"], 1)
-        self.assertEqual(len(res.record()["findings"]), 1)
+        self.assertIsNone(res.record()["findings"])
 
-    def test_replay_without_the_skill_directory_read_is_skill_not_invoked(self):
+    def test_replay_without_skill_directory_read_lacks_required_evidence(self):
         res = self.invoke(mode="replay-no-skill")
         self.assertEqual(res.proc.returncode, 1, res.proc.stderr)
-        self.assertEqual(res.manifest()["invalid_reasons"], ["skill:not-invoked"])
+        self.assertEqual(res.manifest()["invalid_reasons"], ["skill:required-reference-not-read"])
         self.assertIsNone(res.manifest()["skill_evidence"])
         self.assertIsNone(res.record()["findings"])
 
@@ -704,7 +677,8 @@ class ManifestTest(RunnerCase):
         manifest = res.manifest()
         self.assertEqual(set(manifest), set(runner.MANIFEST_FIELDS))
         self.assertEqual(len(runner.MANIFEST_FIELDS), len(set(runner.MANIFEST_FIELDS)))
-        self.assertEqual(manifest["manifest_version"], 2)
+        self.assertEqual(manifest["manifest_version"], 3)
+        self.assertEqual(res.record()["run_record_version"], 3)
         self.assertEqual(len(runner.MANIFEST_FIELDS), 45)
         self.assertIn("canary_quotes", runner.MANIFEST_FIELDS)
         self.assertEqual(manifest["plugins"][0]["name"], PLUGIN)
@@ -715,7 +689,7 @@ class ManifestTest(RunnerCase):
         self.assertEqual(manifest["mcp_servers_count"], 0)
         self.assertEqual(manifest["hooks_started"], 0)
         self.assertEqual(manifest["model_resolved"], "claude-test-model")
-        self.assertEqual(manifest["skill_evidence"], "skill_resource")
+        self.assertEqual(manifest["skill_evidence"], "required_reference_read")
         self.assertIn(manifest["skill_evidence"], runner.SKILL_EVIDENCE_VALUES)
         self.assertTrue(manifest["skill_invoked"])
         self.assertEqual(manifest["split"], "dev")
@@ -996,6 +970,8 @@ class JudgeErrorTest(InProcessCase):
         manifest, rec = res.manifest(), res.record()
         self.assertEqual(set(manifest), set(runner.MANIFEST_FIELDS))
         self.assertIs(manifest["valid"], False)
+        self.assertEqual(manifest["manifest_version"], 3)
+        self.assertEqual(rec["run_record_version"], 3)
         self.assertIn("post:judge-error", manifest["invalid_reasons"])
         self.assertIn("post:judge-error", rec["invalid_reasons"])
         self.assertIsNone(rec["findings"])

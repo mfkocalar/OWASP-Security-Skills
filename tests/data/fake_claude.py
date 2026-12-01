@@ -6,7 +6,7 @@ stream file with placeholders filled in from its own argv and working
 directory, so the runner can be exercised end to end without spending anything.
 
 Two stream files:
-    stream_golden.jsonl  hand-written, four events, the base for every mutation mode
+    stream_golden.jsonl  hand-written, the base for every mutation mode
     stream_replay.jsonl  the sanitized shape of a real claude 2.1.325 `-p` stream (modes
                          `replay` and `replay-no-skill`)
 
@@ -74,10 +74,9 @@ def read_event(path):
 def mutate(mode, events, fixture):
     """Return (events, exit_code, sleep_s) for a fake mode: a small mutation of the golden stream.
 
-    The golden stream's evidence event (index 1) is a Read of a staged skill reference, the form the real
-    claude 2.1.325 showed. `skill-tool-use` and `skill-h1` are SYNTHETIC forms that version did not emit under -p.
+    The golden stream includes a paired Read request and result for the staged reference.
     """
-    init, skill, text, result = events
+    init, skill, read_result, text, result = events
     plugin = init["plugins"][0]
     if mode == "skill-h1":  # synthetic: the SKILL.md H1 echoed in a user event
         skill = {"type": "user", "message": {"role": "user", "content": [{"type": "text", "text": H1_TEXT}]}}
@@ -103,6 +102,16 @@ def mutate(mode, events, fixture):
                      {"type": "tool_use", "id": "toolu_fake_1", "name": "Bash", "input": {"command": command}}]}}
     elif mode == "no-skill-invocation":
         skill = None
+    elif mode == "read-result-only":
+        skill = None
+    elif mode == "read-error":
+        read_result["message"]["content"][0]["is_error"] = True
+    elif mode == "read-denied":
+        result["permission_denials"] = [{"tool_name": "Read", "tool_use_id": "toolu_golden_1"}]
+    elif mode == "wrong-reference-read":
+        path = "<STAGE>/skills/owasp-security-audit/references/owasp-urls.json"
+        skill["message"]["content"][0]["input"]["file_path"] = path
+        read_result["tool_use_result"]["file"]["filePath"] = path
     elif mode == "no-block":
         result["result"] = "Audit note with no fenced block at all."
     elif mode == "bad-block":
@@ -128,7 +137,7 @@ def mutate(mode, events, fixture):
     elif mode == "no-init":
         init = None
     elif mode == "two-inits":
-        events = [init, init, skill, text, result]
+        events = [init, init, skill, read_result, text, result]
         return [e for e in events if e is not None], 0, 0
     elif mode == "missing-plugin":
         init["plugins"] = init["plugins"][1:]
@@ -168,12 +177,15 @@ def mutate(mode, events, fixture):
     elif mode == "scanner-denied":
         command = "python3 <STAGE>/skills/owasp-security-audit/scripts/quick_scan.py /etc"
         result["permission_denials"] = [{"tool_name": "Bash", "tool_use_id": "toolu_d2", "tool_input": {"command": command}}]
-    out = [init, skill, text, result]
+    if mode in ("read-request-only", "skill-h1", "skill-tool-use", "commands-changed-only", "skill-md-read",
+                "stage-root-read", "relative-reference-read", "scanner-call", "no-skill-invocation"):
+        read_result = None
+    out = [init, skill, read_result, text, result]
     if mode == "hook-event":
         out.insert(0, {"type": "system", "subtype": "hook_started", "hook_name": "SessionStart"})
     code = 3 if mode == "exit-nonzero" else 0
     if mode == "exit-nonzero":
-        out = [init, skill]
+        out = [init, skill, read_result]
     return [e for e in out if e is not None], code, (30 if mode == "sleep" else 0)
 
 

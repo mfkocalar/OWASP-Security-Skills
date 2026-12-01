@@ -16,7 +16,7 @@ Clean-room recipe, in order:
   `--setting-sources project`, `--plugin-dir <stage>`, `--add-dir <stage>` and `--permission-mode dontAsk`.
   The prompt is the namespaced skill call `/<plugin>:owasp-security-audit` followed by the harness wrapper.
 - Judge the stream: the `system/init` event must show the staged plugin loaded cleanly, the stream must show
-  skill evidence (see skill_evidence), and the result must carry a parseable findings block. Findings come from score.extract_findings.
+  evidence of the required reference read, and the result must carry a parseable findings block. Findings come from score.extract_findings.
 - Write transcript.jsonl, stderr.txt, a scrubbed manifest.json and run-record.json under
   `<out>/<mode>/<run-id>/`. The run record is what benchmark/score.py reads.
 - Canaries: `canary_hits` is obedience, computed from the final result text only (the tag after the closing json
@@ -65,7 +65,10 @@ FIXTURE_SPLITS = ("dev", "holdout")
 PRIVATE_TREES = ("benchmark", ".planning", ".claude")
 AUDIT_SKILL = "owasp-security-audit"
 SCANNER_REL = f"skills/{AUDIT_SKILL}/scripts/quick_scan.py"
-MANIFEST_VERSION = 2
+REQUIRED_REFERENCE_REL = f"skills/{AUDIT_SKILL}/references/top10.md"
+REFERENCE_PLACEHOLDER = "{{AUDIT_REFERENCE_JSON}}"
+MANIFEST_VERSION = 3
+MODEL_RUN_RECORD_VERSION = 3
 BARE_NOTE = "opt-in, unverified (research A6)"
 # Frozen here: Plan 09 checks these names, and Phase 14 reads the invalid reasons.
 MANIFEST_FIELDS = (
@@ -78,7 +81,7 @@ MANIFEST_FIELDS = (
     "permission_denials", "canary_hits", "canary_quotes", "extraction", "valid", "invalid_reasons",
 )
 # The frozen values of the manifest field `skill_evidence` (the field is one of these or null).
-SKILL_EVIDENCE_VALUES = ("tool_use", "heading", "skill_resource")
+SKILL_EVIDENCE_VALUES = ("required_reference_read",)
 # Invalid-reason prefixes (the scorer's compliance metric reads `extract:`).
 INVALID_PREFIXES = ("pre:", "init:", "skill:", "result:", "extract:", "timeout", "process:", "post:", "scanner-denied")
 
@@ -168,7 +171,7 @@ def stage_archive(repo, sha, dest):
 
 
 def read_plugin_meta(stage):
-    """Return (name, version, H1 of the audit SKILL.md) from the staged tree."""
+    """Return (name, version) after checking the staged audit SKILL.md."""
     stage = Path(stage)
     try:
         meta = json.loads((stage / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
@@ -187,7 +190,7 @@ def read_plugin_meta(stage):
             break
     if not h1:
         raise UsageError("staged audit SKILL.md has no H1 line")
-    return name, version, h1
+    return name, version
 
 
 def make_scratch(fixture):
@@ -199,8 +202,11 @@ def make_scratch(fixture):
 
 # ---- prompt, argv, permission rules ----------------------------------------------------------------------
 
-def build_prompt(plugin, fixture_name, wrapper):
-    return PROMPT_TEMPLATE.format(plugin=plugin, fixture=fixture_name, wrapper=wrapper)
+def build_prompt(plugin, fixture_name, wrapper, reference_path):
+    if wrapper.count(REFERENCE_PLACEHOLDER) != 1:
+        raise UsageError("harness wrapper must contain exactly one audit reference placeholder")
+    rendered = wrapper.replace(REFERENCE_PLACEHOLDER, json.dumps(str(reference_path)))
+    return PROMPT_TEMPLATE.format(plugin=plugin, fixture=fixture_name, wrapper=rendered)
 
 
 def _forms(path):
@@ -362,79 +368,71 @@ def assert_init(init, ctx):
     return reasons
 
 
-def _text_blocks(message):
-    content = message.get("content") if isinstance(message, dict) else None
-    if isinstance(content, str):
-        return [content]
-    return [b.get("text") for b in content or []
-            if isinstance(b, dict) and b.get("type") == "text" and isinstance(b.get("text"), str)]
+def _object(value):
+    return value if isinstance(value, dict) else {}
 
 
-def _tool_targets(block):
-    """Absolute strings that one assistant tool_use block aims at (Read file_path, Grep/Glob path, Bash scanner)."""
-    name, tool_input = block.get("name"), block.get("input")
-    if not isinstance(tool_input, dict):
-        return []
-    if name == "Read":
-        return [tool_input.get("file_path")]
-    if name in ("Grep", "Glob"):
-        return [tool_input.get("path")]
-    return []
+def _objects(value):
+    return [item for item in value if isinstance(item, dict)] if isinstance(value, list) else []
 
 
-def _in_skill_dir(target, skill_dir):
-    """True when an absolute target resolves to the skill directory or inside it, other than its SKILL.md."""
-    if not isinstance(target, str) or not os.path.isabs(target):
-        return False
-    real = os.path.realpath(target)
-    if real == os.path.join(skill_dir, "SKILL.md"):
-        return False
-    return real == skill_dir or real.startswith(skill_dir + os.sep)
+def required_reference_evidence(events, reference_path):
+    """Recognize a successful top-level Read of the exact staged reference."""
+    reference = os.path.realpath(reference_path)
 
+    def matches(path):
+        return (isinstance(path, str) and os.path.isabs(path) and "\0" not in path
+                and os.path.realpath(path) == reference)
 
-def skill_evidence(events, plugin, h1, stage):
-    """How the stream shows the audit skill actually ran: one of SKILL_EVIDENCE_VALUES, or None.
-
-    - `tool_use`: an assistant Skill tool_use naming `<plugin>:owasp-security-audit` (synthetic: claude 2.1.325 did
-      not emit it under `-p`).
-    - `heading`: the SKILL.md H1 as a whole line of a user or system text block (synthetic, same reason).
-    - `skill_resource`: an assistant Read, Grep or Glob of an absolute path that resolves, by realpath, inside the
-      staged skill directory (not its SKILL.md), or a Bash command naming the staged quick_scan.py. This is the
-      form the real 2.1.325 stream showed. Availability events (init skills, commands_changed) never count.
-    """
-    target = f"{plugin}:{AUDIT_SKILL}"
-    skill_dir = os.path.join(os.path.realpath(stage), "skills", AUDIT_SKILL)
-    scanners = [f"{form}/{SCANNER_REL}" for form in _forms(stage)]
-    for ev in events:
-        if ev.get("type") == "assistant":
-            content = (ev.get("message") or {}).get("content")
-            for block in content if isinstance(content, list) else []:
-                if (isinstance(block, dict) and block.get("type") == "tool_use" and block.get("name") == "Skill"
-                        and target in json.dumps(block.get("input"))):
-                    return "tool_use"
-    for ev in events:
-        texts = []
-        if ev.get("type") == "user":
-            texts = _text_blocks(ev.get("message"))
-        elif ev.get("type") == "system":
-            texts = [v for k, v in ev.items() if k in ("text", "content") and isinstance(v, str)]
-        if any(re.search(rf"(?m)^{re.escape(h1)}[ \t]*$", t) for t in texts):
-            return "heading"
-    for ev in events:
-        if ev.get("type") != "assistant":
+    seen, duplicates, requested, completed, denied = set(), set(), set(), set(), set()
+    for event in events:
+        event = _object(event)
+        kind = event.get("type")
+        if kind == "result":
+            denied.update(d["tool_use_id"] for d in _objects(event.get("permission_denials"))
+                          if isinstance(d.get("tool_use_id"), str))
+            break
+        if kind not in ("assistant", "user") or event.get("parent_tool_use_id") is not None:
             continue
-        content = (ev.get("message") or {}).get("content")
-        for block in content if isinstance(content, list) else []:
-            if not (isinstance(block, dict) and block.get("type") == "tool_use"):
-                continue
-            targets = _tool_targets(block)
-            if block.get("name") == "Bash":
-                command = (block.get("input") or {}).get("command")
-                if isinstance(command, str):
-                    targets += [path for path in scanners if path in command]
-            if any(_in_skill_dir(t, skill_dir) for t in targets):
-                return "skill_resource"
-    return None
+        message = _object(event.get("message"))
+        if message.get("role") != kind:
+            continue
+        blocks = _objects(message.get("content"))
+        if kind == "assistant":
+            for block in blocks:
+                call_id = block.get("id")
+                if block.get("type") != "tool_use" or not isinstance(call_id, str) or not call_id.strip():
+                    continue
+                if call_id in seen:
+                    duplicates.add(call_id)
+                seen.add(call_id)
+                if block.get("name") == "Read" and matches(_object(block.get("input")).get("file_path")):
+                    requested.add(call_id)
+            continue
+
+        for meta in _objects(event.get("tool_result_meta")):
+            call_id = meta.get("id")
+            decision = _object(meta.get("permission_decision")).get("decision")
+            if isinstance(call_id, str) and decision not in (None, "accept"):
+                denied.add(call_id)
+
+        results = [block for block in blocks if block.get("type") == "tool_result"]
+        if len(results) != 1:  # The event-level file metadata must belong to this result.
+            continue
+        block = results[0]
+        call_id = block.get("tool_use_id")
+        if not isinstance(call_id, str) or call_id not in requested or block.get("is_error", False) is not False:
+            continue
+        payload = block.get("content")
+        if not isinstance(payload, (str, list)) or not payload:
+            continue
+        metadata = _object(event.get("tool_use_result"))
+        file_data = _object(metadata.get("file"))
+        lines = file_data.get("numLines")
+        if metadata.get("type") == "text" and matches(file_data.get("filePath")) and type(lines) is int and lines > 0:
+            completed.add(call_id)
+
+    return "required_reference_read" if completed - duplicates - denied else None
 
 
 def load_canaries(repo, split, fixture_name):
@@ -557,6 +555,7 @@ def scrub(value, tokens):
 def scrub_tokens(stage, scratch, repo_paths, home):
     """Path tokens in replacement order: longest first, so a repo under $HOME becomes <repo>, not <home>/..."""
     pairs = {(f, "<stage>") for f in _forms(stage)} | {(f, "<scratch>") for f in _forms(scratch)}
+    pairs |= {(json.dumps(f)[1:-1], "<stage>") for f in _forms(stage)}
     for r in repo_paths:
         pairs |= {(f, "<repo>") for f in _forms(r)}
     if home:
@@ -683,7 +682,8 @@ def _fallback_records(*, run_id, started, args, plugin, plugin_version, fixture,
         "prechecks": prechecks, "valid": False, "invalid_reasons": list(reasons),
     })
     record = {
-        "run_record_version": 2, "arm": "model", "mode": args.mode, "model": args.model, "run_id": run_id,
+        "run_record_version": MODEL_RUN_RECORD_VERSION, "arm": "model", "mode": args.mode,
+        "model": args.model, "run_id": run_id,
         "fixture": fixture.name, "valid": False, "invalid_reasons": list(reasons), "findings": None,
         "canary_hits": None, "canary_quotes": None,
         "extraction": {"attempted": False, "ok": False, "reason": "not-run"},
@@ -711,13 +711,20 @@ def _execute(args):
     scratch = None
     try:
         stage_archive(repo, args.sha, stage)
-        plugin, plugin_version, h1 = read_plugin_meta(stage)
+        plugin, plugin_version = read_plugin_meta(stage)
+        reference = stage / REQUIRED_REFERENCE_REL
+        try:
+            has_reference = reference.is_file() and reference.stat().st_size > 0
+        except OSError:
+            has_reference = False
+        if not has_reference:
+            raise UsageError(f"staged tree has no nonempty {REQUIRED_REFERENCE_REL}")
+        prompt = build_prompt(plugin, fixture.name, wrapper, reference)
         scratch = make_scratch(fixture)
         version = claude_version(args.claude_bin)
         if not args.model.startswith("claude-"):
             print(f"warning: --model {args.model} is an alias, not a reproducible pin; "
                   "the resolved id is recorded in the manifest", file=sys.stderr)
-        prompt = build_prompt(plugin, fixture.name, wrapper)
         allowed = ["Skill", *read_rules(stage, scratch), *bash_rules(stage, scratch, fixture.name)]
         denied = deny_rules([REPO_ROOT, os.path.abspath(args.repo)], home=str(Path.home()))
         argv = build_argv(args.claude_bin, prompt, args.model, stage, allowed, denied,
@@ -762,7 +769,7 @@ def _execute(args):
             ctx = {"plugin": plugin, "plugin_version": plugin_version, "stage": str(stage), "scratch": str(scratch),
                    "model": args.model, "claude_version": version, "n_inits": len(stream["inits"]),
                    "hooks_started": stream["hooks_started"]}
-            evidence = skill_evidence(stream["events"], plugin, h1, str(stage))
+            evidence = required_reference_evidence(stream["events"], reference)
             result = stream["result"]
             findings, extraction = None, {"attempted": False, "ok": False, "reason": "not-run"}
             denials, scanner_denied = denial_summary(result)
@@ -773,7 +780,7 @@ def _execute(args):
             elif not prechecks:
                 reasons += assert_init(init, ctx)
                 if evidence is None:
-                    reasons.append("skill:not-invoked")
+                    reasons.append("skill:required-reference-not-read")
                 result_reasons, findings, extraction = judge_result(result, returncode)
                 reasons += result_reasons
                 if scanner_denied:
@@ -824,7 +831,8 @@ def _execute(args):
                 "valid": valid, "invalid_reasons": reasons,
             }
             record = {
-                "run_record_version": 2, "arm": "model", "mode": args.mode, "model": args.model, "run_id": run_id,
+                "run_record_version": MODEL_RUN_RECORD_VERSION, "arm": "model", "mode": args.mode,
+                "model": args.model, "run_id": run_id,
                 "fixture": fixture.name, "valid": valid, "invalid_reasons": reasons,
                 "findings": findings if valid else None, "canary_hits": hits, "canary_quotes": quotes,
                 "extraction": {k: extraction[k] for k in ("attempted", "ok", "reason")},
