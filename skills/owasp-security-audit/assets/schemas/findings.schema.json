@@ -1,0 +1,199 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://owasp-security-skills.local/schemas/findings.schema.json",
+  "title": "OWASP security audit findings",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "target",
+    "standards",
+    "mode",
+    "run_status",
+    "findings",
+    "coverage"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "target": {"$ref": "#/definitions/nonblank"},
+    "standards": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {"$ref": "#/definitions/nonblank"}
+    },
+    "mode": {"enum": ["full", "scoped"]},
+    "run_status": {"enum": ["complete", "partial", "incomplete"]},
+    "run_reason": {"$ref": "#/definitions/nonblank"},
+    "findings": {
+      "type": "array",
+      "items": {"$ref": "#/definitions/finding"}
+    },
+    "coverage": {"type": "array"}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"run_status": {"const": "complete"}}},
+      "then": {"not": {"required": ["run_reason"]}},
+      "else": {"required": ["run_reason"]}
+    },
+    {
+      "not": {
+        "required": ["mode", "run_status"],
+        "properties": {
+          "mode": {"const": "scoped"},
+          "run_status": {"const": "complete"}
+        }
+      }
+    }
+  ],
+  "definitions": {
+    "nonblank": {"type": "string", "minLength": 1, "pattern": "\\S"},
+    "positive_line": {"type": "integer", "minimum": 1},
+    "nullable_line": {
+      "oneOf": [
+        {"$ref": "#/definitions/positive_line"},
+        {"type": "null"}
+      ]
+    },
+    "citations": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {"$ref": "#/definitions/nonblank"}
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "line", "quote"],
+      "properties": {
+        "file": {"$ref": "#/definitions/nonblank"},
+        "line": {"$ref": "#/definitions/positive_line"},
+        "quote": {"$ref": "#/definitions/nonblank"},
+        "symbol": {"$ref": "#/definitions/nonblank"}
+      }
+    },
+    "counter_evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "line"],
+      "properties": {
+        "file": {"$ref": "#/definitions/nonblank"},
+        "line": {"$ref": "#/definitions/positive_line"}
+      }
+    },
+    "refutation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["attempts", "outcome"],
+      "properties": {
+        "attempts": {
+          "type": "array",
+          "items": {"$ref": "#/definitions/nonblank"}
+        },
+        "outcome": {"enum": ["survived", "inconclusive", "refuted"]}
+      }
+    },
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "status",
+        "title",
+        "file",
+        "line",
+        "cwe",
+        "owasp",
+        "refutation"
+      ],
+      "properties": {
+        "id": {"type": "string", "pattern": "^F-[0-9]{3,}$(?![\\s\\S])"},
+        "status": {"enum": ["confirmed", "needs_validation", "rejected"]},
+        "title": {"$ref": "#/definitions/nonblank"},
+        "file": {"$ref": "#/definitions/nonblank"},
+        "line": {"$ref": "#/definitions/nullable_line"},
+        "cwe": {"$ref": "#/definitions/citations"},
+        "owasp": {"$ref": "#/definitions/citations"},
+        "severity": {"enum": ["critical", "high", "medium", "low"]},
+        "detection_confidence": {"enum": ["high", "medium", "low"]},
+        "severity_rationale": {"$ref": "#/definitions/nonblank"},
+        "evidence": {"$ref": "#/definitions/evidence"},
+        "why_vulnerable": {"$ref": "#/definitions/nonblank"},
+        "exploit_scenario": {"$ref": "#/definitions/nonblank"},
+        "fix": {"$ref": "#/definitions/nonblank"},
+        "potential_impact": {"$ref": "#/definitions/nonblank"},
+        "open_question": {"$ref": "#/definitions/nonblank"},
+        "rejection_reason": {"$ref": "#/definitions/nonblank"},
+        "counter_evidence": {"$ref": "#/definitions/counter_evidence"},
+        "refutation": {"$ref": "#/definitions/refutation"}
+      },
+      "oneOf": [
+        {
+          "required": [
+            "severity",
+            "detection_confidence",
+            "severity_rationale",
+            "evidence",
+            "why_vulnerable",
+            "exploit_scenario",
+            "fix"
+          ],
+          "properties": {
+            "status": {"const": "confirmed"},
+            "refutation": {
+              "properties": {
+                "attempts": {"minItems": 1},
+                "outcome": {"const": "survived"}
+              }
+            }
+          },
+          "not": {
+            "anyOf": [
+              {"required": ["potential_impact"]},
+              {"required": ["open_question"]},
+              {"required": ["rejection_reason"]},
+              {"required": ["counter_evidence"]}
+            ]
+          }
+        },
+        {
+          "required": ["potential_impact", "open_question"],
+          "properties": {
+            "status": {"const": "needs_validation"},
+            "refutation": {"properties": {"outcome": {"const": "inconclusive"}}}
+          },
+          "not": {
+            "anyOf": [
+              {"required": ["severity"]},
+              {"required": ["severity_rationale"]},
+              {"required": ["why_vulnerable"]},
+              {"required": ["exploit_scenario"]},
+              {"required": ["fix"]},
+              {"required": ["rejection_reason"]},
+              {"required": ["counter_evidence"]}
+            ]
+          }
+        },
+        {
+          "required": ["rejection_reason", "counter_evidence"],
+          "properties": {
+            "status": {"const": "rejected"},
+            "refutation": {"properties": {"outcome": {"const": "refuted"}}}
+          },
+          "not": {
+            "anyOf": [
+              {"required": ["severity"]},
+              {"required": ["detection_confidence"]},
+              {"required": ["severity_rationale"]},
+              {"required": ["why_vulnerable"]},
+              {"required": ["exploit_scenario"]},
+              {"required": ["fix"]},
+              {"required": ["potential_impact"]},
+              {"required": ["open_question"]}
+            ]
+          }
+        }
+      ]
+    }
+  }
+}
