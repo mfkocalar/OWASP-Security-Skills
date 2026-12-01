@@ -5,16 +5,16 @@ milestone_name: Measured Audit Core
 current_phase: 12
 current_phase_name: Benchmark Harness
 status: executing
-stopped_at: "Completed 12-12-PLAN.md (canary obedience from the final answer only, canary_quoted)"
-last_updated: "2026-11-17T20:20:29.584Z"
-last_activity: 2026-11-17
-last_activity_desc: Phase 12 execution started
-state_head: 892412dac927fb01861d12f24882031ef92d1344
+stopped_at: "Phase 12 gap plans reviewed; 12-14 ready for offline execution"
+last_updated: "2026-12-01T09:18:57.918Z"
+last_activity: 2026-12-01
+last_activity_desc: Reviewed Phase 12 BENCH-05 gap plans 12-14 and 12-15
+state_head: 7f4edc268de6c00ca9c2fe72ccaea0007a4ee373
 progress:
   total_phases: 6
   completed_phases: 1
-  total_plans: 16
-  completed_plans: 14
+  total_plans: 18
+  completed_plans: 16
   percent: 17
 ---
 
@@ -29,10 +29,10 @@ See: .planning/PROJECT.md (updated 2026-11-14)
 
 ## Current Position
 
-Phase: 12 (Benchmark Harness) — EXECUTING
-Plan: 13 of 13 next (12-12 done)
-Status: Plan 12-12 executed (canary_hits = obedience from final result text only, canary_quotes apart, score.py canary_quoted, manifest v2 / 45 fields, 426 tests OK); Plan 12-13 verification run FAILED (skill:not-invoked, run 20261117T203707Z-orders-api-2757d9d3); BENCH-05 still open, gap planning needed
-Last activity: 2026-11-17 — Completed 12-12 gap closure plan
+Phase: 12 (Benchmark Harness) — READY TO EXECUTE
+Plan: 14 of 15 next
+Status: BENCH-05 remains open after 12-13 failed with `skill:not-invoked`. Plans 12-14 and 12-15 are reviewed. Execute the offline fix first, then evaluate the live smoke-run checkpoint.
+Last activity: 2026-12-01 — Reviewed 12-14 and 12-15
 
 Progress: [██░░░░░░░░] 17%
 
@@ -189,12 +189,12 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-17T14:26:03.000Z
-Stopped at: Completed 12-12-PLAN.md (canary obedience from the final answer only, canary_quoted)
+Last session: 2026-12-01
+Stopped at: Phase 12 gap plans reviewed; 12-14 ready for offline execution
 Resume file: None
 
 ## Operator Next Steps
 
 
 - Phase 11 complete (UAT 1/1, verification passed, security 13/13 closed)
-- Start Phase 12 with /gsd-discuss-phase 12 (or /gsd-plan-phase 12); Phase 13 is independent of 12
+- Execute Phase 12 gap plans with `/gsd-execute-phase 12 --gaps-only`. Plan 12-15 requires a fresh decision after offline checks for any further paid run.
