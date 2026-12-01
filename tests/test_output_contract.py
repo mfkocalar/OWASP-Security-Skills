@@ -3,7 +3,10 @@
 import copy
 import importlib.util
 import json
+import shutil
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -33,6 +36,10 @@ FINDINGS_SCHEMA = (
     / "schemas"
     / "findings.schema.json"
 )
+GUARD = REPO_ROOT / "scripts" / "check_output_contract.py"
+SKILL = REPO_ROOT / "skills" / "owasp-security-audit" / "SKILL.md"
+DECLARATION_START = "<!-- output-contract-declarations:start -->"
+DECLARATION_END = "<!-- output-contract-declarations:end -->"
 
 
 def load_score_module():
@@ -112,6 +119,114 @@ class ProfileTests(unittest.TestCase):
             with self.subTest(status=status):
                 required = common_required | branches[status]
                 self.assertTrue(set(self.score.FINDING_FIELDS) <= required)
+
+
+def run_guard(*args, root=REPO_ROOT):
+    return subprocess.run(
+        [sys.executable, "-B", str(GUARD), "--root", str(root), *args],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def copy_contract_tree(destination):
+    paths = (
+        "skills/owasp-security-audit/assets/schemas/findings.schema.json",
+        "skills/owasp-security-audit/assets/schemas/coverage-ledger.schema.json",
+        "skills/owasp-security-audit/references/output-contract.md",
+        "skills/owasp-security-audit/SKILL.md",
+    )
+    for relative in paths:
+        source = REPO_ROOT / relative
+        target = destination / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, target)
+
+
+def declaration_text():
+    text = CONTRACT_REFERENCE.read_text(encoding="utf-8")
+    block = text.split(DECLARATION_START, 1)[1].split(DECLARATION_END, 1)[0]
+    return block.strip()
+
+
+class SyncTests(unittest.TestCase):
+    def test_baseline_guard_passes(self):
+        self.assertTrue(GUARD.is_file(), "contract sync guard must exist")
+        completed = run_guard("--format", "text")
+        self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
+        self.assertIn("RESULT: PASS", completed.stdout)
+
+    def test_schema_enum_and_required_mutations_fail(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            copy_contract_tree(root)
+            path = root / "skills/owasp-security-audit/assets/schemas/findings.schema.json"
+            schema = json.loads(path.read_text(encoding="utf-8"))
+            schema["definitions"]["finding"]["properties"]["severity"]["enum"].append("info")
+            path.write_text(json.dumps(schema), encoding="utf-8")
+            completed = run_guard("--format", "text", root=root)
+            self.assertEqual(completed.returncode, 1)
+            self.assertIn("/properties/severity/enum", completed.stdout)
+
+            schema["definitions"]["finding"]["properties"]["severity"]["enum"].remove("info")
+            schema["definitions"]["finding"]["oneOf"][0]["required"].remove("detection_confidence")
+            path.write_text(json.dumps(schema), encoding="utf-8")
+            completed = run_guard("--format", "text", root=root)
+            self.assertEqual(completed.returncode, 1)
+            self.assertIn("/oneOf/0/required", completed.stdout)
+
+    def test_reference_and_current_skill_mutations_fail(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            copy_contract_tree(root)
+            reference = root / "skills/owasp-security-audit/references/output-contract.md"
+            reference.write_text(
+                reference.read_text(encoding="utf-8").replace('"critical"', '"info"', 1),
+                encoding="utf-8",
+            )
+            completed = run_guard("--format", "text", root=root)
+            self.assertEqual(completed.returncode, 1)
+            self.assertIn("severity", completed.stdout)
+
+            copy_contract_tree(root)
+            skill = root / "skills/owasp-security-audit/SKILL.md"
+            skill.write_text(
+                skill.read_text(encoding="utf-8").replace("**Critical**", "**Urgent**", 1),
+                encoding="utf-8",
+            )
+            completed = run_guard("--format", "text", root=root)
+            self.assertEqual(completed.returncode, 1)
+            self.assertIn("severity", completed.stdout)
+
+    def test_required_skill_declaration_accepts_exact_copy_and_rejects_drift(self):
+        baseline = run_guard("--format", "text", "--require-skill-contract")
+        self.assertEqual(baseline.returncode, 1)
+        self.assertIn("skill contract declaration is required", baseline.stdout)
+
+        with tempfile.TemporaryDirectory() as temporary:
+            skill = Path(temporary) / "SKILL.md"
+            original = SKILL.read_text(encoding="utf-8")
+            block = declaration_text()
+            skill.write_text(
+                original + f"\n{DECLARATION_START}\n{block}\n{DECLARATION_END}\n",
+                encoding="utf-8",
+            )
+            completed = run_guard(
+                "--format", "text", "--require-skill-contract", "--skill", str(skill)
+            )
+            self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
+
+            skill.write_text(
+                skill.read_text(encoding="utf-8").replace('"critical"', '"info"', 1),
+                encoding="utf-8",
+            )
+            completed = run_guard(
+                "--format", "text", "--require-skill-contract", "--skill", str(skill)
+            )
+            self.assertEqual(completed.returncode, 1)
+            self.assertIn("skill contract declaration differs", completed.stdout)
 
 
 if __name__ == "__main__":
