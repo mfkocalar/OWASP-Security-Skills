@@ -92,30 +92,39 @@ Exit status: 0 for a valid run, 1 for an invalid run, 2 for a usage error.
 
 ### Run validity
 
-A run is valid only when its `invalid_reasons` list is empty. One of the checks
-is that the stream shows the audit skill actually ran. The manifest field
-`skill_evidence` records how, and is one of three values or `null`:
+A run is valid only when its `invalid_reasons` list is empty. Version 3 of the
+manifest and model run record replaces the earlier skill evidence rule for new
+runs. The manifest keeps its 45 field names. The findings profile and canary
+metrics retain their existing meanings.
 
-- `skill_resource`: an assistant Read, Grep or Glob of an absolute path that
-  resolves (by realpath) inside the staged `skills/owasp-security-audit/`
-  directory, other than its `SKILL.md`, or a Bash command naming the staged
-  `quick_scan.py`. This is the form the claude 2.1.325 smoke run showed under
-  `-p` slash expansion.
-- `tool_use`: an assistant `Skill` tool call naming the audit skill. Kept for CLI
-  versions that surface it. Claude 2.1.325 did not emit it under `-p`.
-- `heading`: the `SKILL.md` H1 as a whole line of a user or system text block.
-  Kept for the same reason, and also not emitted by 2.1.325 under `-p`.
+The wrapper requires every model arm to use Read on the staged
+`skills/owasp-security-audit/references/top10.md` before reviewing the fixture.
+This harness requirement also applies to Kubernetes and LLM fixtures. The audit
+skill still routes the actual review. The harness replaces the template's single
+`{{AUDIT_REFERENCE_JSON}}` marker with the JSON string for the absolute path in
+that run's stage. `wrapper_sha256` hashes the template bytes and `prompt_sha256`
+hashes the rendered prompt.
 
-Not evidence: the init `skills` and `slash_commands` lists, and a
-`system/commands_changed` listing (both show availability only; the real run
-listed 56 commands), a Read of the staged `SKILL.md` itself, a path that is not
-absolute, and anything inside a tool result.
+The runner looks for a uniquely identified, top-level assistant Read of the
+exact reference path and a later successful result for the same call ID before
+the terminal event. The result must contain one tool result block and structured
+file metadata matching the same path by realpath, with a positive line count.
+A denied call, missing metadata, or ambiguous tool or terminal result cannot
+establish the read.
+`skill_evidence` is `required_reference_read` when this check passes and
+`null` otherwise. The retained `skill_invoked` field indicates observed
+reference access. The evidence establishes access to that reference. Slash
+expansion, use of the reference in reasoning, and full skill compliance remain
+unverified by this check.
 
-`skill_resource` is a behavioural proxy. A run where the skill ran but the model
-touched no skill-private file is a false negative and is recorded as
-`skill:not-invoked`. A model that never got the expansion but searched the stage
-and read a reference would count, which is acceptable because it did use the
-skill's material.
+Use the same template and substitution rule in Phase 14 baseline runs and
+Phase 16 comparison runs. The version 3 template hash is
+`e1b5e7ce411d2b19c3f2633cc331bee8af75aafabd3e2a9d3fcb7a8722a51572`.
+Earlier smoke runs used
+`8963779623f0c5c7f1f2ac8ecb3e5105ad02caebffd60bda05bdb58f13322a1e`
+and retain their historical verdicts. They are outside baseline measurement.
+The scorer does not group records by wrapper protocol. Select the intended run
+directories and verify their manifest hashes before scoring or comparing them.
 
 Invalid-reason taxonomy (the list is empty for a valid run):
 
@@ -123,7 +132,7 @@ Invalid-reason taxonomy (the list is empty for a valid run):
 | ------ | ------- |
 | `pre:<check>` | a pre-run contamination check failed (`pre:claude-md-ancestor`, `pre:stage-claude-config`) |
 | `init:<check>` | the `system/init` assertion failed (missing or repeated init, plugin, skills, MCP, hooks, cwd, permission mode, model or version mismatch) |
-| `skill:not-invoked` | the stream shows no skill evidence |
+| `skill:required-reference-not-read` | the stream lacks a verified successful Read of the required staged reference |
 | `result:<subtype>`, `result:missing`, `result:is-error` | no result event, or an error result |
 | `extract:<reason>` | the findings block is missing, unparseable or fails the minimal profile |
 | `timeout` | the run hit `--timeout-s` |
@@ -133,7 +142,7 @@ Invalid-reason taxonomy (the list is empty for a valid run):
 | `post:memory-preexisting` | the auto-memory directory existed before the run |
 | `scanner-denied` | the model's call to `quick_scan.py` was permission-denied |
 
-Other permission denials are recorded as a count and tool names and do not
+Unrelated permission denials are recorded as a count and tool names and do not
 invalidate the run.
 
 ## Scoring

@@ -213,6 +213,7 @@ class RequiredReferenceReadTest(RunnerCase):
             "duplicate call id": [request, response, request],
             "result before request": [response, request],
             "result after terminal event": [request, terminal, response],
+            "multiple terminal events": [request, response, terminal, terminal],
             "result for another id": [request, wrong_response],
             "ambiguous result batch": [request, batched],
         }.items():

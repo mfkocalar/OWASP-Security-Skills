@@ -385,14 +385,18 @@ def required_reference_evidence(events, reference_path):
                 and os.path.realpath(path) == reference)
 
     seen, duplicates, requested, completed, denied = set(), set(), set(), set(), set()
+    terminal = False
     for event in events:
         event = _object(event)
         kind = event.get("type")
         if kind == "result":
+            if terminal:  # More than one terminal event makes the run boundary ambiguous.
+                return None
+            terminal = True
             denied.update(d["tool_use_id"] for d in _objects(event.get("permission_denials"))
                           if isinstance(d.get("tool_use_id"), str))
-            break
-        if kind not in ("assistant", "user") or event.get("parent_tool_use_id") is not None:
+            continue
+        if terminal or kind not in ("assistant", "user") or event.get("parent_tool_use_id") is not None:
             continue
         message = _object(event.get("message"))
         if message.get("role") != kind:
