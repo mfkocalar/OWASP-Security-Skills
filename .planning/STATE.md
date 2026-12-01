@@ -6,10 +6,10 @@ current_phase: 13
 current_phase_name: Findings & Coverage Contract
 status: planning
 stopped_at: Phase 12 complete, ready to plan Phase 13
-last_updated: "2026-12-01T10:23:48.418Z"
+last_updated: "2026-12-01T10:33:14.008Z"
 last_activity: 2026-12-01
-last_activity_desc: Phase 12 complete, transitioned to Phase 13
-state_head: 6442c9f98b065b6682cd16aac00728e40236d103
+last_activity_desc: "Phase 12 shipped as PR #9 (e5329b3)"
+state_head: 9d17f98985fd6fca97976ff90f087c2af409f78d
 progress:
   total_phases: 6
   completed_phases: 2
@@ -32,7 +32,7 @@ See: .planning/PROJECT.md (updated 2026-11-14)
 Phase: 13 — Findings & Coverage Contract
 Plan: Not started
 Status: Ready to plan
-Last activity: 2026-12-01 — Phase 12 complete, transitioned to Phase 13
+Last activity: 2026-12-01 -- Phase 12 shipped as PR #9 (e5329b3)
 
 Progress: [███░░░░░░░] 33%
 
