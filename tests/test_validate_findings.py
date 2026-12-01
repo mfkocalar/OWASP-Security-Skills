@@ -353,11 +353,25 @@ class LoaderAndSchemaTests(unittest.TestCase):
         report["findings"][0]["line"] = True
         self.assertEqual(run_validator(report).returncode, 1)
 
+        report = valid_report()
+        report["findings"][0]["id"] = "F-001\n"
+        self.assertEqual(run_validator(report).returncode, 1)
+
     def test_bad_refs_and_keyword_arguments_are_resource_errors(self):
         def external_ref(schema):
             schema["properties"]["target"] = {"$ref": "https://example.invalid/schema.json"}
 
         self.assertEqual(run_with_schema_mutation(external_ref).returncode, 2)
+
+        def escaping_ref(schema):
+            schema["properties"]["target"] = {"$ref": "#/definitions/../nonblank"}
+
+        self.assertEqual(run_with_schema_mutation(escaping_ref).returncode, 2)
+
+        def unresolved_ref(schema):
+            schema["properties"]["target"] = {"$ref": "#/definitions/missing"}
+
+        self.assertEqual(run_with_schema_mutation(unresolved_ref).returncode, 2)
 
         def circular_ref(schema):
             schema["definitions"]["loop"] = {"$ref": "#/definitions/loop"}
