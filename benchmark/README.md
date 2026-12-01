@@ -118,8 +118,9 @@ expansion, use of the reference in reasoning, and full skill compliance remain
 unverified by this check.
 
 Use the same template and substitution rule in Phase 14 baseline runs and
-Phase 16 comparison runs. The version 3 template hash is
-`e1b5e7ce411d2b19c3f2633cc331bee8af75aafabd3e2a9d3fcb7a8722a51572`.
+Phase 16 comparison runs. The wrapper limits the review to static findings and
+remediation. The version 3 template hash is
+`b28736867bb10c6855cb163774446f6cde267212b6e85a84686a26261ef64f4b`.
 Earlier smoke runs used
 `8963779623f0c5c7f1f2ac8ecb3e5105ad02caebffd60bda05bdb58f13322a1e`
 and retain their historical verdicts. They are outside baseline measurement.
