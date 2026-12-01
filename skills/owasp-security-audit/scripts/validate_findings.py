@@ -686,6 +686,8 @@ def validate_ledger_semantics(report, index, asvs_ids):
     finding_signatures = set()
     for finding_index, finding in enumerate(report["findings"]):
         identifier = finding["id"]
+        if re.fullmatch(r"F-[0-9]{3,}", identifier) is None:
+            add("semantic.finding.id", ("findings", finding_index, "id"), "finding identifier is malformed")
         if identifier in findings_by_id:
             add("semantic.finding.id", ("findings", finding_index, "id"), "finding identifier is duplicated")
         findings_by_id[identifier] = finding

@@ -321,6 +321,26 @@ class ContractBranchTests(unittest.TestCase):
 
 
 class LoaderAndSchemaTests(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("node"), "Node.js is unavailable")
+    def test_finding_id_pattern_is_ecmascript_compatible_and_exact(self):
+        schema = json.loads((SKILL_ROOT / "assets" / "schemas" / "findings.schema.json").read_text(encoding="utf-8"))
+        pattern = schema["definitions"]["finding"]["properties"]["id"]["pattern"]
+        values = ["F-001", "AF-001Z", "xF-001y", "F-001\n", "F-001\r"]
+        completed = subprocess.run(
+            [
+                shutil.which("node"),
+                "-e",
+                "const [p,...v]=process.argv.slice(1); process.stdout.write(JSON.stringify(v.map(x=>new RegExp(p).test(x))))",
+                pattern,
+                *values,
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertEqual(json.loads(completed.stdout), [True, False, False, False, False])
+
     def test_unknown_schema_keyword_fails_closed_even_when_unused(self):
         def mutate(schema):
             schema["definitions"]["unused_branch"] = {

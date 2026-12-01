@@ -107,7 +107,7 @@
         "refutation"
       ],
       "properties": {
-        "id": {"type": "string", "pattern": "\\AF-[0-9]{3,}\\Z"},
+        "id": {"type": "string", "pattern": "^F-[0-9]{3,}$(?![\\s\\S])"},
         "status": {"enum": ["confirmed", "needs_validation", "rejected"]},
         "title": {"$ref": "#/definitions/nonblank"},
         "file": {"$ref": "#/definitions/nonblank"},
