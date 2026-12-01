@@ -214,7 +214,7 @@ For each fixture, label accepted attempts by ordinal 1..3. Round `r` is the set 
 
 ### Pattern 6: Two-pass adjudication and dual key hashes
 
-Record an initial campaign key-tree hash in the frozen protocol. During adjudication, keep proposal and confirmation separate: proposal includes key path/item ID, original value, proposed value, exact fixture evidence, authoritative code evidence where needed, reason, proposer, and timestamp; confirmation independently records accept/reject and rationale. Apply only accepted proposals. Then run all guards and record a final dev+holdout key-tree hash. [VERIFIED: CONTEXT D-10-D-13] [ASSUMED: exact log fields]
+Record an initial campaign key-tree hash in the frozen protocol. During adjudication, keep proposal and confirmation separate: proposal includes key path/item ID, original value, proposed value, exact fixture evidence, authoritative code evidence where needed, reason, proposer identity, and timestamp; confirmation records a distinct human reviewer identity, accept/reject disposition, and evidence rationale. The proposer cannot confirm their own proposal. Apply only accepted proposals. Then run all guards and record a final dev+holdout key-tree hash. [VERIFIED: CONTEXT D-10-D-13] [RESOLVED: checker revision 1 for distinct identities]
 
 The campaign's initial key hash and the final adjudicated key hash serve different purposes. A legitimate post-run objective correction changes the final hash but does not invalidate raw generation artifacts; D-12 explicitly requires re-scoring those same outputs. Results must publish both hashes and both score snapshot hashes. [VERIFIED: CONTEXT D-08,D-12,D-13]
 
@@ -371,21 +371,18 @@ The verbatim views are `VIEWS = ("confirmed_only", "confirmed_plus_nv")`; the ve
 | A5 | The coordinator should use a committed explicit campaign index rather than discover every raw directory recursively. | Resume | An alternative append-only event log could satisfy the same invariants. |
 | A6 | Pilot fixture choices should be `orders-api.py`, `storefront-deployment.yaml`, and `agent-tool-runner.py`. | Pilot | Different representative fixtures alter the cost estimate; these are all vulnerable dev fixtures with multiple items. |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Which exact model and full CLI output will the valid pilots freeze?**
    - What we know: the latest valid smoke used resolved model `claude-sonnet-5-5` and CLI `Claude Code 2.1.332`; the current environment reports `2.1.333 (Claude Code)`. [VERIFIED: `.planning/phases/12-benchmark-harness/12-15-SUMMARY.md:15-23`; `claude --version`, 2026-12-01]
-   - What's unclear: model availability and the exact pilot-time CLI string are runtime facts, and D-08 requires exact equality. [VERIFIED: CONTEXT D-08]
-   - Recommendation: select the full model ID in Plan 14-02, record requested and resolved equality from a valid pilot, freeze the pilot-time complete CLI output, and do not upgrade before Phase 16. [ASSUMED]
+   - Resolution: treat model availability and complete CLI output as runtime facts, never as values inferred from the earlier smoke. At the Plan 14-02 blocking consent gate, obtain a current non-billing account/CLI model inventory when available; otherwise require the user to name and confirm one exact currently available non-alias model with no planner-selected default. Display that exact requested ID and the complete normalized `claude --version` output before authorization. The three authorized pilots must then record requested/resolved equality for that ID and one identical full CLI output. Plan 14-03 presents and globally freezes those observed runtime pins; any mismatch or inability to establish availability stops rather than substituting another model. [RESOLVED: checker revision 1; CONTEXT D-08]
 
 2. **How should unknown actual cost be reconciled in public totals?**
    - What we know: interruption and post-judge paths can produce null cost while still retaining an invalid attempt. [VERIFIED: `benchmark/run_headless.py:753-765,844-858`]
-   - What's unclear: provider billing may know a number not present in the terminal stream. [ASSUMED]
-   - Recommendation: publish known accepted cost, known invalid cost, count of unknown-cost invalid attempts, conservative budget debits, and ceiling usage; never label a null cost as zero. [ASSUMED]
+   - Resolution: public machine and Markdown results separately report known accepted cost, known invalid cost, the count of unknown-cost invalid attempts, conservative cap debits used for enforcement, and total ceiling usage. An unknown actual cost remains `null`/unknown and is never reported or summed as zero; provider-side reconciliation may be documented later without mutating the recorded attempt. [RESOLVED: checker revision 1]
 
 3. **Does “independent confirmation” require two people?**
-   - What we know: D-11 requires two passes and independent confirmation but does not mandate two human identities. [VERIFIED: CONTEXT D-11]
-   - Recommendation: use separate proposal and confirmation steps with recorded reviewer identities; make confirmation a human-verification checkpoint for holdout changes and any omission/code/status change. [ASSUMED]
+   - Resolution: proposal and confirmation require two distinct recorded human reviewer identities; a proposer cannot confirm or reject their own proposal. The adjudication validator rejects equal proposer/confirmer identities, and the blocking human-verification checkpoint records the second identity and evidence rationale before application. [RESOLVED: checker revision 1; CONTEXT D-11]
 
 ## Environment Availability
 
