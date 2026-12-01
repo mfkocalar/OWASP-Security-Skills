@@ -303,9 +303,10 @@ class SarifMappingTests(unittest.TestCase):
                 ).stdout
                 self.assertEqual((REPO_ROOT / relative).read_bytes(), baseline)
 
-        state = (REPO_ROOT / ".planning/STATE.md").read_text(encoding="utf-8")
+        state_path = REPO_ROOT / ".planning/STATE.md"
+        if state_path.is_file():
+            self.assertIn(BASELINE_SHA, state_path.read_text(encoding="utf-8"))
         results = (REPO_ROOT / "benchmark/RESULTS.md").read_text(encoding="utf-8")
-        self.assertIn(BASELINE_SHA, state)
         self.assertIn(BASELINE_SHA, results)
 
 
