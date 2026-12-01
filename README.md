@@ -1,6 +1,6 @@
 # OWASP Security Skills
 
-![License](https://img.shields.io/badge/license-MIT-green)
+![License](https://img.shields.io/badge/license-MIT%20%2B%20CC%20BY--SA%204.0-green)
 ![Version](https://img.shields.io/badge/version-1.1.0-blue)
 ![Claude Code](https://img.shields.io/badge/Claude%20Code-plugin-5A67D8)
 ![OWASP](https://img.shields.io/badge/OWASP-aligned-orange)
@@ -69,8 +69,8 @@ citation files.
 | Standard | Edition covered | Scope and caveats |
 |----------|------------------|-----------------|
 | **OWASP Top 10** | 2025 (Final), [source](https://owasp.org/Top10/2025/), retrieved 2026-07-21 | Web application risks: access control (including SSRF), misconfiguration, supply chain, cryptographic failures, injection, insecure design, authentication failures, integrity failures, logging and alerting, and exceptional conditions |
-| **OWASP ASVS** | 5.0.0 current edition, [source](https://owasp.org/www-project-application-security-verification-standard/), retrieved 2026-10-04 | Requirement summaries use the official 5.0.0 V1-V17 chapter numbering and cite IDs as `v5.0.0-X.Y.Z`. Each ID was checked against OWASP's official 5.0.0 mapping file at a pinned commit. Confirm IDs against the edition you audit against |
-| **OWASP MASVS** | 2.1.0, [source](https://mas.owasp.org/MASVS/), retrieved 2026-07-22 | Mobile app security controls for iOS and Android. The companion OWASP MASWE v1.0.0 weakness catalogue ([source](https://mas.owasp.org/MASWE/), retrieved 2026-11-09) is tracked separately from the MASVS edition |
+| **OWASP ASVS** | 5.0.0 current edition, [source](https://owasp.org/www-project-application-security-verification-standard/), retrieved 2026-11-14 | Requirement summaries use the official 5.0.0 V1-V17 chapter numbering and cite IDs as `v5.0.0-X.Y.Z`. Each ID was checked against OWASP's official 5.0.0 mapping file at a pinned commit. Confirm IDs against the edition you audit against |
+| **OWASP MASVS** | 2.1.0, [source](https://mas.owasp.org/MASVS/), retrieved 2026-07-22 | Mobile app security controls for iOS and Android. The companion OWASP MASWE v1.0.0 weakness enumeration ([source](https://mas.owasp.org/MASWE/), retrieved 2026-11-09) is tracked separately from the MASVS edition; the skill cites two of its 78 IDs |
 | **OWASP API Security Top 10** | 2023, [source](https://owasp.org/API-Security/editions/2023/en/0x11-t10/), retrieved 2026-07-22 | API-specific risks such as BOLA, broken authentication, resource consumption, and SSRF |
 | **OWASP Kubernetes Top 10** | 2022 (stable), [source](https://owasp.org/www-project-kubernetes-top-ten/2022/en/src/), retrieved 2026-07-22 | Container and cluster risks: RBAC, secrets, workload configuration, and network policy. This is not the 2025 draft, which was at the feedback stage with no formal release when retrieved |
 | **OWASP LLM Top 10** | 2026, [source](https://genai.owasp.org/resource/owasp-genai-llm-top-10-2026/), retrieved 2026-10-04 | Prompt injection, sensitive information disclosure, supply chain, output handling, unbounded consumption, and other LLM risks |
@@ -173,7 +173,11 @@ scripts/
   check_edition_consistency.py         OWASP edition and stale-ID drift check
   check_version_drift.py               Version single-source-of-truth check
   lint_skill_md.py                      SKILL.md frontmatter linter
+tests/
+  test_asvs_chapters.py                ASVS chapter and level count check
+  test_quick_scan.py                   quick_scan.py regression tests
 LICENSE
+NOTICE                                 License scope and OWASP attribution
 README.md
 CONTRIBUTING.md
 install.sh                             Alternative symlink-based installer
@@ -222,4 +226,16 @@ Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-Released under the [MIT License](LICENSE).
+This repository uses two licenses, split by directory. Details are in
+[NOTICE](NOTICE).
+
+- Code, scripts, tests, `SKILL.md` files, `assets/examples/` and original
+  documentation are under the [MIT License](LICENSE).
+- The OWASP-derived reference content in
+  `skills/owasp-security-audit/references/` and
+  `skills/secure-coding-practices/references/` is under
+  [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), adapted
+  from material by the OWASP Foundation. Each directory has its own
+  `LICENSE.md`.
+
+This project is not affiliated with or endorsed by the OWASP Foundation.

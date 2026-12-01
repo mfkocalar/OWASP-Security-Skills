@@ -174,8 +174,10 @@ PATTERNS: list[tuple[str, str, re.Pattern[str], str]] = [
          re.IGNORECASE),
      "LLM call uses f-string prompt with user input — role-separate instead"),
     ("llm-exec-on-output", "LLM10:2026",
-     re.compile(r"(?:exec|eval)\s*\([^)]*(?:response|completion|llm_out)",
-                re.IGNORECASE),
+     re.compile(
+         r"(?<![\w.])(?:exec|eval)\s*\([^)]*"
+         r"(?:response|completion|llm_out|message\.content|\.content)",
+         re.IGNORECASE),
      "exec/eval on LLM output — never safe; validate with schema first"),
 ]
 

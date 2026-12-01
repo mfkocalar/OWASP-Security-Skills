@@ -1,5 +1,7 @@
 # OWASP Top 10 — Web Application Risks
 
+> **License:** CC BY-SA 4.0. Adapted from OWASP Foundation material (modified; not endorsed by OWASP). Terms and attribution: [LICENSE.md](LICENSE.md).
+
 This is the default reference for any code that speaks HTTP, renders HTML,
 persists data, or handles user credentials. Its ten categories recur in
 the API, Kubernetes, and LLM standards under different names; reading

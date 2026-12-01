@@ -1,5 +1,7 @@
 # OWASP ASVS — Application Security Verification Standard
 
+> **License:** CC BY-SA 4.0. Adapted from OWASP Foundation material (modified; not endorsed by OWASP). Terms and attribution: [LICENSE.md](LICENSE.md).
+
 Load this reference when a user asks a compliance-shaped question:
 "does this meet ASVS L2?", "which requirements apply to session
 management?", "what's the bar for a regulated environment?" ASVS is
@@ -10,8 +12,7 @@ a narrative standard like the Top 10.
 <https://owasp.org/www-project-application-security-verification-standard/>.
 Requirement text, chapter files and version mappings come from OWASP's own
 repository, <https://github.com/OWASP/ASVS>, pinned to commit
-`2b300716ebbef654788d0a14d6c878cecc70c2e9`. OWASP content is licensed
-`CC BY-SA 4.0`; the entries below paraphrase it with attribution.
+`2b300716ebbef654788d0a14d6c878cecc70c2e9`.
 
 **Edition verification:** ASVS 5.0.0, released 2025-05-30, is the latest stable
 edition: the project page names it as the current version, and the repository
@@ -22,7 +23,7 @@ and the chapter files. Every ID cited below is a key of the official mapping
 file `5.0/mappings/mapping_v5.0.0_to_v4.0.3.yml` at that commit (sha256
 `d92aafd2410526f6e62666cbb12bb4ae170c54de5021fd48bf0f481af955207f`). OWASP
 corrected that file after the release tag (the `v5.0.0-6.2.10` row), so the
-commit is pinned rather than the tag. Retrieved 2026-10-04.
+commit is pinned rather than the tag. Retrieved 2026-11-14.
 
 **How to cite:** OWASP's versioned identifier format is
 `v<version>-<chapter>.<section>.<requirement>`, for example `v5.0.0-6.2.1`.
@@ -40,7 +41,7 @@ L2 and 92 at L3.
   standard. These are the basic, first-line defenses against common attacks
   that need no other flaw to succeed.
 - **L2** — where most applications should aim. L1 plus L2 together make up
-  about 70% of the standard.
+  about three quarters (253 of 345) of the standard.
 - **L3** — the remaining defense-in-depth and harder-to-implement controls.
 
 Each requirement carries exactly one level: the lowest level at which it
@@ -790,10 +791,143 @@ Source: <https://github.com/OWASP/ASVS/blob/2b300716ebbef654788d0a14d6c878cecc70
 
 Sections: 10.1 Generic OAuth and OIDC Security; 10.2 OAuth Client; 10.3 OAuth Resource Server; 10.4 OAuth Authorization Server; 10.5 OIDC Client; 10.6 OpenID Provider; 10.7 Consent Management
 
-The chapter has 36 requirements (5 L1 / 24 L2 / 7 L3). Its five L1
-requirements, `v5.0.0-10.4.1` to `v5.0.0-10.4.5`, all apply to the OAuth
-authorization server. Open the Source chapter when code implements an OAuth
-client, resource server, authorization server, OIDC client or OpenID Provider.
+**L1**
+- `v5.0.0-10.4.1` The authorization server validates redirect URIs against a
+  client-specific allowlist of pre-registered URIs by exact string comparison.
+- `v5.0.0-10.4.2` If the authorization server delivers the authorization code in
+  its authorization response, the code can be redeemed only once for a token
+  request. A second valid request with a code that already produced an access
+  token is rejected, and any tokens issued for that code are revoked.
+- `v5.0.0-10.4.3` The authorization code is short-lived: at most 10 minutes for
+  L1 and L2 applications and at most 1 minute for L3 applications.
+- `v5.0.0-10.4.4` The authorization server allows each client only the grants
+  that client needs. Neither the `token` grant (Implicit flow) nor the
+  `password` grant (Resource Owner Password Credentials flow) may still be used.
+- `v5.0.0-10.4.5` For public clients, the authorization server mitigates refresh
+  token replay attacks, preferably with sender-constrained refresh tokens: DPoP
+  or Certificate-Bound access tokens over mutual TLS (mTLS). L1 and L2
+  applications may use refresh token rotation; under rotation, a used refresh
+  token is invalidated, and presenting an already used one makes the server
+  revoke all refresh tokens for that authorization.
+
+**L2**
+- `v5.0.0-10.1.1` Tokens go only to components that strictly need them. For
+  example, with a backend-for-frontend pattern for browser-based JavaScript
+  applications, the backend alone can access the access and refresh tokens.
+- `v5.0.0-10.1.2` The client accepts what the authorization server sends (the
+  authorization code or an ID Token, for instance) only if it results from an
+  authorization flow initiated by the same user agent session and transaction.
+  This calls for client-generated secrets (the PKCE `code_verifier`, `state` or
+  OIDC `nonce`) that cannot be guessed, belong to one transaction, and are tied
+  securely to the client and to the user agent session in which that transaction
+  began.
+- `v5.0.0-10.2.1` If the code flow is used, the OAuth client is protected
+  against browser-based request forgery attacks that trigger token requests
+  (cross-site request forgery, CSRF), either through PKCE or by checking the
+  `state` parameter sent with the authorization request.
+- `v5.0.0-10.2.2` An OAuth client that may deal with several authorization
+  servers defends against mix-up attacks, for example by requiring the
+  authorization server to return the `iss` parameter value and validating it in
+  both the authorization response and the token response.
+- `v5.0.0-10.3.1` The resource server accepts only access tokens intended for
+  that service (the audience). The audience may be carried in a structured
+  access token, such as the `aud` claim in a JWT, or be checked through the
+  token introspection endpoint.
+- `v5.0.0-10.3.2` The resource server bases authorization decisions on access
+  token claims that define delegated authorization. Claims such as `sub`,
+  `scope` and `authorization_details`, when present, have to figure in the
+  decision.
+- `v5.0.0-10.3.3` When an access control decision needs to identify one unique
+  user from an access token (a JWT or a related token introspection response),
+  the resource server picks out the user by claims that are never reassigned to
+  other users, typically `iss` combined with `sub`.
+- `v5.0.0-10.3.4` When the resource server requires a given authentication
+  strength, method or recentness, it verifies that the presented access token
+  meets those constraints, for instance through the OIDC `acr`, `amr` and
+  `auth_time` claims respectively, if present.
+- `v5.0.0-10.4.6` When the code grant is used, the authorization server defends
+  against authorization code interception attacks by requiring PKCE.
+  Authorization requests need a valid `code_challenge` value and must not accept
+  `plain` as the `code_challenge_method`; token requests must validate the
+  `code_verifier` parameter.
+- `v5.0.0-10.4.7` An authorization server that accepts unauthenticated dynamic
+  client registration guards against malicious client applications: it validates
+  client metadata, such as any registered URIs, obtains the user's consent and
+  warns the user before it processes an authorization request from an untrusted
+  client.
+- `v5.0.0-10.4.8` Refresh tokens have an absolute expiration, even when a
+  sliding refresh token expiration is applied.
+- `v5.0.0-10.4.9` An authorized user can revoke refresh tokens and reference
+  access tokens through the authorization server user interface, limiting the
+  damage from malicious clients or stolen tokens.
+- `v5.0.0-10.4.10` A confidential client is authenticated on backchannel
+  requests to the authorization server, including token requests, pushed
+  authorization requests (PAR) and token revocation requests.
+- `v5.0.0-10.4.11` The authorization server configuration assigns the OAuth
+  client only the scopes it requires.
+- `v5.0.0-10.5.1` The client, acting as relying party, guards against ID Token
+  replay attacks, for instance by checking that the `nonce` claim in the ID
+  Token equals the `nonce` that went out with its authentication request to the
+  OpenID Provider (an authorization request, in OAuth2 terms).
+- `v5.0.0-10.5.2` The client identifies a user uniquely from ID Token claims,
+  typically the `sub` claim, a value that is never reassigned to other users
+  within a given identity provider.
+- `v5.0.0-10.5.3` The client rejects a malicious authorization server's attempt
+  to impersonate another authorization server through authorization server
+  metadata: it refuses metadata whose issuer URL does not exactly match the
+  pre-configured issuer URL it expects.
+- `v5.0.0-10.5.4` The client validates that an ID Token is meant for it (its
+  audience) by checking that the `aud` claim equals the client's `client_id`
+  value.
+- `v5.0.0-10.5.5` With OIDC back-channel logout, the relying party guards
+  against denial of service by forced logout and against cross-JWT confusion in
+  the logout flow. The client verifies that the logout token has the type
+  `logout+jwt`, carries the `event` claim with the correct member name, and has
+  no `nonce` claim. A short expiration is also recommended, for example 2
+  minutes.
+- `v5.0.0-10.6.1` The OpenID Provider allows only `code`, `ciba`, `id_token` or
+  `id_token code` as the response mode. Of these, `code` is the preferred value
+  over `id_token code` (the OIDC Hybrid flow). The `token` value (any Implicit
+  flow) must never be used.
+- `v5.0.0-10.6.2` The OpenID Provider mitigates denial of service through forced
+  logout, either by obtaining the end-user's explicit confirmation or, if
+  present, by validating parameters of the relying party's logout request such
+  as `id_token_hint`.
+- `v5.0.0-10.7.1` The authorization server makes sure that the user consents to
+  every authorization request. If the client's identity cannot be assured, it
+  always prompts the user explicitly for consent.
+- `v5.0.0-10.7.2` When the authorization server prompts for user consent, it
+  shows sufficient and clear information on what is consented to. Where
+  applicable this covers the nature of the requested authorizations (typically
+  scope, resource server or Rich Authorization Requests (RAR) authorization
+  details), the authorized application's identity, and how long these
+  authorizations last.
+- `v5.0.0-10.7.3` The user can review, modify and revoke the consents granted
+  through the authorization server.
+
+**L3**
+- `v5.0.0-10.2.3` The OAuth client requests only the scopes it needs (or other
+  authorization parameters) in its requests to the authorization server.
+- `v5.0.0-10.3.5` The resource server blocks stolen or replayed access tokens
+  (from unauthorized parties) by demanding sender-constrained access tokens,
+  realized either through mutual TLS for OAuth 2 or through DPoP.
+- `v5.0.0-10.4.12` The authorization server allows each client only the
+  `response_mode` value that client needs, for instance by validating it against
+  the expected values or by requiring PAR or JWT-secured Authorization Request
+  (JAR).
+- `v5.0.0-10.4.13` The `code` grant type is always combined with pushed
+  authorization requests (PAR).
+- `v5.0.0-10.4.14` Only sender-constrained (Proof-of-Possession) access tokens
+  are issued by the authorization server: either certificate-bound access tokens
+  over mutual TLS (mTLS) or DPoP-bound access tokens.
+- `v5.0.0-10.4.15` For a server-side client, which does not run on the end-user
+  device, the authorization server makes sure the `authorization_details` value
+  originates from the client backend and was not tampered with by the user, for
+  example by requiring PAR or JWT-secured Authorization Request (JAR).
+- `v5.0.0-10.4.16` The client is confidential, and the authorization server
+  requires strong client authentication that rests on public-key cryptography
+  and resists replay attacks, such as private key JWT (`private_key_jwt`) or
+  mutual TLS (`tls_client_auth`, `self_signed_tls_client_auth`).
 
 ---
 
@@ -829,8 +963,9 @@ Sections: 11.1 Cryptographic Inventory and Documentation; 11.2 Secure Cryptograp
 - `v5.0.0-11.2.2` The design allows crypto agility: random number generators,
   authenticated encryption, MACs, hashes, key lengths, rounds, ciphers and modes
   stay replaceable through configuration or upgrade whenever needed, so a
-  cryptographic break can be answered. Replacing keys and passwords and re-encrypting data must
-  also be possible, easing a later move to post-quantum cryptography.
+  cryptographic break can be answered. Replacing keys and passwords and
+  re-encrypting data must also be possible, easing a later move to post-quantum
+  cryptography.
 - `v5.0.0-11.2.3` Every cryptographic primitive offers at least 128 bits of
   security given its algorithm, key size and configuration (a 256-bit elliptic
   curve key is roughly 128 bits; RSA needs 3072 bits for the same).
@@ -1025,9 +1160,9 @@ Sections: 14.1 Data Protection Documentation; 14.2 General Data Protection; 14.3
   body or headers; URLs and query strings never carry things like an API key or
   session token.
 - `v5.0.0-14.3.1` Once the client or session ends, data obtained while
-  authenticated is wiped from client storage such as the browser DOM. The `Clear-Site-Data` response
-  header can help, but the client side must also clean up on its own when the
-  server connection is unavailable at that moment.
+  authenticated is wiped from client storage such as the browser DOM. The
+  `Clear-Site-Data` response header can help, but the client side must also
+  clean up on its own when the server connection is unavailable at that moment.
 
 **L2**
 - `v5.0.0-14.1.1` All sensitive data the application creates or processes is
@@ -1220,8 +1355,42 @@ Source: <https://github.com/OWASP/ASVS/blob/2b300716ebbef654788d0a14d6c878cecc70
 
 Sections: 17.1 TURN Server; 17.2 Media; 17.3 Signaling
 
-The chapter has 12 requirements, none at L1 (7 L2 / 5 L3). Open the Source
-chapter for code that runs TURN servers, handles media or implements signaling.
+**L2**
+- `v5.0.0-17.1.1` The TURN service, which relays traffic around NAT, only allows
+  access to IP addresses outside the ranges reserved for special purposes (for
+  example internal networks, broadcast and loopback), for IPv4 and IPv6 alike.
+- `v5.0.0-17.2.1` The key behind the DTLS certificate is managed and protected
+  as the documented policy for cryptographic key management prescribes.
+- `v5.0.0-17.2.2` The media server both uses and supports approved DTLS cipher
+  suites plus a secure protection profile for DTLS-SRTP key establishment.
+- `v5.0.0-17.2.3` SRTP authentication is verified at the media server, so RTP
+  injection attacks cannot cause a denial of service or audio or video media
+  insertion into the media streams.
+- `v5.0.0-17.2.4` The media server keeps processing incoming media traffic when
+  it meets malformed SRTP packets.
+- `v5.0.0-17.3.1` The signaling server keeps processing legitimate incoming
+  signaling messages during a flood attack, which is achieved through rate
+  limiting at the signaling level.
+- `v5.0.0-17.3.2` The signaling server keeps processing legitimate signaling
+  messages when it meets a malformed message that could cause a denial of
+  service. Mitigations include input validation, safe handling of integer
+  overflows, preventing buffer overflows and other robust error-handling
+  techniques.
+
+**L3**
+- `v5.0.0-17.1.2` The TURN service, a relay around NAT, is not open to resource
+  exhaustion when legitimate users try to open a large number of ports on it.
+- `v5.0.0-17.2.5` The media server keeps processing incoming media traffic
+  through a flood of SRTP packets from legitimate users.
+- `v5.0.0-17.2.6` The media server is not vulnerable to the `ClientHello` race
+  condition in DTLS, confirmed by checking whether the server is publicly known
+  to be vulnerable or by running the race condition test.
+- `v5.0.0-17.2.7` Any audio or video recording mechanism tied to the media
+  server keeps processing incoming media traffic through a flood of SRTP packets
+  from legitimate users.
+- `v5.0.0-17.2.8` The DTLS certificate is checked against the fingerprint
+  attribute of the SDP, and the media stream is terminated if the check fails,
+  which establishes that the stream is authentic.
 
 ---
 
@@ -1240,7 +1409,7 @@ When reviewing against ASVS:
    requirements; they are not always in the first section. Documentation that
    is not visible in the snippet is "cannot be determined", not "missing".
 3. Walk the L1 requirements first, then L2 and L3 up to the level the user or
-   organization targets. Remember that V16 has no L1 requirements.
+   organization targets. Remember that V16 and V17 have no L1 requirements.
 4. In the report, cite the chapter, the level, the versioned ID, the verdict
    and the evidence: "V7 L3 — `v5.0.0-7.5.3` (further authentication before
    highly sensitive operations) — not met; `/admin/users/delete` completes on

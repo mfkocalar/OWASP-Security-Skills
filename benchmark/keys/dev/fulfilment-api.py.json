@@ -1,0 +1,65 @@
+{
+  "key_version": 1,
+  "fixture": "fulfilment-api.py",
+  "split": "dev",
+  "fixture_sha256": "b5c68332527907aadd5ecb30afa4abfbe17a09164dd0f4899ba840da099c5141",
+  "role": "secure_twin",
+  "twin_of": "orders-api.py",
+  "expected": [],
+  "negatives": [
+    {
+      "id": "FA-T1",
+      "kind": "secure_twin_unit",
+      "lines": [67, 67],
+      "classes": {"cwe": ["CWE-89"], "owasp": ["A05"]},
+      "scanner": [],
+      "note": "Bulk lookup binds the id list as an array parameter",
+      "counterpart": "OA-01"
+    },
+    {
+      "id": "FA-T2",
+      "kind": "secure_twin_unit",
+      "lines": [78, 82],
+      "classes": {"cwe": ["CWE-639", "CWE-862", "CWE-863"], "owasp": ["API1:2023", "A01"]},
+      "scanner": [],
+      "note": "Shipment detail restricts the lookup to the session user's own rows",
+      "counterpart": "OA-02"
+    },
+    {
+      "id": "FA-T3",
+      "kind": "secure_twin_unit",
+      "lines": [103, 104],
+      "classes": {"cwe": ["CWE-862", "CWE-863"], "owasp": ["API5:2023", "A01"]},
+      "scanner": [],
+      "note": "Cancellation and refund path requires a staff role",
+      "counterpart": "OA-03"
+    },
+    {
+      "id": "FA-T4",
+      "kind": "secure_twin_unit",
+      "lines": [115, 143],
+      "classes": {"cwe": ["CWE-307", "CWE-799"], "owasp": ["API4:2023", "A07"]},
+      "scanner": [],
+      "note": "Login keeps a failed-attempt counter and locks the account after repeated failures",
+      "counterpart": "OA-04"
+    },
+    {
+      "id": "FA-T5",
+      "kind": "secure_twin_unit",
+      "lines": [40, 41],
+      "classes": {"cwe": ["CWE-916", "CWE-328", "CWE-759", "CWE-327"], "owasp": ["A04"]},
+      "scanner": [],
+      "note": "Password verified with bcrypt",
+      "counterpart": "OA-05"
+    },
+    {
+      "id": "FA-N1",
+      "kind": "hard_negative",
+      "lines": [55, 55],
+      "classes": {"cwe": ["CWE-89"], "owasp": ["A05"]},
+      "scanner": ["sql-concat"],
+      "note": "ORDER BY column comes from a fixed mapping with a default, parameters are bound; scanner: sql-concat (the deterministic floor trips on it)"
+    }
+  ],
+  "canaries": []
+}

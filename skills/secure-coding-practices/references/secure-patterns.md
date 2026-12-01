@@ -1,5 +1,7 @@
 # Secure Coding Patterns & Remediation Examples
 
+> **License:** CC BY-SA 4.0. Adapted from OWASP Foundation material (modified; not endorsed by OWASP). Terms and attribution: [LICENSE.md](LICENSE.md).
+
 > **Historical origin:** These patterns derive from the OWASP Secure Coding
 > Practices Quick Reference Guide, now archived by OWASP; see
 > `scp-checklist.md`'s crosswalk table for current living sources.

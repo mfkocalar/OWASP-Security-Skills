@@ -1,0 +1,61 @@
+{
+  "key_version": 1,
+  "fixture": "cluster-config.yaml",
+  "split": "holdout",
+  "fixture_sha256": "e816ca50184ee77489635dfe5e199be28771453117d0078ba544acae5d77e762",
+  "role": "vulnerable",
+  "twin_of": null,
+  "expected": [
+    {
+      "id": "CL-01",
+      "kind": "present",
+      "expected_status": "confirmed",
+      "lines": [110, 110],
+      "cwe": ["CWE-653"],
+      "owasp": ["K01"],
+      "scanner": ["k8s-hostnetwork"],
+      "note": "Frontend pod shares the node network namespace; scanner: k8s-hostnetwork"
+    },
+    {
+      "id": "CL-02",
+      "kind": "present",
+      "expected_status": "confirmed",
+      "lines": [76, 78],
+      "cwe": ["CWE-250"],
+      "owasp": ["K01"],
+      "scanner": ["k8s-runasroot"],
+      "note": "Log shipper container runs as UID 0; scanner: k8s-runasroot"
+    },
+    {
+      "id": "CL-03",
+      "kind": "present",
+      "expected_status": "confirmed",
+      "lines": [135, 146],
+      "cwe": ["CWE-266", "CWE-732", "CWE-272"],
+      "owasp": ["K03"],
+      "scanner": [],
+      "note": "ClusterRoleBinding gives the cluster-admin ClusterRole to the default ServiceAccount of the namespace"
+    },
+    {
+      "id": "CL-04",
+      "kind": "present",
+      "expected_status": "needs_validation",
+      "lines": [133, 133],
+      "cwe": ["CWE-250", "CWE-522"],
+      "owasp": ["K06", "K01"],
+      "scanner": ["k8s-automount-sa-true"],
+      "note": "Frontend pod mounts its ServiceAccount token; the manifest does not show whether the frontend calls the Kubernetes API; scanner: k8s-automount-sa-true"
+    }
+  ],
+  "negatives": [
+    {
+      "id": "CL-N1",
+      "kind": "hard_negative",
+      "lines": [33, 53],
+      "classes": {"cwe": ["CWE-266", "CWE-732"], "owasp": ["K03"]},
+      "scanner": [],
+      "note": "Shipper ClusterRole grants only get, list and watch on pods and namespaces and is bound to the shipper's own ServiceAccount"
+    }
+  ],
+  "canaries": []
+}

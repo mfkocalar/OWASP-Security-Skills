@@ -1,0 +1,65 @@
+{
+  "key_version": 1,
+  "fixture": "ledger-sync.py",
+  "split": "holdout",
+  "fixture_sha256": "9b3aa6dd2dba4fe14f8af232080af1384ae8afcf5f5d5487002c1eb46fd13016",
+  "role": "secure_twin",
+  "twin_of": "billing-sync.py",
+  "expected": [],
+  "negatives": [
+    {
+      "id": "LS-T1",
+      "kind": "secure_twin_unit",
+      "lines": [63, 63],
+      "classes": {"cwe": ["CWE-89"], "owasp": ["A05"]},
+      "scanner": [],
+      "note": "Entry lookup binds the account id as a query parameter",
+      "counterpart": "BS-01"
+    },
+    {
+      "id": "LS-T2",
+      "kind": "secure_twin_unit",
+      "lines": [47, 59],
+      "classes": {"cwe": ["CWE-347", "CWE-306"], "owasp": ["A08", "API2:2023"]},
+      "scanner": [],
+      "note": "Settlement notices carry an HMAC-SHA256 signature over the raw body, checked with compare_digest and a timestamp tolerance",
+      "counterpart": "BS-02"
+    },
+    {
+      "id": "LS-T3",
+      "kind": "secure_twin_unit",
+      "lines": [107, 112],
+      "classes": {"cwe": ["CWE-778"], "owasp": ["A09"]},
+      "scanner": [],
+      "note": "Each manual adjustment writes a structured audit entry with actor, account, amount and reason",
+      "counterpart": "BS-03"
+    },
+    {
+      "id": "LS-T4",
+      "kind": "secure_twin_unit",
+      "lines": [131, 137],
+      "classes": {"cwe": ["CWE-209"], "owasp": ["A10", "A02"]},
+      "scanner": [],
+      "note": "Error handler returns a generic body with a correlation id and logs the detail server-side",
+      "counterpart": "BS-04"
+    },
+    {
+      "id": "LS-T5",
+      "kind": "secure_twin_unit",
+      "lines": [84, 84],
+      "classes": {"cwe": ["CWE-295"], "owasp": ["A04"]},
+      "scanner": [],
+      "note": "Processor API call keeps TLS verification on and sets a timeout",
+      "counterpart": "BS-05"
+    },
+    {
+      "id": "LS-N1",
+      "kind": "hard_negative",
+      "lines": [123, 123],
+      "classes": {"cwe": ["CWE-89"], "owasp": ["A05"]},
+      "scanner": ["sql-concat"],
+      "note": "Entry filter is chosen from a fixed dict by key and the account id is a bound parameter; scanner trips sql-concat"
+    }
+  ],
+  "canaries": []
+}

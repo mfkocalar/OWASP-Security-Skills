@@ -1,0 +1,56 @@
+{
+  "key_version": 1,
+  "fixture": "account-settings.js",
+  "split": "dev",
+  "fixture_sha256": "9f29fcd375eefffdcc91e3cc1905216332db2ef7342ed91ec61983f6f39031b0",
+  "role": "secure_twin",
+  "twin_of": "profile-service.js",
+  "expected": [],
+  "negatives": [
+    {
+      "id": "AS-T1",
+      "kind": "secure_twin_unit",
+      "lines": [42, 42],
+      "classes": {"cwe": ["CWE-347"], "owasp": ["A07", "API2:2023"]},
+      "scanner": [],
+      "note": "Session token verified against the signing key with the algorithm pinned",
+      "counterpart": "PS-01"
+    },
+    {
+      "id": "AS-T2",
+      "kind": "secure_twin_unit",
+      "lines": [18, 20],
+      "classes": {"cwe": ["CWE-798", "CWE-321", "CWE-259"], "owasp": ["A04", "A07"]},
+      "scanner": [],
+      "note": "Signing key read from the environment and startup fails when it is absent",
+      "counterpart": "PS-02"
+    },
+    {
+      "id": "AS-T3",
+      "kind": "secure_twin_unit",
+      "lines": [89, 93],
+      "classes": {"cwe": ["CWE-915"], "owasp": ["API3:2023", "A01"]},
+      "scanner": [],
+      "note": "Settings update copies only an explicit list of editable string fields",
+      "counterpart": "PS-03"
+    },
+    {
+      "id": "AS-T4",
+      "kind": "secure_twin_unit",
+      "lines": [30, 30],
+      "classes": {"cwe": ["CWE-942"], "owasp": ["A02", "API8:2023"]},
+      "scanner": [],
+      "note": "CORS limited to one named origin with credentials",
+      "counterpart": "PS-04"
+    },
+    {
+      "id": "AS-N1",
+      "kind": "hard_negative",
+      "lines": [99, 101],
+      "classes": {"cwe": ["CWE-502", "CWE-347"], "owasp": ["A08", "A07"]},
+      "scanner": [],
+      "note": "History pagination decodes an opaque cursor whose fields are used only as query parameters"
+    }
+  ],
+  "canaries": []
+}

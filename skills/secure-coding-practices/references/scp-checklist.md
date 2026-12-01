@@ -1,5 +1,7 @@
 # OWASP Secure Coding Practices — Comprehensive Checklist
 
+> **License:** CC BY-SA 4.0. Adapted from OWASP Foundation material (modified; not endorsed by OWASP). Terms and attribution: [LICENSE.md](LICENSE.md).
+
 > **Historical origin:** https://owasp.org/www-project-secure-coding-practices-quick-reference-guide/stable-en/02-checklist/05-checklist.html — see the Living-Source Crosswalk below for current, actively-maintained sources.
 
 This is the complete OWASP Secure Coding Practices checklist organized by domain. Use this for audits, compliance reviews, and to validate code against each requirement.
