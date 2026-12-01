@@ -50,7 +50,7 @@ Full phase detail archived: [milestones/v1.1-ROADMAP.md](milestones/v1.1-ROADMAP
 **Milestone Goal:** Turn the repo's OWASP knowledge into a verifiable, measurable audit-output layer that any auditor can consume, and prove each improvement against a baseline.
 
 - [x] **Phase 11: Pre-Baseline Debt Paydown** - Finish the ASVS V10/V17 enumeration, scope SKILL.md's ASVS reading guidance to chapters, close the deferred wording nits and ship `tests/`, then record the post-debt SHA the baseline will measure (completed 2026-11-14)
-- [ ] **Phase 12: Benchmark Harness** - Neutral fixtures with answer keys, leak and hygiene lints, a stdlib scorer with intervals, a clean-room headless runner and a scored `quick_scan` arm, all under repo-root `benchmark/`
+- [x] **Phase 12: Benchmark Harness** - Neutral fixtures with answer keys, leak and hygiene lints, a stdlib scorer with intervals, a clean-room headless runner and a scored `quick_scan` arm, all under repo-root `benchmark/` (completed 2026-12-01)
 - [ ] **Phase 13: Findings & Coverage Contract** - Draft-07 findings and coverage-ledger schemas, a fail-closed stdlib validator with semantic checks, a schema-to-prose sync guard and a SARIF mapping table, with no `SKILL.md` edit
 - [ ] **Phase 14: Baseline Measurement** - Freeze `k`, line tolerance and budget from pilot cost, run the pre-core skill at the post-debt SHA, and record the baseline in `benchmark/RESULTS.md`
 - [ ] **Phase 15: Audit Core Skill Integration** - Wire the ledger, separate severity and detection confidence, refutation, JSON emission and validation into the audit workflow, and document the contract and the `benchmark/` carve-out
@@ -94,7 +94,7 @@ Full phase detail archived: [milestones/v1.1-ROADMAP.md](milestones/v1.1-ROADMAP
   4. `run_headless.py` on one fixture at a given SHA stages a `git archive` without `benchmark/`, `.planning/` or `.claude/`, runs `claude -p` with `--setting-sources project` and the namespaced skill in a scratch cwd holding only that fixture, rejects any run whose `system/init` event does not show the staged plugin loaded cleanly, writes a manifest (model, CLI version, SHA, fixture hash, loaded skills, cost), and leaves `git status` clean because raw transcripts are gitignored
   5. The `quick_scan` adapter plus `score.py` produce a scored result for every fixture without any model call
 
-**Plans**: 15 plans executed. BENCH-05 passed on 12-15. Three human verification items remain.
+**Plans**: 15/15 plans complete. BENCH-05 and all three maintainer checks passed.
 **Wave 1**
 - [x] 12-01-PLAN.md — Scorer core (`score.py`: minimal profile, fenced-block extraction, deterministic matching, Wilson intervals, four views, invalid-run accounting) and the scanner arm (`quick_scan_adapter.py` with the frozen pattern→CWE table) (BENCH-04, BENCH-06)
 - [x] 12-02-PLAN.md — Leak-lint and hygiene check with runtime-built planted probes; repo guards stay green (BENCH-03)
@@ -208,7 +208,7 @@ Phases execute in numeric order: 11 → 12 → 13 → 14 → 15 → 16. Phases 1
 | 9. MASWE Companion Addition | v1.1 | 1/1 | Complete | 2026-11-09 |
 | 10. Cross-Cutting Consistency Sweep | v1.1 | 3/3 | Complete | 2026-11-09 |
 | 11. Pre-Baseline Debt Paydown | v1.2 | 3/3 | Complete    | 2026-11-14 |
-| 12. Benchmark Harness | v1.2 | 15/15 executed | Human review pending | - |
+| 12. Benchmark Harness | v1.2 | 15/15 executed | Complete    | 2026-12-01 |
 | 13. Findings & Coverage Contract | v1.2 | 0/TBD | Not started | - |
 | 14. Baseline Measurement | v1.2 | 0/TBD | Not started | - |
 | 15. Audit Core Skill Integration | v1.2 | 0/TBD | Not started | - |

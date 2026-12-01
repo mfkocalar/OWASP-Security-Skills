@@ -16,12 +16,12 @@
 
 ### Benchmark harness (`benchmark/` at repo root, stdlib only)
 
-- [ ] **BENCH-01**: `benchmark/fixtures/` holds ≥10 neutral, unlabeled fixture files carrying ≥30 seeded items, with secure twins, hard negatives (safe code that looks dangerous), absent-control cases and ≥1 case whose correct answer is `needs_validation`; split into `dev/` and `holdout/`, both public, and RESULTS.md states the holdout is public, not secret
-- [ ] **BENCH-02**: Answer keys list expected items with accepted CWE and OWASP code sets, a fixed line tolerance, decoys and absent-control entries; `score.py --check-keys` fails on any code not in `owasp-urls.json` or any CWE on the deny list
-- [ ] **BENCH-03**: A leak-lint fails if any fixture contains answer-revealing tokens (`VULNERABLE`, `SECURE:`, `vuln`, `insecure`, `CVE-`, OWASP category IDs), and a hygiene check fails on provider-format secrets, PEM blocks, dependency manifests or literal invisible characters in fixtures
-- [ ] **BENCH-04**: `score.py` reports precision, recall and false-positive rate (secure-twin units with a keyed `confirmed` finding) with raw counts and Wilson 95% intervals, strict (CWE) and lenient (OWASP) credit, and confirmed-only vs confirmed+needs_validation views; synthetic self-tests prove empty output → recall 0 and echoed key → recall 1, FP 0
+- [x] **BENCH-01**: `benchmark/fixtures/` holds ≥10 neutral, unlabeled fixture files carrying ≥30 seeded items, with secure twins, hard negatives (safe code that looks dangerous), absent-control cases and ≥1 case whose correct answer is `needs_validation`; split into `dev/` and `holdout/`, both public, and RESULTS.md states the holdout is public, not secret
+- [x] **BENCH-02**: Answer keys list expected items with accepted CWE and OWASP code sets, a fixed line tolerance, decoys and absent-control entries; `score.py --check-keys` fails on any code not in `owasp-urls.json` or any CWE on the deny list
+- [x] **BENCH-03**: A leak-lint fails if any fixture contains answer-revealing tokens (`VULNERABLE`, `SECURE:`, `vuln`, `insecure`, `CVE-`, OWASP category IDs), and a hygiene check fails on provider-format secrets, PEM blocks, dependency manifests or literal invisible characters in fixtures
+- [x] **BENCH-04**: `score.py` reports precision, recall and false-positive rate (secure-twin units with a keyed `confirmed` finding) with raw counts and Wilson 95% intervals, strict (CWE) and lenient (OWASP) credit, and confirmed-only vs confirmed+needs_validation views; synthetic self-tests prove empty output → recall 0 and echoed key → recall 1, FP 0
 - [x] **BENCH-05**: `run_headless.py` stages a `git archive` of a given SHA without `benchmark/`, `.planning/` or `.claude/`, copies one fixture into a scratch cwd, runs `claude -p` with `--setting-sources project` and the namespaced skill, rejects any run whose `system/init` event does not show the staged plugin loaded cleanly, and writes a manifest (model, CLI version, SHA, fixture hash, loaded skills, cost); raw transcripts are gitignored
-- [ ] **BENCH-06**: A `quick_scan` adapter maps scanner output to the scorer's minimal profile so the deterministic scanner is scored as its own arm
+- [x] **BENCH-06**: A `quick_scan` adapter maps scanner output to the scorer's minimal profile so the deterministic scanner is scored as its own arm
 
 ### Baseline
 
@@ -84,12 +84,12 @@ Deferred; tracked but not in this roadmap.
 | DEBT-02 | Phase 11 | Complete |
 | DEBT-03 | Phase 11 | Complete |
 | DEBT-04 | Phase 11 | Complete |
-| BENCH-01 | Phase 12 | Pending |
-| BENCH-02 | Phase 12 | Pending |
-| BENCH-03 | Phase 12 | Pending |
-| BENCH-04 | Phase 12 | Pending |
+| BENCH-01 | Phase 12 | Complete |
+| BENCH-02 | Phase 12 | Complete |
+| BENCH-03 | Phase 12 | Complete |
+| BENCH-04 | Phase 12 | Complete |
 | BENCH-05 | Phase 12 | Complete |
-| BENCH-06 | Phase 12 | Pending |
+| BENCH-06 | Phase 12 | Complete |
 | CTR-01 | Phase 13 | Pending |
 | CTR-02 | Phase 13 | Pending |
 | CTR-03 | Phase 13 | Pending |

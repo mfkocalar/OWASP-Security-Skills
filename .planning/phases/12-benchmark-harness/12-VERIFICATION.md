@@ -1,7 +1,7 @@
 ---
 phase: 12-benchmark-harness
 verified: 2026-12-01T09:43:12Z
-status: human_needed
+status: passed
 score: 5/5 roadmap success criteria verified
 re_verification:
   previous_status: gaps_found
@@ -33,7 +33,7 @@ The live BENCH-05 gap is closed. The selected smoke run, `20261201T094123Z-order
 | SC4 — Clean model run and scoreable output | Verified | Clean staging and init, v3 manifest, `required_reference_read`, successful extraction and one valid scored smoke record. |
 | SC5 — Deterministic scanner arm | Verified | Adapter and scorer tests pass across the corpus. |
 
-Three maintenance judgments remain for human review: scanner mapping fitness, provisional line tolerance and CWE policy, and semantic fixture hygiene. The phase stays open for those judgments. The earlier failed smoke results and the detailed previous verification are preserved in [the failed-run summary](12-13-SUMMARY.md) and local commit `7f4edc2`.
+The maintainer passed all three [UAT checks](12-UAT.md): scanner mapping, provisional tolerance and CWE policy, and fixture hygiene. [Security verification](12-SECURITY.md) found no open threat at the configured blocking threshold. The earlier failed smoke results and the detailed previous verification are preserved in [the failed-run summary](12-13-SUMMARY.md) and local commit `7f4edc2`.
 
 <details>
 <summary>Previous verification report from 2026-11-17</summary>

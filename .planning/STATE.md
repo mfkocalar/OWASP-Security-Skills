@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v1.2
 milestone_name: Measured Audit Core
-current_phase: 12
-current_phase_name: Benchmark Harness
-status: executing
-stopped_at: "BENCH-05 verified; Phase 12 awaiting three human reviews"
-last_updated: "2026-12-01T09:43:12Z"
+current_phase: 13
+current_phase_name: Findings & Coverage Contract
+status: planning
+stopped_at: Phase 12 complete, ready to plan Phase 13
+last_updated: "2026-12-01T10:23:48.418Z"
 last_activity: 2026-12-01
-last_activity_desc: Valid live smoke run verified and BENCH-05 closed
-state_head: 10d0e463ce86940cf1ba13b365b9e9475230e126
+last_activity_desc: Phase 12 complete, transitioned to Phase 13
+state_head: 6442c9f98b065b6682cd16aac00728e40236d103
 progress:
   total_phases: 6
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 18
   completed_plans: 18
-  percent: 17
+  percent: 33
 ---
 
 # Project State
@@ -25,16 +25,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-14)
 
 **Core value:** A security engineer or developer can install the collection into Claude Code and get accurate, current, OWASP-grounded security review — reference content matching the latest published OWASP editions, packaging matching the official skill spec.
-**Current focus:** Phase 12 — Benchmark Harness
+**Current focus:** Phase 13 — Findings & Coverage Contract
 
 ## Current Position
 
-Phase: 12 (Benchmark Harness) — HUMAN REVIEW PENDING
-Plan: 15 of 15 completed
-Status: BENCH-05 passed on the single authorized live smoke run. All five Phase 12 roadmap criteria are verified. Three human reviews remain.
-Last activity: 2026-12-01 — Verified 12-15 live run
+Phase: 13 — Findings & Coverage Contract
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-12-01 — Phase 12 complete, transitioned to Phase 13
 
-Progress: [██░░░░░░░░] 17%
+Progress: [███░░░░░░░] 33%
 
 Baseline SHA: 5c7f05e6b3f06269ab211364ac181c0ec7c38476 (Phase 11 closing commit 5c7f05e, recorded 2026-11-14; lint_skill_md, check_edition_consistency, check_version_drift and unittest green in a fresh clone at this commit; no tag, never tag local main)
 
@@ -190,11 +190,11 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-01
-Stopped at: BENCH-05 verified; Phase 12 awaiting three human reviews
+Stopped at: Phase 12 complete, ready to plan Phase 13
 Resume file: None
 
 ## Operator Next Steps
 
 
 - Phase 11 complete (UAT 1/1, verification passed, security 13/13 closed)
-- Review the scanner mapping, provisional tolerance and CWE policy, and fixture hygiene in 12-VERIFICATION.md before closing Phase 12.
+- Plan Phase 13: Findings & Coverage Contract.
