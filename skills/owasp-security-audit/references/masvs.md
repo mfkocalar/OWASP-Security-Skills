@@ -1,5 +1,7 @@
 # OWASP MASVS — Mobile App Security
 
+> **License:** CC BY-SA 4.0. Adapted from OWASP Foundation material (modified; not endorsed by OWASP). Terms and attribution: [LICENSE.md](LICENSE.md).
+
 Load this reference for iOS, Android, or cross-platform mobile
 reviews. Mobile threat models differ from web: the device is
 untrusted, the user may be hostile, and the binary ships to the
@@ -18,10 +20,11 @@ No newer tag found.
 
 MASVS organizes requirements into **8 control groups**. Since v2.0.0
 the standard defines no verification levels of its own: OWASP moved
-them to the MAS Testing Profiles (<https://mas.owasp.org/Profiles/>),
-namely the security profiles MAS-L1 (Essential Security), MAS-L2
-(Advanced Security) and MAS-R (Resilient Security), and the privacy
-profile MAS-P (Baseline Privacy). The Baseline, Hardened and High-assurance
+them to the MAS Testing Profiles (<https://mas.owasp.org/Profiles/>).
+The default profiles are the security profiles MAS-L1 (Essential
+Security), MAS-L2 (Advanced Security) and MAS-R (Resilient Security),
+and the privacy profile MAS-P (Baseline Privacy); specialized profiles
+such as MAS-EUDIW also exist. The Baseline, Hardened and High-assurance
 tier subheadings in the group sections below are this skill's own
 review-depth checklist. They are not MASVS levels, and not MAS Testing
 Profiles such as MAS-L1, MAS-L2 or MAS-P.
@@ -64,6 +67,10 @@ v1.0.0 weakness in the release's `OWASP_MASWE.yaml` asset.
 | ---------- | ---------------------------------------------------- | ------------- |
 | MASWE-0001 | Sensitive Data Stored Unencrypted in Private Storage | MASVS-STORAGE |
 | MASWE-0026 | Network Traffic Not Encrypted                        | MASVS-NETWORK |
+
+The MASVS group column gives the group in each weakness's URL. A
+weakness can also map to controls in other groups; MASWE-0001 also
+maps to MASVS-CRYPTO-2.
 
 ## How to apply
 

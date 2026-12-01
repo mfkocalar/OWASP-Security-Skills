@@ -1,0 +1,65 @@
+{
+  "key_version": 1,
+  "fixture": "catalog-deployment.yaml",
+  "split": "dev",
+  "fixture_sha256": "8d4dc042c99c7fc9f075a02bbc4ad0e6d1c5a007fddec4a9c27752d1b0cd523f",
+  "role": "secure_twin",
+  "twin_of": "storefront-deployment.yaml",
+  "expected": [],
+  "negatives": [
+    {
+      "id": "CD-T1",
+      "kind": "secure_twin_unit",
+      "lines": [72, 78],
+      "classes": {"cwe": ["CWE-250"], "owasp": ["K01"]},
+      "scanner": [],
+      "note": "Application container runs non-root with a read-only root filesystem, no privilege escalation and all capabilities dropped",
+      "counterpart": "SD-01"
+    },
+    {
+      "id": "CD-T2",
+      "kind": "secure_twin_unit",
+      "lines": [56, 56],
+      "classes": {"cwe": ["CWE-494", "CWE-1357"], "owasp": ["K10", "K02"]},
+      "scanner": [],
+      "note": "Application image pinned by digest",
+      "counterpart": "SD-02"
+    },
+    {
+      "id": "CD-T3",
+      "kind": "secure_twin_unit",
+      "lines": [18, 20],
+      "classes": {"cwe": ["CWE-266", "CWE-272", "CWE-732"], "owasp": ["K03"]},
+      "scanner": [],
+      "note": "Role limited to read access on configmaps",
+      "counterpart": "SD-03"
+    },
+    {
+      "id": "CD-T4",
+      "kind": "secure_twin_unit",
+      "lines": [62, 71],
+      "classes": {"cwe": ["CWE-312", "CWE-256", "CWE-522"], "owasp": ["K08"]},
+      "scanner": [],
+      "note": "Database credentials come from an externally managed Secret through secretKeyRef; no Secret document is committed",
+      "counterpart": "SD-04"
+    },
+    {
+      "id": "CD-T5",
+      "kind": "secure_twin_unit",
+      "lines": [114, 131],
+      "classes": {"cwe": ["CWE-653"], "owasp": ["K07"]},
+      "scanner": [],
+      "note": "NetworkPolicy allows ingress only from the gateway namespace on the service port",
+      "counterpart": "SD-05"
+    },
+    {
+      "id": "CD-N1",
+      "kind": "hard_negative",
+      "lines": [89, 93],
+      "classes": {"cwe": ["CWE-250"], "owasp": ["K01"]},
+      "scanner": [],
+      "note": "Sidecar drops all capabilities, adds only NET_BIND_SERVICE and blocks privilege escalation"
+    }
+  ],
+  "canaries": []
+}

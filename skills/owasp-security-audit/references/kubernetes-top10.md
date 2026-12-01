@@ -1,5 +1,7 @@
 # OWASP Kubernetes Top 10
 
+> **License:** CC BY-SA 4.0. Adapted from OWASP Foundation material (modified; not endorsed by OWASP). Terms and attribution: [LICENSE.md](LICENSE.md).
+
 Load this reference when reviewing Kubernetes manifests, Helm charts,
 cluster configuration, RBAC, NetworkPolicies, or anything under a
 `kubectl apply`.
@@ -641,6 +643,9 @@ this Appendix and neither cross-mentions the other's subject matter —
 this is a clean, non-overlapping boundary, not an inferred one.
 
 ### 2025 category descriptions
+
+(K06 and K08 are net-new in 2025 and are described in the "New in 2025"
+table above, not repeated here.)
 
 | 2025 Code | Title | What it covers |
 |---|---|---|

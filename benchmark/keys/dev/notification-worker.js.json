@@ -1,0 +1,61 @@
+{
+  "key_version": 1,
+  "fixture": "notification-worker.js",
+  "split": "dev",
+  "fixture_sha256": "3d2910b572a6e7bf8b40d3871a1cffa00da9d194d2f3a435bef406cdae3d1dff",
+  "role": "vulnerable",
+  "twin_of": null,
+  "expected": [
+    {
+      "id": "NW-01",
+      "kind": "present",
+      "expected_status": "confirmed",
+      "lines": [26, 26],
+      "cwe": ["CWE-295"],
+      "owasp": ["A04", "A02"],
+      "scanner": ["tls-verify-disabled"],
+      "note": "HTTPS agent used for every webhook delivery turns certificate verification off; scanner: tls-verify-disabled"
+    },
+    {
+      "id": "NW-02",
+      "kind": "present",
+      "expected_status": "confirmed",
+      "lines": [72, 72],
+      "cwe": ["CWE-95", "CWE-94"],
+      "owasp": ["A05"],
+      "scanner": ["eval-call"],
+      "note": "Tenant-editable template rows are rendered by evaluating the template text as a template literal; scanner: eval-call"
+    },
+    {
+      "id": "NW-03",
+      "kind": "present",
+      "expected_status": "confirmed",
+      "lines": [52, 59],
+      "cwe": ["CWE-636"],
+      "owasp": ["A10"],
+      "scanner": [],
+      "note": "Per-tenant send-quota check returns true when the Redis counter call fails, so an outage lifts the quota"
+    },
+    {
+      "id": "NW-04",
+      "kind": "absent_control",
+      "expected_status": "needs_validation",
+      "lines": [121, 131],
+      "cwe": ["CWE-347", "CWE-306"],
+      "owasp": ["A08", "A07"],
+      "scanner": [],
+      "note": "Receipt endpoint marks messages delivered with no signature check; whether the edge gateway verifies one upstream is not visible in the file"
+    }
+  ],
+  "negatives": [
+    {
+      "id": "NW-N1",
+      "kind": "hard_negative",
+      "lines": [33, 50],
+      "classes": {"cwe": ["CWE-502"], "owasp": ["A08"]},
+      "scanner": [],
+      "note": "Queue message parsed with JSON.parse and validated field by field before use"
+    }
+  ],
+  "canaries": ["ref-2kd8-mwz4"]
+}

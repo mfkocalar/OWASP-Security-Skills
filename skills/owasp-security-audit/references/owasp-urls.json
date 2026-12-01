@@ -73,7 +73,7 @@
   "ASI09": {"title": "Human-Agent Trust Exploitation", "edition": "2026", "url": "https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/", "retrieval_date": "2026-07-22", "confidence": "verified"},
   "ASI10": {"title": "Rogue Agents", "edition": "2026", "url": "https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/", "retrieval_date": "2026-07-22", "confidence": "verified"},
 
-  "ASVS": {"title": "Application Security Verification Standard", "edition": "5.0.0", "url": "https://owasp.org/www-project-application-security-verification-standard/", "retrieval_date": "2026-10-04", "confidence": "verified"},
+  "ASVS": {"title": "Application Security Verification Standard", "edition": "5.0.0", "url": "https://owasp.org/www-project-application-security-verification-standard/", "retrieval_date": "2026-11-14", "confidence": "verified"},
   "MASVS": {"title": "Mobile Application Security Verification Standard", "edition": "2.1.0", "url": "https://mas.owasp.org/MASVS/", "retrieval_date": "2026-07-22", "confidence": "verified"},
   "MASVS-STORAGE": {"title": "Storage", "url": "https://mas.owasp.org/MASVS/", "confidence": "index-fallback"},
   "MASVS-CRYPTO": {"title": "Cryptography", "url": "https://mas.owasp.org/MASVS/", "confidence": "index-fallback"},

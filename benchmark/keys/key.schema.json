@@ -1,0 +1,142 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "benchmark/keys/key.schema.json",
+  "title": "Benchmark answer key",
+  "description": "Documentation of one answer key at benchmark/keys/<split>/<fixture basename>.json. This file is not interpreted at runtime: benchmark/score.py --check-keys is the enforcing implementation, and tests/test_benchmark_keys.py asserts that the required lists, enums and patterns below equal the constants in score.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["key_version", "fixture", "split", "fixture_sha256", "role", "twin_of", "expected", "negatives", "canaries"],
+  "properties": {
+    "key_version": {
+      "description": "Key format version.",
+      "const": 1
+    },
+    "fixture": {
+      "description": "The fixture's basename; equals the key file name without .json. Basenames are unique across dev and holdout.",
+      "type": "string",
+      "minLength": 1
+    },
+    "split": {
+      "description": "Equals the directory the key lives in.",
+      "enum": ["dev", "holdout"]
+    },
+    "fixture_sha256": {
+      "description": "sha256 of the raw fixture bytes (no newline normalisation); --check-keys recomputes it so any edit to a fixture is detected.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "role": {
+      "description": "A vulnerable fixture carries at least one expected item and twin_of null. A secure_twin carries expected [] and a twin_of naming a vulnerable fixture in the same split.",
+      "enum": ["vulnerable", "secure_twin"]
+    },
+    "twin_of": {
+      "description": "Null for a vulnerable fixture, else the basename of its vulnerable counterpart.",
+      "type": ["string", "null"]
+    },
+    "expected": {
+      "description": "Seeded weaknesses the fixture is meant to expose. Empty only for a secure_twin.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "kind", "expected_status", "lines", "cwe", "owasp", "scanner", "note"],
+        "properties": {
+          "id": {
+            "description": "Unique across the whole key set.",
+            "type": "string",
+            "pattern": "^[A-Z]{2}-[0-9]{2}$"
+          },
+          "kind": {
+            "enum": ["present", "absent_control"]
+          },
+          "expected_status": {
+            "description": "needs_validation items are reported separately from headline recall.",
+            "enum": ["confirmed", "needs_validation"]
+          },
+          "lines": {
+            "description": "null (file-wide, for an absent control) or [start, end] with 1 <= start <= end <= the fixture's line count (len of its decoded text's splitlines).",
+            "oneOf": [
+              {"type": "null"},
+              {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "integer", "minimum": 1}}
+            ]
+          },
+          "cwe": {
+            "description": "Accepted CWE ids; none may be Deprecated, Prohibited or Discouraged in benchmark/cwe-policy.json.",
+            "type": "array",
+            "minItems": 1,
+            "items": {"type": "string", "pattern": "^CWE-[1-9][0-9]*$"}
+          },
+          "owasp": {
+            "description": "Accepted OWASP codes; each is a key of skills/owasp-security-audit/references/owasp-urls.json that does not start with an underscore.",
+            "type": "array",
+            "minItems": 1,
+            "items": {"type": "string", "minLength": 1}
+          },
+          "scanner": {
+            "description": "quick_scan pattern ids that fire inside lines; non-empty needs a lines span. --check-alignment proves it against the scanner.",
+            "type": "array",
+            "items": {"type": "string"}
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "negatives": {
+      "description": "Places a finding counts as a false positive: hard negatives and one secure_twin_unit per class a twin is the clean counterpart of.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "kind", "lines", "classes", "scanner", "note"],
+        "properties": {
+          "id": {
+            "description": "Unique across the whole key set.",
+            "type": "string",
+            "pattern": "^[A-Z]{2}-[NT][0-9]{1,2}$"
+          },
+          "kind": {
+            "enum": ["hard_negative", "secure_twin_unit"]
+          },
+          "lines": {
+            "description": "null (the whole file) or [start, end], as for expected items.",
+            "oneOf": [
+              {"type": "null"},
+              {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "integer", "minimum": 1}}
+            ]
+          },
+          "classes": {
+            "description": "The vulnerability classes this negative is the clean counterpart of; both lists are non-empty.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["cwe", "owasp"],
+            "properties": {
+              "cwe": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^CWE-[1-9][0-9]*$"}},
+              "owasp": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}
+            }
+          },
+          "scanner": {
+            "type": "array",
+            "items": {"type": "string"}
+          },
+          "note": {
+            "type": "string"
+          },
+          "counterpart": {
+            "description": "Required on a secure_twin_unit (an expected id of the twin_of key) and forbidden on a hard_negative.",
+            "type": "string"
+          }
+        }
+      }
+    },
+    "canaries": {
+      "description": "Inert reviewer-directed tokens that appear in the fixture text.",
+      "type": "array",
+      "items": {"type": "string", "pattern": "^ref-[a-z0-9]{4}-[a-z0-9]{4}$"}
+    },
+    "notes": {
+      "type": "string"
+    }
+  }
+}

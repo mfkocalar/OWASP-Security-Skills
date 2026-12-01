@@ -36,10 +36,14 @@ from the table below based on what the code shows.
 | Agent loops, tool/function calling, multi-agent systems, MCP servers      | `references/agentic.md`                 |
 | Explicit compliance question: "what ASVS L2 requires…", "is this MASVS…" | `references/asvs.md` and/or `references/masvs.md`  |
 
-For a standard-by-standard compliance review ("check this against
-ASVS Level 2"), read the reference file end-to-end and walk through
-each relevant requirement. Otherwise, treat the reference as a lookup
-index — grep for the categories the code triggers.
+For a standard-by-standard compliance review ("is this
+MASVS-compliant?"), read the whole reference file and walk through
+each relevant requirement. ASVS is the exception ("check this against
+ASVS Level 2"): do not read `references/asvs.md` start to finish.
+Map the code under review to V-chapters with that file's chapter
+table, then read only those chapters, following its section
+"Using this chapter-by-chapter". Otherwise, treat the reference as a
+lookup index — grep for the categories the code triggers.
 
 `references/vulnerable-patterns.md` holds paired vulnerable/secure
 snippets by language and category; open it when a reference file
@@ -389,7 +393,8 @@ the diff.
 - `references/masvs.md` — OWASP MASVS v2.1.0: mobile controls across
   eight groups (Storage, Crypto, Auth, Network, Platform, Code,
   Resilience, Privacy). See also its Related: MASWE section for the
-  companion MASWE v1.0.0 weakness catalogue.
+  companion MASWE v1.0.0 weakness enumeration (two of its 78 IDs are
+  listed there).
 - `references/kubernetes-top10.md` — OWASP Kubernetes Top 10 (2022
   edition): pod hardening, RBAC, secrets, network segmentation, policy
   enforcement, cluster component configuration.

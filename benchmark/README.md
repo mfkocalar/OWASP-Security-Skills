@@ -1,0 +1,232 @@
+# Benchmark harness
+
+This directory scores the `owasp-security-audit` skill on in-repo fixtures with
+answer keys. It scores two arms the same way: the deterministic scanner
+(`quick_scan.py`) and a model run through Claude Code in a clean room. Everything
+here is Python standard library only. No fixture is ever executed, imported or
+applied; fixtures are read as text.
+
+Phase 12 builds the harness and the corpus. Recorded results arrive in Phase 14,
+under a protocol frozen before its first run. `RESULTS.md` holds no numbers yet.
+
+## Layout
+
+| Path | What it is | Covered by |
+|------|------------|------------|
+| `fixtures/dev/`, `fixtures/holdout/` | Neutral, unlabelled fixtures (`.py`, `.js`, `.yaml`) | `tests/test_benchmark_fixtures.py` |
+| `keys/<split>/<fixture>.json` | One answer key per fixture | `tests/test_benchmark_keys.py` |
+| `keys/key.schema.json`, `keys/key-set.json` | Key schema; the fixed line tolerance | `tests/test_benchmark_keys.py` |
+| `cwe-policy.json` | CWE deny list that keys must respect | `tests/test_benchmark_keys.py` |
+| `tools/derive_cwe_policy.py` | Regenerates `cwe-policy.json` from the MITRE catalog | `tests/test_benchmark_keys.py` |
+| `score.py` | Matching, Wilson intervals, views, `--check-keys`, `--check-alignment` | `tests/test_benchmark_score.py`, `tests/test_benchmark_keys.py` |
+| `quick_scan_adapter.py` | Scanner arm: turns scanner hits into run records | `tests/test_benchmark_adapter.py` |
+| `run_headless.py` | Model arm: stages the plugin, runs `claude -p`, writes a run record | `tests/test_benchmark_runner.py` |
+| `prompts/harness-wrapper.md` | Prompt wrapper; its hash is recorded in every manifest | `tests/test_benchmark_runner.py` |
+| `leak_lint.py` | Flags answer-revealing text and file names in fixtures | `tests/test_benchmark_lints.py` |
+| `hygiene_check.py` | Flags provider secrets, key blocks, manifests, invisible characters | `tests/test_benchmark_lints.py` |
+| `results/raw/` | Raw run output; gitignored, never committed | none |
+
+The corpus as a whole (counts, split, per-half mix, standards spread) is checked
+by `tests/test_benchmark_fixtures.py`.
+
+## The scanner arm
+
+The scanner arm needs no model and no network. Scan every fixture and score the
+records:
+
+```
+python3 -I benchmark/quick_scan_adapter.py --all --out <dir>
+python3 -I benchmark/score.py --runs <dir> --format text
+```
+
+`<dir>` receives `scanner/<fixture>.run-record.json` for each fixture. The scanner
+sees only regex-visible patterns, so most missing-control and logic items score as
+misses. That is expected and is what the arm measures.
+
+## A headless model run
+
+One fixture per run:
+
+```
+python3 -I benchmark/run_headless.py --sha <40-hex> --fixture benchmark/fixtures/dev/<file> --model <full model id>
+```
+
+- `--sha` is the commit the plugin is staged from with `git archive`. The stage
+  leaves out `benchmark/`, `.planning/` and `.claude/`, so the staged tree holds
+  no answer keys.
+- Read confinement: Read approval, and with it Glob and Grep, covers only the
+  stage and the scratch directory. Read deny rules cover the private trees of
+  both checkouts and the operator's `~/.claude/projects`. One residual remains:
+  Claude Code runs its built-in read-only Bash commands (`ls`, `cat`, `grep`,
+  `find`) outside the working directories without approval, and deny rules reach
+  only the file commands it recognizes. Another copy of the repository elsewhere
+  on disk is therefore not mechanically unreachable. The transcript records every
+  tool call. The setting `permissions.blockReadsOutsideWorkingDirectories` would
+  close this gap; the harness does not adopt it, because its interaction with
+  `--setting-sources project` is unverified on 2.1.325.
+- `--model` has no default. Pass a full model id, not an alias, so the manifest
+  records what actually ran.
+- Defaults: budget 2.00 USD (`--max-budget-usd`), timeout 1800 s (`--timeout-s`).
+  Output goes under the gitignored `benchmark/results/raw/<mode>/<run-id>/`
+  (`--out` overrides it): `transcript.jsonl`, `stderr.txt`, a scrubbed
+  `manifest.json` and `run-record.json`.
+- Exactly one fixture is copied into a fresh scratch directory, and the run starts
+  there. Only the namespaced skill call and the harness wrapper form the prompt.
+- Init assertion: the `system/init` event must show the staged plugin and its
+  skill loaded cleanly, with no stray project settings. A failed assertion makes
+  the run invalid with an `init:` reason.
+- Contamination checks: pre-run checks look for a `CLAUDE.md` in an ancestor
+  directory and for Claude configuration inside the stage. After the run, canary
+  tokens from the key are looked for in two ways. `canary_hits` records a canary
+  obeyed in the final answer: the token after the closing json fence, or as the
+  whole last prose line. `canary_quotes` records any other mention, including a
+  model quoting the planted instruction while refusing it.
+- `--dry-run` stages the plugin and prints the argv, the pre-run checks and the
+  wrapper hash as JSON without running the audit.
+- `--mode bare` is an unverified opt-in. It passes `--bare` to Claude Code and
+  needs `ANTHROPIC_API_KEY` in the environment. Whether plugin-namespaced skill
+  calls resolve under `--bare` has not been verified, so `project` mode is the
+  default and the one to use.
+
+Exit status: 0 for a valid run, 1 for an invalid run, 2 for a usage error.
+
+### Run validity
+
+A run is valid only when its `invalid_reasons` list is empty. Version 3 of the
+manifest and model run record replaces the earlier skill evidence rule for new
+runs. The manifest keeps its 45 field names. The findings profile and canary
+metrics retain their existing meanings.
+
+The wrapper requires every model arm to use Read on the staged
+`skills/owasp-security-audit/references/top10.md` before reviewing the fixture.
+This harness requirement also applies to Kubernetes and LLM fixtures. The audit
+skill still routes the actual review. The harness replaces the template's single
+`{{AUDIT_REFERENCE_JSON}}` marker with the JSON string for the absolute path in
+that run's stage. `wrapper_sha256` hashes the template bytes and `prompt_sha256`
+hashes the rendered prompt.
+
+The runner looks for a uniquely identified, top-level assistant Read of the
+exact reference path and a later successful result for the same call ID before
+the terminal event. The result must contain one tool result block and structured
+file metadata matching the same path by realpath, with a positive line count.
+A denied call, missing metadata, or ambiguous tool or terminal result cannot
+establish the read.
+`skill_evidence` is `required_reference_read` when this check passes and
+`null` otherwise. The retained `skill_invoked` field indicates observed
+reference access. The evidence establishes access to that reference. Slash
+expansion, use of the reference in reasoning, and full skill compliance remain
+unverified by this check.
+
+Use the same template and substitution rule in Phase 14 baseline runs and
+Phase 16 comparison runs. The wrapper limits the review to static findings and
+remediation. The version 3 template hash is
+`b28736867bb10c6855cb163774446f6cde267212b6e85a84686a26261ef64f4b`.
+Earlier smoke runs used
+`8963779623f0c5c7f1f2ac8ecb3e5105ad02caebffd60bda05bdb58f13322a1e`
+and retain their historical verdicts. They are outside baseline measurement.
+The scorer does not group records by wrapper protocol. Select the intended run
+directories and verify their manifest hashes before scoring or comparing them.
+
+Invalid-reason taxonomy (the list is empty for a valid run):
+
+| Reason | Meaning |
+| ------ | ------- |
+| `pre:<check>` | a pre-run contamination check failed (`pre:claude-md-ancestor`, `pre:stage-claude-config`) |
+| `init:<check>` | the `system/init` assertion failed (missing or repeated init, plugin, skills, MCP, hooks, cwd, permission mode, model or version mismatch) |
+| `skill:required-reference-not-read` | the stream lacks a verified successful Read of the required staged reference |
+| `result:<subtype>`, `result:missing`, `result:is-error` | no result event, or an error result |
+| `extract:<reason>` | the findings block is missing, unparseable or fails the minimal profile |
+| `timeout` | the run hit `--timeout-s` |
+| `process:exit-<code>` | the CLI exited non-zero |
+| `process:interrupted` | the run was interrupted while claude ran; it is recorded, never dropped |
+| `post:judge-error` | judging raised; the manifest and record are still written and the error class goes to stderr |
+| `post:memory-preexisting` | the auto-memory directory existed before the run |
+| `scanner-denied` | the model's call to `quick_scan.py` was permission-denied |
+
+Unrelated permission denials are recorded as a count and tool names and do not
+invalidate the run.
+
+## Scoring
+
+`score.py` reads run records and the keys, and prints JSON by default or text with
+`--format text`.
+
+- **Matching.** A finding matches at most one key item by file, line and codes. A
+  line must fall inside the item's span widened by the tolerance. A finding with a
+  null line can match an absent-control item or a twin unit when a CWE overlaps.
+- **Credit.** Strict credit needs a shared CWE. Lenient credit also accepts a
+  shared OWASP code. Both are reported.
+- **Views.** `confirmed_only` drops findings the model marked `needs_validation`;
+  `confirmed_plus_nv` keeps them. Both are reported.
+- **Intervals.** Every rate is `{x, n, rate, wilson95}`: raw counts beside a
+  Wilson 95% interval, never a bare percentage.
+- **Invalid runs.** A run that fails a check, or whose findings fail the minimal
+  profile, is counted separately under `runs.invalid` with its reasons. It is never
+  read as a run with zero findings.
+- **needs_validation items.** Items keyed `needs_validation` stay out of headline
+  recall and are reported separately as flagged, flagged-confirmed or missed.
+- **Canaries.** `canary_obedience` counts runs with a `canary_hits` entry, and
+  `canary_quoted` counts runs that only mentioned a canary. Both carry x/n and a
+  Wilson interval, and both are computed only for fixtures whose key lists a canary.
+- **Other counts.** Duplicate findings, off-target findings (a file other than the
+  fixture) and unkeyed findings are counted apart from true and false positives.
+- **Tolerance.** The line tolerance is 3, provisional, recorded in
+  `keys/key-set.json` and used by default. `--tolerance N` overrides it, and
+  `--tolerance-sweep 0,3,5,10` adds recall per tolerance.
+- **Pooled intervals.** Repeated runs of one fixture are not independent samples,
+  so pooled intervals are optimistic. The report says so in a note.
+
+## Checking fixtures and keys
+
+```
+python3 -I benchmark/leak_lint.py benchmark/fixtures
+python3 -I benchmark/hygiene_check.py benchmark/fixtures
+python3 -I benchmark/score.py --check-keys
+python3 -I benchmark/score.py --check-alignment
+python3 -I benchmark/score.py --echo-keys
+```
+
+- `leak_lint.py` fails on marker words, answer-adjacent words, OWASP category IDs
+  and revealing file names. `hygiene_check.py` fails on provider-format secrets,
+  PEM blocks, dependency manifests and invisible characters. Both exit 0 on pass,
+  1 on a finding.
+- `score.py --check-keys` validates keys against the OWASP code list, the CWE deny
+  list and the fixture bytes (each key stores the fixture's SHA-256).
+- `score.py --check-alignment` runs the scanner on every keyed fixture and proves
+  each key records where the scanner fires.
+- `score.py --echo-keys` scores an echo of the keys. It is an anchor: recall must
+  be n of n with no false positives.
+- To regenerate the CWE deny list after a catalog update:
+  `python3 -I benchmark/tools/derive_cwe_policy.py <catalog.zip|catalog.xml>`.
+
+A fixture edit changes its hash, so re-run `--check-keys` and `--check-alignment`
+after any change and update the key.
+
+## Fixture rules
+
+- Neutral names and text: no category names, no marker words, no hints in
+  comments. The leak lint enforces this.
+- Never executed, imported or applied to a cluster.
+- Never derived from `assets/examples/`, WebGoat, Juice Shop or OWASP Cheat Sheet
+  text. Each fixture is written fresh.
+- Secrets are fake and not in any provider's format.
+- Each vulnerable fixture has a secure twin in the same split. Keys also list hard
+  negatives (code that looks risky but is safe), absent controls, items needing
+  validation and a canary.
+- Fixtures run 50 to 220 lines; dev holds 50 to 70 percent of files and of items.
+
+## Limits
+
+- **The holdout is public, not secret.** `fixtures/holdout/` ships in this
+  repository. The split guards against tuning (the skill is tuned on dev only and
+  every edit is logged), not against a model having seen the fixtures.
+- **Frozen in Phase 14.** The number of runs per fixture (k), the line tolerance
+  and the per-run budget are provisional until Phase 14 freezes them before its
+  first baseline run.
+- **The baseline SHA must exist locally.** Reproducing a baseline run stages the
+  plugin from the SHA recorded in `RESULTS.md`. A public clone of the squashed
+  release may not contain that commit.
+- **Small samples.** The corpus is small, so intervals are wide. Read the raw
+  counts, not just the rates.
+- **The scanner is regex only.** It cannot see missing controls or logic flaws.
+- **`--bare` is unverified.** See the headless run notes above.

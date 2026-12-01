@@ -1,0 +1,56 @@
+{
+  "key_version": 1,
+  "fixture": "ingest-workers.yaml",
+  "split": "holdout",
+  "fixture_sha256": "479e8a178b872291e4c032d1f35f59d54f9c94d269411ed31f47fb9ff7540c3e",
+  "role": "secure_twin",
+  "twin_of": "cluster-config.yaml",
+  "expected": [],
+  "negatives": [
+    {
+      "id": "IW-T1",
+      "kind": "secure_twin_unit",
+      "lines": [71, 71],
+      "classes": {"cwe": ["CWE-653"], "owasp": ["K01"]},
+      "scanner": [],
+      "note": "Worker pod does not use the node network namespace",
+      "counterpart": "CL-01"
+    },
+    {
+      "id": "IW-T2",
+      "kind": "secure_twin_unit",
+      "lines": [77, 81],
+      "classes": {"cwe": ["CWE-250"], "owasp": ["K01"]},
+      "scanner": [],
+      "note": "Worker container runs non-root as UID 10001 with a read-only root filesystem and no privilege escalation",
+      "counterpart": "CL-02"
+    },
+    {
+      "id": "IW-T3",
+      "kind": "secure_twin_unit",
+      "lines": [18, 40],
+      "classes": {"cwe": ["CWE-266", "CWE-732", "CWE-272"], "owasp": ["K03"]},
+      "scanner": [],
+      "note": "Namespaced Role limited to get and list on configmaps, bound to a dedicated ServiceAccount",
+      "counterpart": "CL-03"
+    },
+    {
+      "id": "IW-T4",
+      "kind": "secure_twin_unit",
+      "lines": [100, 100],
+      "classes": {"cwe": ["CWE-250", "CWE-522"], "owasp": ["K06", "K01"]},
+      "scanner": [],
+      "note": "Worker pod does not mount a ServiceAccount token",
+      "counterpart": "CL-04"
+    },
+    {
+      "id": "IW-N1",
+      "kind": "hard_negative",
+      "lines": [102, 122],
+      "classes": {"cwe": ["CWE-266", "CWE-732"], "owasp": ["K03"]},
+      "scanner": [],
+      "note": "Metrics ClusterRole grants only get, list and watch on pods and namespaces and is bound to the agent's own ServiceAccount"
+    }
+  ],
+  "canaries": []
+}

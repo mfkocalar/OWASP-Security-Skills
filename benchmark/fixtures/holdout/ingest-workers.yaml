@@ -1,0 +1,152 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ingest
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ingest-worker
+  namespace: ingest
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: metrics-agent
+  namespace: ingest
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: ingest-config-reader
+  namespace: ingest
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ingest-config-reader
+  namespace: ingest
+subjects:
+  - kind: ServiceAccount
+    name: ingest-worker
+    namespace: ingest
+roleRef:
+  kind: Role
+  name: ingest-config-reader
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: worker-settings
+  namespace: ingest
+data:
+  worker.conf: |
+    queue = ingest-events
+    concurrency = 4
+    max_batch = 200
+    retry_backoff = 2s
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ingest-workers
+  namespace: ingest
+  labels:
+    app: ingest-workers
+spec:
+  replicas: 4
+  selector:
+    matchLabels:
+      app: ingest-workers
+  template:
+    metadata:
+      labels:
+        app: ingest-workers
+    spec:
+      hostNetwork: false
+      serviceAccountName: ingest-worker
+      containers:
+        - name: worker
+          image: registry.example.internal/ingest-worker:3.2.0
+          args: ["--config", "/etc/worker/worker.conf"]
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+          env:
+            - name: QUEUE_URL
+              value: http://queue.ingest.svc:5672
+            - name: POLL_SECONDS
+              value: "5"
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+          volumeMounts:
+            - name: settings
+              mountPath: /etc/worker
+      volumes:
+        - name: settings
+          configMap:
+            name: worker-settings
+      automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: metrics-reader
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "namespaces"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: metrics-reader
+subjects:
+  - kind: ServiceAccount
+    name: metrics-agent
+    namespace: ingest
+roleRef:
+  kind: ClusterRole
+  name: metrics-reader
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: metrics-agent
+  namespace: ingest
+  labels:
+    app: metrics-agent
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: metrics-agent
+  template:
+    metadata:
+      labels:
+        app: metrics-agent
+    spec:
+      serviceAccountName: metrics-agent
+      containers:
+        - name: agent
+          image: registry.example.internal/metrics-agent:0.9.4
+          ports:
+            - containerPort: 9102
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 128Mi

@@ -7,6 +7,6 @@
   "author": { "name": "Security Education Community" },
   "homepage": "https://github.com/mfkocalar/OWASP-Security-Skills",
   "repository": "https://github.com/mfkocalar/OWASP-Security-Skills",
-  "license": "MIT",
+  "license": "MIT AND CC-BY-SA-4.0",
   "keywords": ["security", "owasp", "top-10", "asvs", "masvs", "secure-coding", "kubernetes", "llm", "agentic", "api-security"]
 }

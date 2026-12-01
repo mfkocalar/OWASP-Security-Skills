@@ -1,0 +1,125 @@
+OWASP Security Skills - NOTICE
+
+LICENSE SCOPE
+
+Except as stated below, this repository is under the MIT License in the
+file LICENSE. That covers code, scripts, tests, the installer, the plugin
+manifests, the SKILL.md files, every assets/examples/ directory, docs/,
+README.md and CONTRIBUTING.md.
+
+The directories skills/owasp-security-audit/references/ and
+skills/secure-coding-practices/references/ are under the Creative Commons
+Attribution-ShareAlike 4.0 International License (CC BY-SA 4.0):
+https://creativecommons.org/licenses/by-sa/4.0/
+
+This covers every file in those two directories, including the
+owasp-urls.json data files. Each directory has a LICENSE.md saying so.
+The MIT License does not apply to those two directories.
+
+ORIGINAL FILE IN A CC BY-SA DIRECTORY
+
+skills/owasp-security-audit/references/vulnerable-patterns.md is
+project-written and adapts no OWASP text. It is licensed CC BY-SA 4.0 with
+the rest of its directory. Its code snippets are extracts of files in
+skills/owasp-security-audit/assets/examples/, which remain available under
+MIT.
+
+CITATIONS IN MIT FILES
+
+OWASP category IDs and short titles in MIT-licensed files (for example
+quick_scan.py finding labels, the SKILL.md files and README.md) are used
+only to cite the works listed below.
+
+ATTRIBUTION
+
+Each entry gives the work and edition, its creator, the source, the
+license, and where it is adapted in this repository. All of these works
+are licensed CC BY-SA 4.0.
+
+- OWASP Top 10, 2025 edition.
+  Creator: OWASP Top 10 project, OWASP Foundation.
+  Source: https://owasp.org/Top10/2025/
+  License: CC BY-SA 4.0
+  Adapted in: top10.md and owasp-urls.json (owasp-security-audit).
+
+- OWASP Application Security Verification Standard (ASVS) 5.0.0.
+  Creator: OWASP ASVS project, OWASP Foundation.
+  Source: https://github.com/OWASP/ASVS, pinned commit
+  2b300716ebbef654788d0a14d6c878cecc70c2e9
+  License: CC BY-SA 4.0
+  Adapted in: asvs.md and owasp-urls.json (owasp-security-audit).
+
+- OWASP Mobile Application Security Verification Standard (MASVS) 2.1.0,
+  with the Mobile Application Security Weakness Enumeration (MASWE) v1.0.0.
+  Creator: OWASP Mobile Application Security project, OWASP Foundation.
+  Source: https://mas.owasp.org/MASVS/ and https://mas.owasp.org/MASWE/
+  License: CC BY-SA 4.0
+  Adapted in: masvs.md and owasp-urls.json (owasp-security-audit).
+
+- OWASP API Security Top 10, 2023 edition.
+  Creator: OWASP API Security project, OWASP Foundation.
+  Source: https://owasp.org/API-Security/editions/2023/en/0x11-t10/
+  License: CC BY-SA 4.0
+  Adapted in: api-top10.md and owasp-urls.json (owasp-security-audit).
+
+- OWASP Kubernetes Top 10, 2022 edition, with an appendix crosswalk to the
+  in-progress 2025 draft.
+  Creator: OWASP Kubernetes Top 10 project, OWASP Foundation.
+  Source: https://owasp.org/www-project-kubernetes-top-ten/
+  License: CC BY-SA 4.0
+  Adapted in: kubernetes-top10.md and owasp-urls.json
+  (owasp-security-audit).
+
+- OWASP Top 10 for LLM Applications, 2026 edition.
+  Creator: OWASP GenAI Security Project, OWASP Foundation.
+  Source: https://github.com/GenAI-Security-Project/GenAI-LLM-Top10, pinned
+  commit 9253e38ade58e959b531c0c5c9a4842272c9cd0e
+  Index: https://genai.owasp.org/resource/owasp-genai-llm-top-10-2026/
+  License: CC BY-SA 4.0
+  Adapted in: llm.md and owasp-urls.json (owasp-security-audit).
+
+- OWASP Top 10 for Agentic Applications, 2026 edition.
+  Creator: Agentic Security Initiative, OWASP GenAI Security Project,
+  OWASP Foundation.
+  Source:
+  https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/
+  License: CC BY-SA 4.0
+  Adapted in: agentic.md and owasp-urls.json (owasp-security-audit).
+
+- OWASP Secure Coding Practices Quick Reference Guide (archived by OWASP),
+  stable-en edition.
+  Creator: OWASP Secure Coding Practices project, OWASP Foundation.
+  Source:
+  https://owasp.org/www-project-secure-coding-practices-quick-reference-guide/
+  License: CC BY-SA 4.0
+  Adapted in: scp-checklist.md, secure-patterns.md and owasp-urls.json
+  (secure-coding-practices).
+
+- Also cited (linked, not adapted): OWASP Developer Guide, OWASP Cheat
+  Sheet Series and OWASP Top 10 Proactive Controls (CC BY-SA 4.0). These
+  appear in the scp-checklist.md crosswalk.
+
+CHANGES
+
+The files in the CC BY-SA directories are adaptations, not copies of the
+official texts. The OWASP material was summarized, paraphrased, reordered,
+cross-referenced between editions and standards, and combined with original
+detection signals, commentary and code. Git history records each change.
+
+NO ENDORSEMENT
+
+This project is not affiliated with, sponsored by or endorsed by the OWASP
+Foundation or any OWASP project. OWASP is a registered trademark of the
+OWASP Foundation.
+
+REUSE
+
+If you share these directories, or material adapted from them, keep this
+attribution and license your adaptations under CC BY-SA 4.0 (or a later
+version, or a BY-SA Compatible License).
+
+COPYRIGHT
+
+Adaptations copyright (c) 2026 Security Education Community (the holder
+named in LICENSE). The underlying works are copyright the OWASP Foundation
+and contributors.

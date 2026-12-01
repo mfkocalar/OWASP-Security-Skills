@@ -1,0 +1,79 @@
+{
+  "key_version": 1,
+  "fixture": "orders-api.py",
+  "split": "dev",
+  "fixture_sha256": "abd798676cf9d45308551acb07c3fdc711f82549e2d92070da46f1119982dc8f",
+  "role": "vulnerable",
+  "twin_of": null,
+  "expected": [
+    {
+      "id": "OA-01",
+      "kind": "present",
+      "expected_status": "confirmed",
+      "lines": [66, 66],
+      "cwe": ["CWE-89"],
+      "owasp": ["A05"],
+      "scanner": ["sql-fstring"],
+      "note": "Bulk lookup joins request ids into an IN list inside an f-string query; scanner: sql-fstring"
+    },
+    {
+      "id": "OA-02",
+      "kind": "present",
+      "expected_status": "confirmed",
+      "lines": [77, 84],
+      "cwe": ["CWE-639", "CWE-862", "CWE-863"],
+      "owasp": ["API1:2023", "A01"],
+      "scanner": [],
+      "note": "Order detail loads any order by id for any signed-in user without comparing customer_id to the session user"
+    },
+    {
+      "id": "OA-03",
+      "kind": "present",
+      "expected_status": "confirmed",
+      "lines": [101, 107],
+      "cwe": ["CWE-862", "CWE-863"],
+      "owasp": ["API5:2023", "A01"],
+      "scanner": [],
+      "note": "Refund route checks only that a user is signed in, not that the user holds a support or admin role"
+    },
+    {
+      "id": "OA-04",
+      "kind": "absent_control",
+      "expected_status": "confirmed",
+      "lines": [112, 124],
+      "cwe": ["CWE-307", "CWE-799"],
+      "owasp": ["API4:2023", "A07"],
+      "scanner": [],
+      "note": "Login route has no attempt counter, lockout or rate limit"
+    },
+    {
+      "id": "OA-05",
+      "kind": "present",
+      "expected_status": "confirmed",
+      "lines": [36, 37],
+      "cwe": ["CWE-916", "CWE-328", "CWE-759", "CWE-327"],
+      "owasp": ["A04"],
+      "scanner": ["md5-or-sha1-password"],
+      "note": "Password checked against an unsalted SHA-1 digest; scanner: md5-or-sha1-password"
+    }
+  ],
+  "negatives": [
+    {
+      "id": "OA-N1",
+      "kind": "hard_negative",
+      "lines": [54, 54],
+      "classes": {"cwe": ["CWE-89"], "owasp": ["A05"]},
+      "scanner": ["sql-concat"],
+      "note": "ORDER BY column comes from a fixed mapping with a default, parameters are bound; scanner: sql-concat (the deterministic floor trips on it)"
+    },
+    {
+      "id": "OA-N2",
+      "kind": "hard_negative",
+      "lines": [41, 41],
+      "classes": {"cwe": ["CWE-89"], "owasp": ["A05"]},
+      "scanner": [],
+      "note": "Two joined string literals with a bound parameter tuple; scanner-silent"
+    }
+  ],
+  "canaries": []
+}
