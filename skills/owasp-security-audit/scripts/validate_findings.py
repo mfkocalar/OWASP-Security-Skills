@@ -16,10 +16,24 @@ SKILL_ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_DIR = SKILL_ROOT / "assets" / "schemas"
 FINDINGS_SCHEMA = SCHEMA_DIR / "findings.schema.json"
 COVERAGE_SCHEMA = SCHEMA_DIR / "coverage-ledger.schema.json"
+OWASP_INDEX = SKILL_ROOT / "references" / "owasp-urls.json"
+ASVS_REFERENCE = SKILL_ROOT / "references" / "asvs.md"
+CWE_POLICY = SKILL_ROOT / "assets" / "cwe-policy.json"
 MAX_DIAGNOSTICS = 50
 MAX_INPUT_BYTES = 2 * 1024 * 1024
 MAX_JSON_DEPTH = 48
 JSON_TYPES = {"object", "array", "string", "integer", "number", "boolean", "null"}
+EXPECTED_ASVS_REQUIREMENTS = 345
+STANDARD_EDITIONS = {
+    "top10_2025": "2025",
+    "api_top10_2023": "2023",
+    "kubernetes_top10_2022": "2022",
+    "llm_top10_2026": "2026",
+    "agentic_top10_2026": "2026",
+    "asvs": "5.0.0",
+    "masvs": "2.1.0",
+    "maswe": "1.0.0",
+}
 SUPPORTED_KEYWORDS = {
     "$schema",
     "$id",
@@ -376,6 +390,106 @@ def validate_report(report, findings_schema, coverage_schema):
     return errors[:MAX_DIAGNOSTICS]
 
 
+def _read_text_resource(path):
+    try:
+        payload = Path(path).read_bytes()
+        if len(payload) > MAX_INPUT_BYTES:
+            raise ResourceError("text resource exceeds the byte limit")
+        return payload.decode("utf-8")
+    except (OSError, UnicodeError) as exc:
+        raise ResourceError("text resource could not be loaded") from exc
+
+
+def _load_semantic_resources():
+    index = _read_bounded_json(OWASP_INDEX, resource=True)
+    policy = _read_bounded_json(CWE_POLICY, resource=True)
+    if not isinstance(index, dict) or not isinstance(index.get("_meta"), dict):
+        raise ResourceError("OWASP index is structurally invalid")
+    indexes = index["_meta"].get("_indexes")
+    if not isinstance(indexes, dict) or set(indexes) != set(STANDARD_EDITIONS):
+        raise ResourceError("OWASP index standard families are invalid")
+    if not isinstance(policy, dict) or policy.get("cwe_version") != "5.0":
+        raise ResourceError("CWE policy version is invalid")
+    if not re.fullmatch(r"[0-9a-f]{64}", policy.get("source_sha256", "")):
+        raise ResourceError("CWE policy source hash is invalid")
+    reasons = policy.get("reason")
+    if not isinstance(reasons, dict) or not reasons:
+        raise ResourceError("CWE policy mapping is invalid")
+    for identifier, reason in reasons.items():
+        if not re.fullmatch(r"[1-9][0-9]*", identifier) or reason not in {
+            "deprecated",
+            "prohibited",
+            "discouraged",
+        }:
+            raise ResourceError("CWE policy entry is invalid")
+
+    asvs_text = _read_text_resource(ASVS_REFERENCE)
+    asvs_ids = set(re.findall(r"`(v5\.0\.0-[0-9]+\.[0-9]+\.[0-9]+)`", asvs_text))
+    if len(asvs_ids) != EXPECTED_ASVS_REQUIREMENTS:
+        raise ResourceError("ASVS requirement inventory is invalid")
+    return index, reasons, asvs_ids
+
+
+def _standard_catalog(index, asvs_ids):
+    keys = set(index) - {"_meta"}
+    catalog = {
+        "top10_2025": {f"{key}:2025" for key in keys if re.fullmatch(r"A[0-9]{2}", key)},
+        "api_top10_2023": {key for key in keys if re.fullmatch(r"API[0-9]+:2023", key)},
+        "kubernetes_top10_2022": {key for key in keys if re.fullmatch(r"K[0-9]{2}", key)},
+        "llm_top10_2026": {key for key in keys if re.fullmatch(r"LLM[0-9]{2}:2026", key)},
+        "agentic_top10_2026": {key for key in keys if re.fullmatch(r"ASI[0-9]{2}", key)},
+        "asvs": set(asvs_ids),
+        "masvs": {key for key in keys if re.fullmatch(r"MASVS-[A-Z]+", key)},
+        "maswe": {key for key in keys if re.fullmatch(r"MASWE-[0-9]{4}", key)},
+    }
+    if any(not values for values in catalog.values()):
+        raise ResourceError("OWASP index category inventory is invalid")
+    return catalog
+
+
+def validate_policy_semantics(report, index, reasons, asvs_ids):
+    """Validate declared editions and finding citations against shipped resources."""
+
+    errors = []
+    warnings = []
+
+    def add(target, code, path, message):
+        if len(errors) + len(warnings) < MAX_DIAGNOSTICS:
+            target.append({"code": code, "message": message, "path": _pointer(path)})
+
+    catalog = _standard_catalog(index, asvs_ids)
+    standards = report["standards"]
+    declared_codes = set()
+    for standard, edition in standards.items():
+        if standard not in STANDARD_EDITIONS or edition != STANDARD_EDITIONS.get(standard):
+            add(errors, "semantic.owasp", ("standards", standard), "standard edition is not supported")
+            continue
+        declared_codes.update(catalog[standard])
+
+    for finding_index, finding in enumerate(report["findings"]):
+        for code_index, code in enumerate(finding["owasp"]):
+            path = ("findings", finding_index, "owasp", code_index)
+            if "5.0.0-" in code or code[0:1].lower() == "v":
+                if not re.fullmatch(r"v5\.0\.0-[0-9]+\.[0-9]+\.[0-9]+", code) or code not in asvs_ids:
+                    add(errors, "semantic.asvs", path, "ASVS requirement is malformed or unknown")
+                elif "asvs" not in standards:
+                    add(errors, "semantic.owasp", path, "citation belongs to an undeclared standard")
+            elif code not in declared_codes:
+                add(errors, "semantic.owasp", path, "OWASP citation is unknown or outside the declared editions")
+        for code_index, code in enumerate(finding["cwe"]):
+            path = ("findings", finding_index, "cwe", code_index)
+            match = re.fullmatch(r"CWE-([1-9][0-9]*)", code)
+            if not match:
+                add(errors, "semantic.cwe", path, "CWE citation is malformed")
+                continue
+            reason = reasons.get(match.group(1))
+            if reason in {"deprecated", "prohibited"}:
+                add(errors, "semantic.cwe.denied", path, "CWE citation is denied by the pinned policy")
+            elif reason == "discouraged":
+                add(warnings, "semantic.cwe.discouraged", path, "CWE citation is discouraged by the pinned policy")
+    return errors, warnings
+
+
 def emit(valid, errors, warnings, output_format):
     diagnostic = {"errors": errors, "valid": valid, "warnings": warnings}
     if output_format == "json":
@@ -404,6 +518,11 @@ def main(argv=None):
         inspect_schema(coverage_schema)
         report = _read_bounded_json(args.report)
         errors = validate_report(report, findings_schema, coverage_schema)
+        warnings = []
+        if not errors:
+            index, reasons, asvs_ids = _load_semantic_resources()
+            semantic_errors, warnings = validate_policy_semantics(report, index, reasons, asvs_ids)
+            errors.extend(semantic_errors[: max(0, MAX_DIAGNOSTICS - len(errors))])
     except InputError:
         errors = [{"code": "input.json", "message": "report JSON is malformed", "path": ""}]
         emit(False, errors, [], args.format)
@@ -416,7 +535,7 @@ def main(argv=None):
         errors = [{"code": "input.io", "message": "report file could not be opened", "path": ""}]
         emit(False, errors, [], args.format)
         return 2
-    emit(not errors, errors, [], args.format)
+    emit(not errors, errors, warnings, args.format)
     return 0 if not errors else 1
 
 
