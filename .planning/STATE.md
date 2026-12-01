@@ -5,16 +5,16 @@ milestone_name: Measured Audit Core
 current_phase: 12
 current_phase_name: Benchmark Harness
 status: executing
-stopped_at: "12-15 offline checks passed; awaiting the live smoke-run decision"
-last_updated: "2026-12-01T09:29:56Z"
+stopped_at: "BENCH-05 verified; Phase 12 awaiting three human reviews"
+last_updated: "2026-12-01T09:43:12Z"
 last_activity: 2026-12-01
-last_activity_desc: Completed 12-14 and passed 12-15 offline verification
+last_activity_desc: Valid live smoke run verified and BENCH-05 closed
 state_head: 10d0e463ce86940cf1ba13b365b9e9475230e126
 progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 18
-  completed_plans: 17
+  completed_plans: 18
   percent: 17
 ---
 
@@ -29,10 +29,10 @@ See: .planning/PROJECT.md (updated 2026-11-14)
 
 ## Current Position
 
-Phase: 12 (Benchmark Harness) — AWAITING LIVE SMOKE-RUN DECISION
-Plan: 15 of 15, checkpoint after Task 1
-Status: 12-14 complete. 12-15 offline checks passed at runner commit `10d0e46` (433 tests, edition and version guards, pinned baseline dry run on Claude Code 2.1.332 with wrapper SHA-256 `e1b5e7ce411d2b19c3f2633cc331bee8af75aafabd3e2a9d3fcb7a8722a51572`). BENCH-05 is pending a separately authorized valid live smoke result.
-Last activity: 2026-12-01 — Completed 12-14 and 12-15 offline checks
+Phase: 12 (Benchmark Harness) — HUMAN REVIEW PENDING
+Plan: 15 of 15 completed
+Status: BENCH-05 passed on the single authorized live smoke run. All five Phase 12 roadmap criteria are verified. Three human reviews remain.
+Last activity: 2026-12-01 — Verified 12-15 live run
 
 Progress: [██░░░░░░░░] 17%
 
@@ -156,7 +156,7 @@ None yet.
 
 ### Blockers/Concerns
 
-- **Phase 12 BLOCKER (2026-11-17):** BENCH-05 still open after two live runs. 12-09 (run 20261117T150710Z-orders-api-89d82670, $0.1813613) and 12-13 (run 20261117T203707Z-orders-api-2757d9d3, claude 2.1.326, claude-sonnet-5-5, $0.1228645 = second BASE-01 cost data point, smoke not baseline) were both INVALID with `skill:not-invoked`. 12-13 diagnosis: 0 permission denials; the model made one tool call (Read of the scratch fixture) and never touched a staged skill file or the scanner, so the 12-10 `skill_resource` detector had nothing to match; the reply still has the SKILL.md report shape, so the skill body was likely in context via slash expansion, which `-p` does not surface in the stream. Skill use is only observable when the model happens to read a reference or run the scanner. Plan 12-14 now requires verified access to the staged reference. Plan 12-15 is at its live-run decision checkpoint. No further live run without a fresh human decision. See 12-13-SUMMARY.md.
+- **Phase 12 smoke history:** 12-09 and 12-13 were invalid with `skill:not-invoked`. Plan 12-15 verified one valid smoke run with `required_reference_read` at $0.2469426. See 12-13-SUMMARY.md and 12-15-SUMMARY.md.
 - **Carried from v1.0:** a one-off post-merge Checkpoint-2 (true github-source install) remains an open confidence check, not a gate.
 - **Known tooling quirk (this repo):** `gsd state.planned-phase` silently no-ops against this prose-shaped STATE.md — reconcile STATE.md by hand after plan/execute. Sequential `gsd-execute-phase` runs here have also marked phases complete before verification; reconcile tracking when gaps are found.
 - **v1.2 research flags (not blockers):** Phase 12 (fixtures, headless residual contamination, output extraction), Phase 14 (statistical protocol fixed before the first run), Phase 15 (refutation wording), Phase 16 (small-sample wording). See ROADMAP.md Roadmap Notes.
@@ -190,11 +190,11 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-01
-Stopped at: 12-15 offline checks passed; awaiting the live smoke-run decision
+Stopped at: BENCH-05 verified; Phase 12 awaiting three human reviews
 Resume file: None
 
 ## Operator Next Steps
 
 
 - Phase 11 complete (UAT 1/1, verification passed, security 13/13 closed)
-- Resume 12-15 at Task 2. The remaining decision is whether to authorize one user-started dev smoke run capped at $2 or defer BENCH-05.
+- Review the scanner mapping, provisional tolerance and CWE policy, and fixture hygiene in 12-VERIFICATION.md before closing Phase 12.

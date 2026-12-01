@@ -1,48 +1,14 @@
 ---
 phase: 12-benchmark-harness
-verified: 2026-11-17T21:30:00Z
-status: gaps_found
-score: 4/5 must-haves verified
-covered_files: [".gitignore", ".planning/phases/12-benchmark-harness/12-01-PLAN.md", ".planning/phases/12-benchmark-harness/12-01-SUMMARY.md", ".planning/phases/12-benchmark-harness/12-02-PLAN.md", ".planning/phases/12-benchmark-harness/12-02-SUMMARY.md", ".planning/phases/12-benchmark-harness/12-03-PLAN.md", ".planning/phases/12-benchmark-harness/12-03-SUMMARY.md", ".planning/phases/12-benchmark-harness/12-04-PLAN.md", ".planning/phases/12-benchmark-harness/12-04-SUMMARY.md", ".planning/phases/12-benchmark-harness/12-05-PLAN.md", ".planning/phases/12-benchmark-harness/12-05-SUMMARY.md", ".planning/phases/12-benchmark-harness/12-06-PLAN.md", ".planning/phases/12-benchmark-harness/12-06-SUMMARY.md", ".planning/phases/12-benchmark-harness/12-07-PLAN.md", ".planning/phases/12-benchmark-harness/12-07-SUMMARY.md", ".planning/phases/12-benchmark-harness/12-08-PLAN.md", ".planning/phases/12-benchmark-harness/12-08-SUMMARY.md", ".planning/phases/12-benchmark-harness/12-09-PLAN.md", ".planning/phases/12-benchmark-harness/12-09-SUMMARY.md", ".planning/phases/12-benchmark-harness/12-10-PLAN.md", ".planning/phases/12-benchmark-harness/12-10-SUMMARY.md", ".planning/phases/12-benchmark-harness/12-11-PLAN.md", ".planning/phases/12-benchmark-harness/12-11-SUMMARY.md", ".planning/phases/12-benchmark-harness/12-12-PLAN.md", ".planning/phases/12-benchmark-harness/12-12-SUMMARY.md", ".planning/phases/12-benchmark-harness/12-13-PLAN.md", ".planning/phases/12-benchmark-harness/12-13-SUMMARY.md", "benchmark/README.md", "benchmark/RESULTS.md", "benchmark/cwe-policy.json", "benchmark/hygiene_check.py", "benchmark/leak_lint.py", "benchmark/prompts/harness-wrapper.md", "benchmark/quick_scan_adapter.py", "benchmark/run_headless.py", "benchmark/score.py", "tests/data/fake_claude.py", "tests/data/stream_golden.jsonl", "tests/data/stream_replay.jsonl", "tests/test_benchmark_adapter.py", "tests/test_benchmark_fixtures.py", "tests/test_benchmark_keys.py", "tests/test_benchmark_lints.py", "tests/test_benchmark_runner.py", "tests/test_benchmark_score.py"]
-covered_digest: "v4:sha256:577f8bd3b1dd4bd214665fbbc1a921e6269030081f43771eafb3398b85c32ab5"
-behavior_unverified: 0
-overrides_applied: 0
+verified: 2026-12-01T09:43:12Z
+status: human_needed
+score: 5/5 roadmap success criteria verified
 re_verification:
   previous_status: gaps_found
   previous_score: 4/5
-  gaps_closed:
-    - "Clean-room confinement (CR-01): bare Read/Glob/Grep allow rules replaced by Read scoped to stage and scratch, ~/.claude/projects denied (plan 12-11)"
-    - "Canary metric (CR-02): canary_hits now judged from the final answer only, quotes reported separately as canary_quotes and canary_quoted (plan 12-12), with a narrow residual (R2-WR-02, warning)"
-    - "WR-05 unguarded post-run judging: every paid run now leaves a manifest (plan 12-11), with a residual in the fallback path (R2-WR-01, warning)"
-    - "Detector now recognises the evidence form the real 2.1.325 stream showed (skill_resource, plan 12-10); this closes the 12-09 failure shape but not the 12-13 one"
-  gaps_remaining:
-    - "A valid model-arm run has still never been produced (BENCH-05 / ROADMAP SC4 as the plans define it): 12-13 run 20261117T203707Z-orders-api-2757d9d3 is valid=false, skill:not-invoked"
+  gaps_closed: ["BENCH-05 / SC4: the model arm produced a valid, scoreable live run"]
+  gaps_remaining: []
   regressions: []
-gaps:
-  - truth: "run_headless.py on one fixture at a given SHA stages the archive, runs claude -p in a clean scratch cwd, rejects bad init events, and writes a manifest, so a valid model-arm run can be produced and scored (ROADMAP SC4 / BENCH-05; plan 12-13 pass criterion: valid true with skill_evidence set)"
-    status: failed
-    reason: "Two real runs, two invalid results, for two different reasons. Run 89d82670 (claude 2.1.325) touched a skill reference and the pre-12-10 detector missed the form; 12-10 fixed that. Run 2757d9d3 (claude 2.1.326, 2 turns, 0.1228645 USD, zero permission denials) made one Read of the scratch fixture and answered; the stream holds no skill-directory Read, no scanner call and no Skill tool_use, so skill_evidence() correctly returned None and the run was recorded valid=false with skill:not-invoked. The init event shows the staged plugin loaded (path_matches_stage true) and both namespaced skills listed, so the skill was available and, by report shape, probably expanded into context. The detector therefore measures whether the model happened to touch a skill resource, not whether the skill ran. Identical loading gave different verdicts across the two runs. On a single-file target, SKILL.md itself says to skip the scanner for pasted snippets, so a valid run is available only by chance. The model arm cannot be scored end to end on a reliable basis."
-    artifacts:
-      - path: "benchmark/run_headless.py"
-        issue: "skill_evidence() (lines 395-437) returns evidence only for a Skill tool_use, an H1 in a user/system text block, or an assistant Read/Grep/Glob/Bash touching the staged skill directory or quick_scan.py; none is guaranteed to occur under -p slash expansion"
-      - path: "benchmark/README.md"
-        issue: "Run validity section (lines 93-118) states the false-negative risk of the skill_resource proxy but offers no harness-side way to avoid it"
-    missing:
-      - "A decision on what counts as evidence that the skill ran under -p (see the decision below), then the matching change to SKILL_EVIDENCE_VALUES, MANIFEST_FIELDS, the README taxonomy and the 12-04 taxonomy"
-      - "A fake-binary positive and negative test for whatever signal is chosen, plus a replay fixture of the 2.1.326 stream shape (a no-skill-touch run), which the current stream_replay.jsonl (2.1.325, with a skill reference Read) does not cover"
-      - "A fresh human decision on a further paid run (12-13 consumed its single authorised extra run; no retry is proposed or prepared here)"
-    decision_needed:
-      question: "How should the harness decide that the audit skill actually ran in a headless -p run? This is a design decision for the user; the verifier does not prescribe one."
-      options:
-        - id: A
-          name: "Harness-defined observable"
-          description: "Make a checked step the stream is guaranteed to emit: for example a wrapper instruction that makes reading a named skill reference, or running the scanner, a required step, or a marker the skill must echo. Keeps the strong guarantee that evidence comes from the model's own tool calls or output. Cost: a deliberate enum and taxonomy change, a negative fake-binary test, and a change to what the wrapper asks of the model, which touches the frozen wrapper hash (8963779623f0c5c7...) and every arm's comparability. It also nudges model behaviour on a single-file target, so it measures the skill with a required step the skill itself does not require."
-        - id: B
-          name: "Accept init slash_commands/skills plus the namespaced prompt as evidence"
-          description: "Treat the plugin loaded with path_matches_stage, the namespaced skill present in init skills and slash_commands, and the namespaced prompt as sufficient for -p. Removes the model-behaviour dependence and the false negatives. Cost: a weaker guarantee, because init lists show availability, not invocation; it would not distinguish a run where the expansion silently failed. It must be recorded as the weaker guarantee in the README Run validity section and the 12-04 taxonomy, and the 12-09 and 12-13 warnings against this loosening would need an explicit reversal."
-        - id: C
-          name: "Other, including restating SC4"
-          description: "ROADMAP SC4 and BENCH-05 as literally worded require staging, the scratch cwd, init rejection, a manifest and a clean git status; they do not say a valid run must result. That clause comes from the plan 12-09 and 12-13 pass criteria and from the phase goal (score any arm). Every literal mechanic is demonstrably met, including on the live run (init assertion passed, manifest complete, git status clean). The user could decide the literal SC4 is met and move the valid-run proof to Phase 14, or keep it as the phase gate; the goal clause 'a maintainer can score any arm' is the reason it is kept open here."
 human_verification:
   - test: "Review the quick_scan pattern-to-CWE table (PATTERN_TO_CWE in benchmark/quick_scan_adapter.py)"
     expected: "Each primary CWE is a defensible mapping for its scanner pattern (for example requests-get-no-timeout mapped to CWE-1088, flask-debug-true to CWE-489), since strict credit for scanner-detectable key items depends on it"
@@ -54,6 +20,23 @@ human_verification:
     expected: "No remaining tell that reveals a seeded item (naming, comments, structure asymmetry between vulnerable and twin, comment density, import patterns)"
     why_human: "The leak-lint and hygiene check catch only mechanical tokens; whether a fixture is free of semantic tells cannot be established by grep"
 ---
+
+# Phase 12 — Benchmark Harness Re-verification
+
+The live BENCH-05 gap is closed. The selected smoke run, `20261201T094123Z-orders-api-662ad248`, used the pinned baseline, matched the staged plugin, produced the required reference read evidence and passed extraction. The scorer accepted its one selected record. The verifier independently checked the manifest, the current wrapper hash and the scorer result. The raw artifacts remain ignored and untracked. See [the run summary](12-15-SUMMARY.md).
+
+| Criterion | Result | Evidence |
+|---|---|---|
+| SC1 — Fixture coverage and split | Verified | The corpus checks cover 15 fixtures and 45 keyed items over dev and holdout. |
+| SC2 — Leak and hygiene checks | Verified | Corpus and planted-probe regression tests pass. |
+| SC3 — Key validation and scoring anchors | Verified | Key policy, scoring anchor and interval tests pass. |
+| SC4 — Clean model run and scoreable output | Verified | Clean staging and init, v3 manifest, `required_reference_read`, successful extraction and one valid scored smoke record. |
+| SC5 — Deterministic scanner arm | Verified | Adapter and scorer tests pass across the corpus. |
+
+Three maintenance judgments remain for human review: scanner mapping fitness, provisional line tolerance and CWE policy, and semantic fixture hygiene. The phase stays open for those judgments. The earlier failed smoke results and the detailed previous verification are preserved in [the failed-run summary](12-13-SUMMARY.md) and local commit `7f4edc2`.
+
+<details>
+<summary>Previous verification report from 2026-11-17</summary>
 
 # Phase 12: Benchmark Harness Verification Report
 
@@ -195,3 +178,5 @@ Phase 12 and BENCH-05 stay incomplete. The other five requirements are satisfied
 
 _Verified: 2026-11-17T21:30:00Z_
 _Verifier: Claude (gsd-verifier)_
+
+</details>
