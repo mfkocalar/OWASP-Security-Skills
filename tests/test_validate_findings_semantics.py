@@ -95,5 +95,73 @@ class PolicyTests(unittest.TestCase):
         self.assertTrue(diagnostic["valid"])
 
 
+class LedgerTests(unittest.TestCase):
+    def assert_valid(self, report):
+        completed, diagnostic = run_validator(report)
+        self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
+        self.assertTrue(diagnostic["valid"])
+
+    def assert_invalid_code(self, report, code):
+        completed, diagnostic = run_validator(report)
+        self.assertEqual(completed.returncode, 1, completed.stdout + completed.stderr)
+        self.assertIn(code, {item["code"] for item in diagnostic["errors"]})
+
+    def test_complete_top10_and_multiple_standard_ledgers_pass(self):
+        self.assert_valid(valid_report())
+        report = asvs_report()
+        report["standards"]["top10_2025"] = "2025"
+        report["coverage"].extend(
+            coverage_unit(f"A{number:02d}:2025", number + 17)
+            for number in range(1, 11)
+        )
+        self.assert_valid(report)
+
+    def test_missing_surplus_and_duplicate_categories_fail(self):
+        missing = valid_report()
+        missing["coverage"].pop()
+        self.assert_invalid_code(missing, "semantic.coverage.categories")
+
+        surplus = valid_report()
+        surplus["coverage"].append(coverage_unit("A99:2025", 99))
+        self.assert_invalid_code(surplus, "semantic.coverage.categories")
+
+        duplicate = valid_report()
+        extra = copy.deepcopy(duplicate["coverage"][0])
+        extra["unit_id"] = "U-099"
+        duplicate["coverage"].append(extra)
+        self.assert_invalid_code(duplicate, "semantic.coverage.duplicate")
+
+    def test_dangling_finding_ids_and_duplicate_findings_fail(self):
+        dangling = valid_report()
+        unit = dangling["coverage"][0]
+        unit["status"] = "candidate"
+        unit["finding_ids"] = ["F-999"]
+        self.assert_invalid_code(dangling, "semantic.coverage.finding")
+
+        duplicated = valid_report()
+        twin = copy.deepcopy(duplicated["findings"][0])
+        twin["id"] = "F-002"
+        duplicated["findings"].append(twin)
+        self.assert_invalid_code(duplicated, "semantic.finding.duplicate")
+
+    def test_finding_must_be_covered_by_matching_category_and_path(self):
+        wrong_category = valid_report()
+        wrong_category["findings"][0]["owasp"] = ["A02:2025"]
+        wrong_category["coverage"][1]["paths"] = ["lib"]
+        wrong_category["coverage"][1]["reviewed_paths"] = ["lib/example.py"]
+        self.assert_invalid_code(wrong_category, "semantic.finding.coverage")
+
+        wrong_path = valid_report()
+        for unit in wrong_path["coverage"]:
+            unit["paths"] = ["lib"]
+            unit["reviewed_paths"] = ["lib/example.py"]
+        self.assert_invalid_code(wrong_path, "semantic.finding.coverage")
+
+    def test_reviewed_paths_must_stay_inside_unit_paths(self):
+        report = valid_report()
+        report["coverage"][0]["paths"] = ["src/api"]
+        self.assert_invalid_code(report, "semantic.coverage.path")
+
+
 if __name__ == "__main__":
     unittest.main()
