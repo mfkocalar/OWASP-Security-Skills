@@ -50,6 +50,8 @@ def asvs_report(requirement="v5.0.0-1.2.1"):
         unit = coverage_unit(f"V{chapter}", chapter)
         unit["standard"] = "asvs"
         report["coverage"].append(unit)
+    report["coverage"][0]["status"] = "candidate"
+    report["coverage"][0]["finding_ids"] = ["F-001"]
     return report
 
 
@@ -103,6 +105,7 @@ class PolicyTests(unittest.TestCase):
         second["id"] = "F-002"
         second["cwe"] = [*discouraged[:6], "NOT-A-CWE"]
         report["findings"].append(second)
+        report["coverage"][0]["finding_ids"].append("F-002")
 
         completed, diagnostic = run_validator(report)
         self.assertEqual(completed.returncode, 1, completed.stdout + completed.stderr)
@@ -188,6 +191,19 @@ class LedgerTests(unittest.TestCase):
             unit["reviewed_paths"] = ["lib/example.py"]
         self.assert_invalid_code(wrong_path, "semantic.finding.coverage")
 
+    def test_every_finding_requires_a_matching_candidate_link(self):
+        unlinked = valid_report()
+        unlinked["coverage"][0]["status"] = "reviewed"
+        unlinked["coverage"][0].pop("finding_ids")
+        self.assert_invalid_code(unlinked, "semantic.finding.coverage")
+
+        wrong_unit = valid_report()
+        wrong_unit["coverage"][0]["status"] = "reviewed"
+        wrong_unit["coverage"][0].pop("finding_ids")
+        wrong_unit["coverage"][1]["status"] = "candidate"
+        wrong_unit["coverage"][1]["finding_ids"] = ["F-001"]
+        self.assert_invalid_code(wrong_unit, "semantic.coverage.finding")
+
     def test_reviewed_paths_must_stay_inside_unit_paths(self):
         report = valid_report()
         report["coverage"][0]["paths"] = ["src/api"]
@@ -225,6 +241,7 @@ class EvidenceTests(unittest.TestCase):
                 "quote": "return records[user_id]",
             }
             report["findings"] = [finding]
+            report["coverage"][0]["finding_ids"] = ["F-002"]
             report["coverage"][0]["paths"] = ["src/nested"]
             report["coverage"][0]["reviewed_paths"] = ["src/nested/view.py"]
             completed, diagnostic = run_validator(report, root=root)
@@ -292,6 +309,7 @@ class EvidenceTests(unittest.TestCase):
             finding = rejected_finding()
             finding["counter_evidence"]["line"] = 99
             report["findings"] = [finding]
+            report["coverage"][0]["finding_ids"] = ["F-003"]
             self.assert_invalid_code(report, "semantic.evidence.line", root=root)
 
     @unittest.skipUnless(hasattr(os, "mkfifo"), "FIFO creation is unavailable")

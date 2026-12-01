@@ -701,6 +701,7 @@ def validate_ledger_semantics(report, index, asvs_ids):
 
     units_by_pair = {}
     seen_unit_ids = set()
+    candidate_linked_ids = set()
     for unit_index, unit in enumerate(report["coverage"]):
         identifier = unit["unit_id"]
         if identifier in seen_unit_ids:
@@ -731,25 +732,21 @@ def validate_ledger_semantics(report, index, asvs_ids):
                 _path_is_within(finding["file"], scope) for scope in unit["paths"]
             ):
                 add("semantic.coverage.finding", reference_path, "finding does not match the unit category and path")
+                continue
+            if unit["status"] == "candidate":
+                candidate_linked_ids.add(finding_id)
 
     actual_pairs = set(units_by_pair)
     if actual_pairs != expected_pairs:
         add("semantic.coverage.categories", ("coverage",), "coverage categories do not exactly match the declared standards")
 
     for finding_index, finding in enumerate(report["findings"]):
-        citation_pairs = set()
-        for citation in finding["owasp"]:
-            citation_pairs.update(_citation_pairs(citation, catalog))
-        covered = False
-        for pair in citation_pairs:
-            for _unit_index, unit in units_by_pair.get(pair, []):
-                if any(_path_is_within(finding["file"], scope) for scope in unit["paths"]):
-                    covered = True
-                    break
-            if covered:
-                break
-        if not covered:
-            add("semantic.finding.coverage", ("findings", finding_index), "finding is outside matching ledger scope")
+        if finding["id"] not in candidate_linked_ids:
+            add(
+                "semantic.finding.coverage",
+                ("findings", finding_index),
+                "finding is not linked from a matching candidate coverage unit",
+            )
     return errors
 
 

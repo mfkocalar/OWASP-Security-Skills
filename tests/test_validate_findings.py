@@ -58,6 +58,12 @@ def coverage_unit(category="A01:2025", number=1):
 
 
 def valid_report():
+    coverage = [
+        coverage_unit(f"A{number:02d}:2025", number)
+        for number in range(1, 11)
+    ]
+    coverage[0]["status"] = "candidate"
+    coverage[0]["finding_ids"] = ["F-001"]
     return {
         "schema_version": 1,
         "target": "sample-service",
@@ -65,10 +71,7 @@ def valid_report():
         "mode": "full",
         "run_status": "complete",
         "findings": [confirmed_finding()],
-        "coverage": [
-            coverage_unit(f"A{number:02d}:2025", number)
-            for number in range(1, 11)
-        ],
+        "coverage": coverage,
     }
 
 
@@ -214,6 +217,7 @@ class ContractBranchTests(unittest.TestCase):
     def test_needs_validation_finding_is_valid(self):
         report = valid_report()
         report["findings"] = [needs_validation_finding()]
+        report["coverage"][0]["finding_ids"] = ["F-002"]
         self.assert_valid(report)
 
     def test_all_finding_branches_are_valid(self):
@@ -221,6 +225,7 @@ class ContractBranchTests(unittest.TestCase):
             with self.subTest(status=finding["status"]):
                 report = valid_report()
                 report["findings"] = [finding]
+                report["coverage"][0]["finding_ids"] = [finding["id"]]
                 self.assert_valid(report)
 
     def test_all_six_coverage_states_are_valid(self):
@@ -235,12 +240,16 @@ class ContractBranchTests(unittest.TestCase):
         for status in statuses:
             with self.subTest(status=status):
                 report = valid_report()
+                if status != "candidate":
+                    report["findings"] = []
                 report["coverage"][0] = coverage_for_status(status)
                 self.assert_valid(report)
 
     def test_zero_findings_is_valid_for_real_accounted_scope(self):
         report = valid_report()
         report["findings"] = []
+        report["coverage"][0]["status"] = "reviewed"
+        report["coverage"][0].pop("finding_ids")
         self.assert_valid(report)
 
     def test_vacuous_scope_is_rejected(self):

@@ -66,6 +66,7 @@ def report_with_all_verdicts():
     rejected = rejected_finding()
     rejected["line"] = 9
     report["findings"].extend((needs_validation, rejected))
+    report["coverage"][0]["finding_ids"] = ["F-001", "F-002", "F-003"]
     return report
 
 

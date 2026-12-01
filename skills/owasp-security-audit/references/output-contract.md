@@ -32,7 +32,7 @@ The CLI applies the findings envelope and coverage-ledger schemas before its OWA
 | `mode` | `full` for the declared target or `scoped` for an explicitly bounded subset. |
 | `run_status` | `complete`, `partial`, or `incomplete`. Complete means every declared category is accounted for; it does not mean every category was reviewed or secure. |
 | `run_reason` | Required for partial and incomplete runs, forbidden for complete runs. |
-| `findings` | Zero or more confirmed, needs-validation, or rejected candidate records. |
+| `findings` | Zero or more confirmed, needs-validation, or rejected candidate records; each must be linked from a matching `candidate` coverage unit. |
 | `coverage` | One unit for every category of every declared standard. |
 
 A scoped run cannot be complete. A zero-finding report is valid only when it declares real scope and accounts for every category in that scope.
@@ -56,7 +56,7 @@ The ledger distinguishes reviewed work from unresolved and excluded work. It nev
 | State | Meaning |
 |---|---|
 | `reviewed` | The stated invariant was reviewed over the listed paths and has an explicit result. |
-| `candidate` | Reviewed scope produced one or more linked finding IDs. |
+| `candidate` | Reviewed scope produced one or more linked finding IDs. Every finding must appear in at least one candidate unit whose category and path match it. |
 | `blocked` | Review could not continue; unresolved items or a reason code explain why. |
 | `not_reviewed` | The category is in declared scope but has not been reviewed; the omission is explicit. |
 | `out_of_scope` | The category is excluded from this run with an explicit reason. |
