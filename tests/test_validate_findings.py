@@ -136,6 +136,36 @@ def run_validator(report, validator=VALIDATOR, cwd=None, extra_args=()):
         )
 
 
+def run_validator_bytes(payload, validator=VALIDATOR, cwd=None, extra_args=()):
+    with tempfile.TemporaryDirectory() as tmp:
+        report_path = Path(tmp) / "report.json"
+        report_path.write_bytes(payload)
+        return subprocess.run(
+            [sys.executable, "-I", str(validator), str(report_path), *extra_args],
+            cwd=cwd or tmp,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+
+def run_with_schema_mutation(mutator):
+    with tempfile.TemporaryDirectory() as tmp:
+        copied_skill = Path(tmp) / "installed-skill"
+        unrelated = Path(tmp) / "unrelated"
+        shutil.copytree(SKILL_ROOT, copied_skill)
+        unrelated.mkdir()
+        schema_path = copied_skill / "assets" / "schemas" / "findings.schema.json"
+        schema = json.loads(schema_path.read_text(encoding="utf-8"))
+        mutator(schema)
+        schema_path.write_text(json.dumps(schema), encoding="utf-8")
+        return run_validator(
+            valid_report(),
+            validator=copied_skill / "scripts" / "validate_findings.py",
+            cwd=unrelated,
+        )
+
+
 class TracerTests(unittest.TestCase):
     def test_valid_report_passes_public_cli(self):
         completed = run_validator(valid_report())
@@ -279,6 +309,90 @@ class ContractBranchTests(unittest.TestCase):
         complete_with_reason = valid_report()
         complete_with_reason["run_reason"] = "should not be present"
         self.assert_invalid(complete_with_reason)
+
+
+class LoaderAndSchemaTests(unittest.TestCase):
+    def test_unknown_schema_keyword_fails_closed_even_when_unused(self):
+        def mutate(schema):
+            schema["definitions"]["unused_branch"] = {
+                "type": "string",
+                "unsupportedKeyword": True,
+            }
+
+        completed = run_with_schema_mutation(mutate)
+        self.assertEqual(completed.returncode, 2, completed.stderr or completed.stdout)
+        self.assertEqual(json.loads(completed.stdout)["errors"][0]["code"], "resource.schema")
+
+    def test_duplicate_keys_and_nonfinite_numbers_are_rejected(self):
+        base = json.dumps(valid_report())
+        duplicate = base.replace(
+            '"target": "sample-service"',
+            '"target": "first", "target": "do-not-echo-secret"',
+            1,
+        ).encode()
+        completed = run_validator_bytes(duplicate)
+        self.assertEqual(completed.returncode, 1)
+        self.assertNotIn("do-not-echo-secret", completed.stdout + completed.stderr)
+
+        for token in ("NaN", "Infinity", "1e400"):
+            with self.subTest(token=token):
+                payload = base.replace('"schema_version": 1', f'"schema_version": {token}', 1)
+                completed = run_validator_bytes(payload.encode())
+                self.assertEqual(completed.returncode, 1)
+
+    def test_size_depth_utf8_and_integer_boundaries_are_enforced(self):
+        oversized = b'{"padding":"' + (b"x" * (2 * 1024 * 1024)) + b'"}'
+        self.assertEqual(run_validator_bytes(oversized).returncode, 1)
+
+        overdeep = ("[" * 49 + "0" + "]" * 49).encode()
+        self.assertEqual(run_validator_bytes(overdeep).returncode, 1)
+
+        self.assertEqual(run_validator_bytes(b'{"target":"\xff"}').returncode, 1)
+
+        report = valid_report()
+        report["findings"][0]["line"] = True
+        self.assertEqual(run_validator(report).returncode, 1)
+
+    def test_bad_refs_and_keyword_arguments_are_resource_errors(self):
+        def external_ref(schema):
+            schema["properties"]["target"] = {"$ref": "https://example.invalid/schema.json"}
+
+        self.assertEqual(run_with_schema_mutation(external_ref).returncode, 2)
+
+        def circular_ref(schema):
+            schema["definitions"]["loop"] = {"$ref": "#/definitions/loop"}
+
+        self.assertEqual(run_with_schema_mutation(circular_ref).returncode, 2)
+
+        def bad_argument(schema):
+            schema["properties"]["findings"]["minItems"] = "one"
+
+        self.assertEqual(run_with_schema_mutation(bad_argument).returncode, 2)
+
+    def test_report_and_cli_failures_use_documented_exit_codes(self):
+        malformed = run_validator_bytes(b'{"schema_version":')
+        self.assertEqual(malformed.returncode, 1)
+        self.assertEqual(json.loads(malformed.stdout)["errors"][0]["code"], "input.json")
+
+        missing = subprocess.run(
+            [sys.executable, "-I", str(VALIDATOR), "/definitely/missing/report.json"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(missing.returncode, 2)
+
+        usage = subprocess.run(
+            [sys.executable, "-I", str(VALIDATOR)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(usage.returncode, 2)
+
+        text_output = run_validator(valid_report(), extra_args=("--format", "text"))
+        self.assertEqual(text_output.returncode, 0)
+        self.assertEqual(text_output.stdout.strip(), "PASS: findings document is valid")
 
 
 if __name__ == "__main__":
