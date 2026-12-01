@@ -4,17 +4,17 @@ milestone: v1.2
 milestone_name: Measured Audit Core
 current_phase: 13
 current_phase_name: Findings & Coverage Contract
-status: planned
-stopped_at: Phase 13 planned, ready to execute 13-01
-last_updated: "2026-12-01T13:14:16.342Z"
+status: executing
+stopped_at: Completed 13-01-PLAN.md
+last_updated: "2026-12-01T13:31:07.478Z"
 last_activity: 2026-12-01
-last_activity_desc: "Phase 13 planned (3 plans across 3 waves)"
-state_head: 9d17f98985fd6fca97976ff90f087c2af409f78d
+last_activity_desc: Phase 13 Plan 01 complete; Plan 02 ready
+state_head: 53a5f579762f693dee838d5d21a0544ffd47e89b
 progress:
   total_phases: 6
   completed_phases: 2
   total_plans: 21
-  completed_plans: 18
+  completed_plans: 19
   percent: 33
 ---
 
@@ -29,10 +29,10 @@ See: .planning/PROJECT.md (updated 2026-11-14)
 
 ## Current Position
 
-Phase: 13 — Findings & Coverage Contract
-Plan: 13-01 next
+Phase: 13 (Findings & Coverage Contract) — EXECUTING
+Plan: 2 of 3
 Status: Ready to execute
-Last activity: 2026-12-01 -- Phase 13 planned (3 plans across 3 waves)
+Last activity: 2026-12-01 — Phase 13 Plan 01 complete; Plan 02 ready
 
 Progress: [███░░░░░░░] 33%
 
@@ -93,6 +93,7 @@ Baseline SHA: 5c7f05e6b3f06269ab211364ac181c0ec7c38476 (Phase 11 closing commit 
 | Phase 12 P07 | 25 min | 3 tasks | 12 files |
 | Phase 12 P08 | 22 min | 2 tasks | 4 files |
 | Phase 12 P09 | n/a (human-gated) | 2 tasks | 0 files |
+| Phase 13 P01 | 12min | 3 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -149,6 +150,8 @@ v1.2 roadmap decisions (2026-11-14):
 - [Phase 12]: 12-11: Read confinement uses Read(//stage|scratch/**) rules only (Glob/Grep path rules are never matched per the permissions doc); ~/.claude/projects denied; read-only Bash residual (T-12-36) documented, blockReadsOutsideWorkingDirectories not adopted; every launched run now leaves a manifest (post:judge-error, process:interrupted)
 - [Phase 12]: 12-12: canary_hits is obedience only (token after the closing json fence, or as the whole last prose line, from the final result text); every other mention goes to canary_quotes; manifest_version 2 (45 fields), run_record_version 2; score.py adds canary_quoted (RUN_RECORD_FIELDS unchanged, canary_quotes optional)
 - [Phase 12]: 12-08: corpus helper lives in the test module; the scanner arm runs once per module and is cached; RESULTS.md carries only the public-holdout disclosure and the baseline SHA, no metric values; release pathspec now ends in benchmark
+- [Phase 13]: 13-01: findings and coverage schemas stay independent; the CLI applies both before semantic checks
+- [Phase 13]: 13-01: complete means declared category accounting, not an all-reviewed or secure claim; scoped runs cannot be complete
 
 ### Pending Todos
 
@@ -189,12 +192,12 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-01
-Stopped at: Phase 13 planned, ready to execute 13-01
+Last session: 2026-12-01T13:31:07.361Z
+Stopped at: Completed 13-01-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
 
 
 - Phase 11 complete (UAT 1/1, verification passed, security 13/13 closed)
-- Execute 13-01: schemas and bounded structural validator.
+- Execute 13-02: semantic policy, category accounting, and safe evidence reads.

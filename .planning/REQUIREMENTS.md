@@ -31,8 +31,8 @@
 
 ### Output contract (`skills/owasp-security-audit/`)
 
-- [ ] **CTR-01**: `assets/schemas/findings.schema.json` and `coverage-ledger.schema.json` (JSON Schema draft-07) define three finding branches — `confirmed` (requires severity, `detection_confidence`, evidence, fix, a survived refutation), `needs_validation` (no severity; requires `potential_impact` and `open_question`), `rejected` (requires a counter-evidence `file:line` pointer) — with severity and `detection_confidence` as separate fields
-- [ ] **CTR-02**: `scripts/validate_findings.py` (stdlib) interprets the shipped schemas, fails closed on unsupported keywords, rejects booleans-as-integers, NaN/Infinity and duplicate keys, caps size/depth, uses exit codes 0/1/2, and passes golden-valid and negative test vectors
+- [x] **CTR-01**: `assets/schemas/findings.schema.json` and `coverage-ledger.schema.json` (JSON Schema draft-07) define three finding branches — `confirmed` (requires severity, `detection_confidence`, evidence, fix, a survived refutation), `needs_validation` (no severity; requires `potential_impact` and `open_question`), `rejected` (requires a counter-evidence `file:line` pointer) — with severity and `detection_confidence` as separate fields
+- [x] **CTR-02**: `scripts/validate_findings.py` (stdlib) interprets the shipped schemas, fails closed on unsupported keywords, rejects booleans-as-integers, NaN/Infinity and duplicate keys, caps size/depth, uses exit codes 0/1/2, and passes golden-valid and negative test vectors
 - [ ] **CTR-03**: The validator's semantic checks enforce unique finding IDs, safe repo-relative paths, OWASP codes resolving in `owasp-urls.json`, ASVS IDs matching `v5.0.0-X.Y.Z`, a CWE 5.0 policy list (hard-fail deprecated/prohibited, warn discouraged), valid ledger references, and an optional `--root` check that each quoted line exists at the cited location
 - [ ] **CTR-04**: The coverage ledger has one unit per category of every standard the run lists (categories from `owasp-urls.json`; ASVS by chapter V1–V17), uses six statuses (`reviewed`, `candidate`, `blocked`, `not_reviewed`, `out_of_scope`, `not_applicable`) with no "secure/pass/clean" status, and a missing category is a validation error
 - [ ] **CTR-05**: A sync guard fails if schema enums or required fields drift from `SKILL.md` and the references, and a test proves the scorer's minimal profile (`file`, `line`, `cwe`, `owasp`, `status`) is a subset of the schema for scoreable findings
@@ -90,8 +90,8 @@ Deferred; tracked but not in this roadmap.
 | BENCH-04 | Phase 12 | Complete |
 | BENCH-05 | Phase 12 | Complete |
 | BENCH-06 | Phase 12 | Complete |
-| CTR-01 | Phase 13 | Pending |
-| CTR-02 | Phase 13 | Pending |
+| CTR-01 | Phase 13 | Complete |
+| CTR-02 | Phase 13 | Complete |
 | CTR-03 | Phase 13 | Pending |
 | CTR-04 | Phase 13 | Pending |
 | CTR-05 | Phase 13 | Pending |
