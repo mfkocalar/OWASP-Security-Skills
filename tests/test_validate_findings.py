@@ -235,7 +235,7 @@ class ContractBranchTests(unittest.TestCase):
         for status in statuses:
             with self.subTest(status=status):
                 report = valid_report()
-                report["coverage"] = [coverage_for_status(status)]
+                report["coverage"][0] = coverage_for_status(status)
                 self.assert_valid(report)
 
     def test_zero_findings_is_valid_for_real_accounted_scope(self):

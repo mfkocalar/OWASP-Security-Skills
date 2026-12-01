@@ -490,6 +490,112 @@ def validate_policy_semantics(report, index, reasons, asvs_ids):
     return errors, warnings
 
 
+def _path_is_within(path, scope):
+    if scope == ".":
+        return True
+    path_parts = tuple(path.split("/"))
+    scope_parts = tuple(scope.split("/"))
+    return len(path_parts) >= len(scope_parts) and path_parts[: len(scope_parts)] == scope_parts
+
+
+def _citation_pairs(code, catalog):
+    pairs = set()
+    for standard, codes in catalog.items():
+        if code not in codes:
+            continue
+        category = code
+        if standard == "asvs":
+            category = f"V{code.rsplit('-', 1)[1].split('.', 1)[0]}"
+        pairs.add((standard, category))
+    return pairs
+
+
+def validate_ledger_semantics(report, index, asvs_ids):
+    """Check exact category accounting and cross-record links."""
+
+    errors = []
+
+    def add(code, path, message):
+        if len(errors) < MAX_DIAGNOSTICS:
+            errors.append({"code": code, "message": message, "path": _pointer(path)})
+
+    catalog = _standard_catalog(index, asvs_ids)
+    expected_pairs = set()
+    for standard in report["standards"]:
+        categories = {f"V{number}" for number in range(1, 18)} if standard == "asvs" else catalog[standard]
+        expected_pairs.update((standard, category) for category in categories)
+
+    findings_by_id = {}
+    finding_signatures = set()
+    for finding_index, finding in enumerate(report["findings"]):
+        identifier = finding["id"]
+        if identifier in findings_by_id:
+            add("semantic.finding.id", ("findings", finding_index, "id"), "finding identifier is duplicated")
+        findings_by_id[identifier] = finding
+        signature = (
+            finding["file"],
+            finding["line"],
+            tuple(sorted(finding["cwe"])),
+            tuple(sorted(finding["owasp"])),
+        )
+        if signature in finding_signatures:
+            add("semantic.finding.duplicate", ("findings", finding_index), "finding duplicates an existing location and code set")
+        finding_signatures.add(signature)
+
+    units_by_pair = {}
+    seen_unit_ids = set()
+    for unit_index, unit in enumerate(report["coverage"]):
+        identifier = unit["unit_id"]
+        if identifier in seen_unit_ids:
+            add("semantic.coverage.unit", ("coverage", unit_index, "unit_id"), "coverage unit identifier is duplicated")
+        seen_unit_ids.add(identifier)
+        pair = (unit["standard"], unit["category_id"])
+        if pair in units_by_pair:
+            add("semantic.coverage.duplicate", ("coverage", unit_index, "category_id"), "standard category is duplicated")
+        units_by_pair.setdefault(pair, []).append((unit_index, unit))
+
+        for reviewed_index, reviewed_path in enumerate(unit.get("reviewed_paths", [])):
+            if not any(_path_is_within(reviewed_path, scope) for scope in unit["paths"]):
+                add(
+                    "semantic.coverage.path",
+                    ("coverage", unit_index, "reviewed_paths", reviewed_index),
+                    "reviewed path is outside the unit scope",
+                )
+        for reference_index, finding_id in enumerate(unit.get("finding_ids", [])):
+            finding = findings_by_id.get(finding_id)
+            reference_path = ("coverage", unit_index, "finding_ids", reference_index)
+            if finding is None:
+                add("semantic.coverage.finding", reference_path, "coverage unit refers to an unknown finding")
+                continue
+            citation_pairs = set()
+            for citation in finding["owasp"]:
+                citation_pairs.update(_citation_pairs(citation, catalog))
+            if pair not in citation_pairs or not any(
+                _path_is_within(finding["file"], scope) for scope in unit["paths"]
+            ):
+                add("semantic.coverage.finding", reference_path, "finding does not match the unit category and path")
+
+    actual_pairs = set(units_by_pair)
+    if actual_pairs != expected_pairs:
+        add("semantic.coverage.categories", ("coverage",), "coverage categories do not exactly match the declared standards")
+
+    for finding_index, finding in enumerate(report["findings"]):
+        citation_pairs = set()
+        for citation in finding["owasp"]:
+            citation_pairs.update(_citation_pairs(citation, catalog))
+        covered = False
+        for pair in citation_pairs:
+            for _unit_index, unit in units_by_pair.get(pair, []):
+                if any(_path_is_within(finding["file"], scope) for scope in unit["paths"]):
+                    covered = True
+                    break
+            if covered:
+                break
+        if not covered:
+            add("semantic.finding.coverage", ("findings", finding_index), "finding is outside matching ledger scope")
+    return errors
+
+
 def emit(valid, errors, warnings, output_format):
     diagnostic = {"errors": errors, "valid": valid, "warnings": warnings}
     if output_format == "json":
@@ -523,6 +629,9 @@ def main(argv=None):
             index, reasons, asvs_ids = _load_semantic_resources()
             semantic_errors, warnings = validate_policy_semantics(report, index, reasons, asvs_ids)
             errors.extend(semantic_errors[: max(0, MAX_DIAGNOSTICS - len(errors))])
+            if not errors:
+                ledger_errors = validate_ledger_semantics(report, index, asvs_ids)
+                errors.extend(ledger_errors[: max(0, MAX_DIAGNOSTICS - len(errors))])
     except InputError:
         errors = [{"code": "input.json", "message": "report JSON is malformed", "path": ""}]
         emit(False, errors, [], args.format)
