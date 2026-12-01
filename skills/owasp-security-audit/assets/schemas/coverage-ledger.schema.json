@@ -4,7 +4,7 @@
   "title": "OWASP security audit coverage ledger",
   "type": "array",
   "minItems": 1,
-  "items": {"$ref": "#/definitions/reviewed_unit"},
+  "items": {"$ref": "#/definitions/coverage_unit"},
   "definitions": {
     "nonblank": {"type": "string", "minLength": 1, "pattern": "\\S"},
     "nonempty_strings": {
@@ -13,7 +13,7 @@
       "uniqueItems": true,
       "items": {"$ref": "#/definitions/nonblank"}
     },
-    "reviewed_unit": {
+    "coverage_unit": {
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -21,23 +21,61 @@
         "standard",
         "category_id",
         "status",
-        "paths",
-        "reviewed_paths",
-        "invariant",
-        "result"
+        "paths"
       ],
       "properties": {
         "unit_id": {"$ref": "#/definitions/nonblank"},
         "standard": {"$ref": "#/definitions/nonblank"},
         "category_id": {"$ref": "#/definitions/nonblank"},
         "surface": {"$ref": "#/definitions/nonblank"},
-        "status": {"const": "reviewed"},
+        "status": {
+          "enum": [
+            "reviewed",
+            "candidate",
+            "blocked",
+            "not_reviewed",
+            "out_of_scope",
+            "not_applicable"
+          ]
+        },
         "paths": {"$ref": "#/definitions/nonempty_strings"},
         "reviewed_paths": {"$ref": "#/definitions/nonempty_strings"},
         "invariant": {"$ref": "#/definitions/nonblank"},
         "result": {"$ref": "#/definitions/nonblank"},
-        "finding_ids": {"$ref": "#/definitions/nonempty_strings"}
-      }
+        "finding_ids": {"$ref": "#/definitions/nonempty_strings"},
+        "unresolved": {"$ref": "#/definitions/nonempty_strings"},
+        "reason_code": {"$ref": "#/definitions/nonblank"}
+      },
+      "oneOf": [
+        {
+          "required": ["reviewed_paths", "invariant", "result"],
+          "properties": {"status": {"const": "reviewed"}}
+        },
+        {
+          "required": ["reviewed_paths", "invariant", "result", "finding_ids"],
+          "properties": {"status": {"const": "candidate"}}
+        },
+        {
+          "properties": {"status": {"const": "blocked"}},
+          "anyOf": [{"required": ["unresolved"]}, {"required": ["reason_code"]}],
+          "not": {"anyOf": [{"required": ["reviewed_paths"]}, {"required": ["invariant"]}, {"required": ["result"]}, {"required": ["finding_ids"]}]}
+        },
+        {
+          "properties": {"status": {"const": "not_reviewed"}},
+          "anyOf": [{"required": ["unresolved"]}, {"required": ["reason_code"]}],
+          "not": {"anyOf": [{"required": ["reviewed_paths"]}, {"required": ["invariant"]}, {"required": ["result"]}, {"required": ["finding_ids"]}]}
+        },
+        {
+          "properties": {"status": {"const": "out_of_scope"}},
+          "anyOf": [{"required": ["unresolved"]}, {"required": ["reason_code"]}],
+          "not": {"anyOf": [{"required": ["reviewed_paths"]}, {"required": ["invariant"]}, {"required": ["result"]}, {"required": ["finding_ids"]}]}
+        },
+        {
+          "properties": {"status": {"const": "not_applicable"}},
+          "anyOf": [{"required": ["unresolved"]}, {"required": ["reason_code"]}],
+          "not": {"anyOf": [{"required": ["reviewed_paths"]}, {"required": ["invariant"]}, {"required": ["result"]}, {"required": ["finding_ids"]}]}
+        }
+      ]
     }
   }
 }
