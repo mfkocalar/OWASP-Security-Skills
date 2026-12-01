@@ -72,6 +72,57 @@ def valid_report():
     }
 
 
+def needs_validation_finding():
+    finding = {
+        "id": "F-002",
+        "status": "needs_validation",
+        "title": "Authorization may be delegated upstream",
+        "file": "src/view.py",
+        "line": None,
+        "cwe": ["CWE-862"],
+        "owasp": ["A01:2025"],
+        "detection_confidence": "medium",
+        "potential_impact": "An unguarded deployment could expose account records.",
+        "open_question": "Does the gateway enforce record ownership for this route?",
+        "refutation": {
+            "attempts": ["Checked the visible route and middleware registrations."],
+            "outcome": "inconclusive",
+        },
+    }
+    return finding
+
+
+def rejected_finding():
+    return {
+        "id": "F-003",
+        "status": "rejected",
+        "title": "Candidate is guarded by ownership middleware",
+        "file": "src/view.py",
+        "line": 7,
+        "cwe": ["CWE-862"],
+        "owasp": ["A01:2025"],
+        "rejection_reason": "The route applies an ownership check before the lookup.",
+        "counter_evidence": {"file": "src/routes.py", "line": 12},
+        "refutation": {
+            "attempts": ["Traced the route middleware chain."],
+            "outcome": "refuted",
+        },
+    }
+
+
+def coverage_for_status(status):
+    unit = coverage_unit()
+    unit["status"] = status
+    if status == "candidate":
+        unit["finding_ids"] = ["F-001"]
+    elif status not in {"reviewed", "candidate"}:
+        unit.pop("reviewed_paths")
+        unit.pop("invariant")
+        unit.pop("result")
+        unit["reason_code"] = f"{status}-explained"
+    return unit
+
+
 def run_validator(report, validator=VALIDATOR, cwd=None, extra_args=()):
     with tempfile.TemporaryDirectory() as tmp:
         report_path = Path(tmp) / "report.json"
@@ -119,6 +170,115 @@ class TracerTests(unittest.TestCase):
                 cwd=unrelated,
             )
         self.assertEqual(completed.returncode, 0, completed.stderr or completed.stdout)
+
+
+class ContractBranchTests(unittest.TestCase):
+    def assert_valid(self, report):
+        completed = run_validator(report)
+        self.assertEqual(completed.returncode, 0, completed.stderr or completed.stdout)
+
+    def assert_invalid(self, report):
+        completed = run_validator(report)
+        self.assertEqual(completed.returncode, 1, completed.stderr or completed.stdout)
+
+    def test_needs_validation_finding_is_valid(self):
+        report = valid_report()
+        report["findings"] = [needs_validation_finding()]
+        self.assert_valid(report)
+
+    def test_all_finding_branches_are_valid(self):
+        for finding in (confirmed_finding(), needs_validation_finding(), rejected_finding()):
+            with self.subTest(status=finding["status"]):
+                report = valid_report()
+                report["findings"] = [finding]
+                self.assert_valid(report)
+
+    def test_all_six_coverage_states_are_valid(self):
+        statuses = (
+            "reviewed",
+            "candidate",
+            "blocked",
+            "not_reviewed",
+            "out_of_scope",
+            "not_applicable",
+        )
+        for status in statuses:
+            with self.subTest(status=status):
+                report = valid_report()
+                report["coverage"] = [coverage_for_status(status)]
+                self.assert_valid(report)
+
+    def test_zero_findings_is_valid_for_real_accounted_scope(self):
+        report = valid_report()
+        report["findings"] = []
+        self.assert_valid(report)
+
+    def test_vacuous_scope_is_rejected(self):
+        report = valid_report()
+        report["standards"] = {}
+        report["findings"] = []
+        report["coverage"] = []
+        self.assert_invalid(report)
+
+    def test_cross_branch_and_missing_fields_are_rejected(self):
+        mutations = []
+
+        missing_confidence = confirmed_finding()
+        del missing_confidence["detection_confidence"]
+        mutations.append(missing_confidence)
+
+        null_severity = confirmed_finding()
+        null_severity["severity"] = None
+        mutations.append(null_severity)
+
+        nv_with_severity = needs_validation_finding()
+        nv_with_severity["severity"] = "low"
+        mutations.append(nv_with_severity)
+
+        missing_refutation = needs_validation_finding()
+        del missing_refutation["refutation"]
+        mutations.append(missing_refutation)
+
+        missing_counter = rejected_finding()
+        del missing_counter["counter_evidence"]
+        mutations.append(missing_counter)
+
+        for finding in mutations:
+            with self.subTest(status=finding["status"], fields=sorted(finding)):
+                report = valid_report()
+                report["findings"] = [finding]
+                self.assert_invalid(report)
+
+    def test_empty_citation_arrays_are_rejected(self):
+        for field in ("cwe", "owasp"):
+            with self.subTest(field=field):
+                report = valid_report()
+                report["findings"][0][field] = []
+                self.assert_invalid(report)
+
+    def test_unsupported_or_unexplained_ledger_states_are_rejected(self):
+        report = valid_report()
+        report["coverage"] = [coverage_for_status("reviewed")]
+        report["coverage"][0]["status"] = "secure"
+        self.assert_invalid(report)
+
+        report = valid_report()
+        report["coverage"] = [coverage_for_status("blocked")]
+        del report["coverage"][0]["reason_code"]
+        self.assert_invalid(report)
+
+    def test_run_completion_rules_are_enforced(self):
+        scoped = valid_report()
+        scoped["mode"] = "scoped"
+        self.assert_invalid(scoped)
+
+        partial = valid_report()
+        partial["run_status"] = "partial"
+        self.assert_invalid(partial)
+
+        complete_with_reason = valid_report()
+        complete_with_reason["run_reason"] = "should not be present"
+        self.assert_invalid(complete_with_reason)
 
 
 if __name__ == "__main__":
