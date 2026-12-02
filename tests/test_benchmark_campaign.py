@@ -375,6 +375,34 @@ class PilotRevisionTests(CampaignCase):
 
 
 class FreezeAndLaunchTests(CampaignCase):
+    def test_shipped_protocol_matches_the_approved_immutable_bundle(self):
+        path = ROOT / "benchmark/baseline-protocol.json"
+        self.assertTrue(path.is_file(), "approved protocol must be frozen before baseline execution")
+        raw = path.read_bytes()
+        self.assertEqual(digest(raw), "ac393d1efb2ebb52f798c71460c6548f24c8d45f95fa49b722b623d8f6f3c1f2")
+        protocol = campaign.validate_protocol(json.loads(raw))
+        self.assertEqual(raw, encoded(protocol))
+        self.assertNotIn("protocol_freeze_commit", protocol)
+        self.assertEqual((protocol["k"], protocol["primary_tolerance"], protocol["accepted_target"],
+            protocol["invalid_reserve"], protocol["max_attempts"]), (3, 0, 45, 9, 54))
+        self.assertEqual(protocol["tolerance_sweep"], [0, 3, 5, 10])
+        self.assertEqual(protocol["pilot_summary_sha256"], digest((ROOT / "benchmark/results/pilot-summary.json").read_bytes()))
+        self.assertEqual(len(protocol["ordered_fixtures"]), 15)
+        for pin in protocol["ordered_fixtures"]:
+            self.assertEqual(pin["fixture_sha256"], digest((ROOT / "benchmark/fixtures" / pin["split"] / pin["fixture"]).read_bytes()))
+
+    def test_freeze_commit_is_history_metadata_not_a_protocol_field(self):
+        self.setup_campaign()
+        repo, _ = make_repo(self.root, extra_files={"benchmark/baseline-protocol.json": encoded(self.protocol).decode()})
+        freeze_commit = campaign.committed_file(repo, "benchmark/baseline-protocol.json")
+        self.assertEqual(freeze_commit, git(repo, "rev-parse", "HEAD"))
+        (repo / "later.txt").write_text("unrelated later work\n")
+        git(repo, "add", "later.txt")
+        git(repo, "commit", "-qm", "later work")
+        self.assertNotEqual(freeze_commit, git(repo, "rev-parse", "HEAD"))
+        self.assertEqual(campaign.committed_file(repo, "benchmark/baseline-protocol.json"), freeze_commit)
+        self.assertNotIn("protocol_freeze_commit", json.loads((repo / "benchmark/baseline-protocol.json").read_bytes()))
+
     def test_real_runner_with_fake_cli_crosses_the_campaign_boundary(self):
         self.setup_campaign(k=3, names=(("dev", "sample.py"),))
         key_path = self.root / "benchmark/keys/dev/sample.py.json"

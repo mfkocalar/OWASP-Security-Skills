@@ -290,11 +290,12 @@ class LintsAndKeys(unittest.TestCase):
 
     def test_key_set_tolerance_recorded(self):
         key_set = json.loads((KEYS / "key-set.json").read_text(encoding="utf-8"))
-        self.assertEqual(key_set["tolerance"], 3)
-        self.assertEqual(key_set["tolerance_status"], "provisional")
+        self.assertEqual(key_set["tolerance"], 0)
+        self.assertEqual(key_set["tolerance_status"], "frozen")
         adapter, scored, _ = scanner_report()
         self.assertEqual(scored.returncode, 0, scored.stderr)
         self.assertEqual(json.loads(scored.stdout)["tolerance_source"], "key-set")
+        self.assertEqual(json.loads(scored.stdout)["tolerance"], 0)
 
 
 class ScannerArmAndAnchors(unittest.TestCase):
