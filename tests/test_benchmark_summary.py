@@ -170,6 +170,54 @@ class AdjudicationTests(CampaignCase):
         self.assertEqual(ledger["status"], "reviewed")
 
 
+class AiAdjudicationTests(CampaignCase):
+    proposal = AdjudicationTests.proposal
+
+    def ai_ledger(self):
+        ledger = AdjudicationTests.reviewed(self, self.proposal())
+        ledger.update(adjudication_version=2, review_mode="ai_independent")
+        ledger["proposals"][0]["proposer"]["identity"] = "AI agent /proposal"
+        ledger["proposals"][0]["confirmation"]["reviewer"] = "AI agent /independent"
+        return ledger
+
+    def test_explicit_ai_review_applies_and_preserves_provenance(self):
+        ledger = self.ai_ledger()
+        with mock.patch.object(summary, "check_key_guards"):
+            try:
+                result = summary.apply_adjudication(ledger, self.protocol, self.root, initial_bytes=self.initial)
+            except summary.SummaryError as exc:
+                self.fail(f"Explicit independent AI review must be supported: {exc}")
+        self.assertEqual(result["adjudication_version"], 2)
+        self.assertEqual(result["review_mode"], "ai_independent")
+        self.assertEqual(result["status"], "reviewed")
+        self.assertIsNone(result["final_key_tree_sha256"])
+        key = json.loads((self.root / ledger["proposals"][0]["key_path"]).read_bytes())
+        self.assertEqual(key["expected"][0]["lines"], [2, 3])
+
+    def test_ai_review_is_closed_and_cannot_relabel_legacy_human_ledger(self):
+        ledger = self.ai_ledger()
+        variants = [{k: v for k, v in ledger.items() if k != "review_mode"},
+                    dict(ledger, review_mode="human"), dict(ledger, review_mode=None),
+                    dict(ledger, adjudication_version=1), dict(ledger, extra=True)]
+        for variant in variants:
+            with self.subTest(variant=variant), self.assertRaises(summary.SummaryError):
+                summary.validate_adjudication(variant, self.protocol, self.root, initial_bytes=self.initial)
+
+    def test_ai_review_rejects_missing_review_and_normalized_self_confirmation(self):
+        ledger = self.ai_ledger()
+        for disposition in ("accepted", "rejected"):
+            changed = copy.deepcopy(ledger)
+            changed["proposals"][0]["confirmation"].update(
+                reviewer=" ai  AGENT /proposal ", disposition=disposition)
+            with self.subTest(disposition=disposition), self.assertRaisesRegex(summary.SummaryError, "proposer cannot"):
+                summary.apply_adjudication(changed, self.protocol, self.root, initial_bytes=self.initial)
+        ledger["proposals"][0]["confirmation"] = None
+        with self.assertRaisesRegex(summary.SummaryError, "unconfirmed proposal"):
+            summary.apply_adjudication(ledger, self.protocol, self.root, initial_bytes=self.initial)
+        for path, data in self.initial.items():
+            self.assertEqual((self.root / path).read_bytes(), data)
+
+
 class PilotSummaryTests(CampaignCase):
     def test_revised_summary_discloses_invalid_cost_without_scoring_it(self):
         from tests.test_benchmark_campaign import PilotRevisionTests
@@ -277,6 +325,9 @@ class SnapshotCliTests(CampaignCase):
             self.assertEqual(summary.main(args), 0)
             result = json.loads((self.root / final_rel).read_bytes())
             self.assertEqual(result["pre_adjudication_sha256"], digest(before))
+            if ledger.get("review_mode") == "ai_independent":
+                self.assertIn("Independent AI technical adjudication; no human review is claimed.", result["notes"])
+                self.assertIn("no human review is claimed", (self.root / "benchmark/RESULTS.md").read_text())
             self.assertNotEqual(result["initial_key_tree_sha256"], result["final_key_tree_sha256"])
             self.assertEqual(result["splits"]["holdout"]["views"]["confirmed_only"]["strict"]["recall"]["x"], 0)
             self.assertEqual(summary.main([*args, "--check"]), 0)
@@ -284,3 +335,12 @@ class SnapshotCliTests(CampaignCase):
             (self.root / pre_rel).write_bytes(before + b" ")
             with contextlib.redirect_stderr(io.StringIO()):
                 self.assertEqual(summary.main(args), 2)
+
+
+class AiSnapshotCliTests(SnapshotCliTests):
+    def reviewed(self, ledger):
+        ledger = super().reviewed(ledger)
+        ledger.update(adjudication_version=2, review_mode="ai_independent")
+        ledger["proposals"][0]["proposer"]["identity"] = "AI agent /proposal"
+        ledger["proposals"][0]["confirmation"]["reviewer"] = "AI agent /independent"
+        return ledger
