@@ -131,3 +131,141 @@ class CampaignTracerTests(CampaignCase):
         with self.assertRaises(campaign.ProtocolError):
             campaign.append_attempt(self.protocol, self.index, path / "manifest.json", self.root)
         self.assertEqual(self.index["events"], [])
+
+
+class PinAndResumeTests(CampaignCase):
+    def test_every_pin_drift_blocks_before_runner(self):
+        self.setup_campaign()
+        self.assertTrue(callable(getattr(campaign, "run_attempt", None)), "pin-gated launch is required")
+        facts = {k: self.protocol[k] for k in ("baseline_sha", "runner_commit", "runner_sha256", "wrapper_sha256",
+                 "cli_version_full", "model_requested", "model_resolved", "initial_key_tree_sha256", "ordered_fixtures")}
+        for field in facts:
+            drift = copy.deepcopy(facts)
+            if field == "ordered_fixtures":
+                for pin_field in ("fixture_sha256", "key_sha256"):
+                    changed = copy.deepcopy(facts)
+                    changed[field][0][pin_field] = "f" * 64
+                    with mock.patch.object(campaign, "runtime_pins", return_value=changed), \
+                         mock.patch.object(campaign, "invoke_runner") as launch:
+                        with self.assertRaises(campaign.ProtocolError):
+                            campaign.run_attempt(self.protocol, self.index, self.root, "fake")
+                        launch.assert_not_called()
+                continue
+            drift[field] = "drift"
+            with self.subTest(field=field), mock.patch.object(campaign, "runtime_pins", return_value=drift), \
+                 mock.patch.object(campaign, "invoke_runner") as launch:
+                with self.assertRaises(campaign.ProtocolError):
+                    campaign.run_attempt(self.protocol, self.index, self.root, "fake")
+                launch.assert_not_called()
+
+    def test_invalid_stays_on_fixture_and_ordinals_survive_resume(self):
+        self.setup_campaign(k=3, names=(("holdout", "sample.py"), ("dev", "second.py")))
+        self.accept(run_id="z-first")
+        self.accept(run_id="a-invalid", valid=False, cost=None)
+        self.accept(run_id="b-second")
+        state = campaign.rebuild_campaign_state(self.protocol, self.index, self.root)
+        self.assertEqual(campaign.next_fixture(self.protocol, state), "sample.py")
+        self.assertEqual([e["accepted_ordinal"] for e in self.index["events"]], [1, None, 2])
+        self.assertEqual(state["debit"], 1.5)
+        self.accept(run_id="a-third")
+        state = campaign.rebuild_campaign_state(self.protocol, self.index, self.root)
+        self.assertEqual(campaign.next_fixture(self.protocol, state), "second.py")
+
+    def test_ninth_invalid_is_retained_and_tenth_launch_refused(self):
+        self.setup_campaign(k=3)
+        self.assertTrue(callable(getattr(campaign, "may_launch", None)), "launch reserve enforcement is required")
+        for i in range(9):
+            state = campaign.rebuild_campaign_state(self.protocol, self.index, self.root)
+            self.assertTrue(campaign.may_launch(self.protocol, state)[0])
+            self.accept(run_id=f"invalid-{i}", valid=False, cost=None)
+        state = campaign.rebuild_campaign_state(self.protocol, self.index, self.root)
+        self.assertEqual(state["invalid"], 9)
+        self.assertEqual(state["debit"], 9)
+        self.assertEqual(campaign.may_launch(self.protocol, state), (False, "invalid-reserve-exhausted"))
+
+    def test_less_than_full_cap_remaining_refuses_launch(self):
+        self.setup_campaign(k=3)
+        self.assertTrue(callable(getattr(campaign, "may_launch", None)), "budget enforcement is required")
+        state = campaign.rebuild_campaign_state(self.protocol, self.index, self.root)
+        state["debit"] = self.protocol["total_ceiling_usd"] - 0.99
+        self.assertEqual(campaign.may_launch(self.protocol, state), (False, "campaign-budget-exhausted"))
+
+    def test_pilot_paths_and_symlink_parents_cannot_be_joined(self):
+        self.setup_campaign()
+        path = self.pair()
+        pilot = self.root / self.protocol["pilot_output_root"] / "project" / path.name
+        pilot.parent.mkdir(parents=True)
+        path.rename(pilot)
+        path.symlink_to(pilot, target_is_directory=True)
+        for target in (path / "manifest.json", pilot / "manifest.json"):
+            with self.assertRaises(campaign.ProtocolError):
+                campaign.append_attempt(self.protocol, self.index, target, self.root)
+
+    def test_tampered_duplicate_and_missing_artifacts_fail(self):
+        self.setup_campaign(k=3)
+        self.accept()
+        altered = copy.deepcopy(self.index)
+        altered["events"].append(copy.deepcopy(altered["events"][0]))
+        with self.assertRaises(campaign.ProtocolError):
+            campaign.rebuild_campaign_state(self.protocol, altered, self.root)
+        path = self.root / self.index["events"][0]["run_record_path"]
+        path.write_bytes(path.read_bytes() + b" ")
+        with self.assertRaises(campaign.ProtocolError):
+            campaign.rebuild_campaign_state(self.protocol, self.index, self.root)
+        path.unlink()
+        with self.assertRaises(campaign.ProtocolError):
+            campaign.rebuild_campaign_state(self.protocol, self.index, self.root)
+
+    def test_json_duplicate_nonfinite_oversize_and_tree_order(self):
+        self.setup_campaign()
+        path = self.root / "input.json"
+        for text in ('{"k":1,"k":2}', '{"k":NaN}', '{"k":Infinity}', ' ' * (campaign.MAX_JSON_BYTES + 1)):
+            path.write_text(text)
+            with self.assertRaises(campaign.ProtocolError):
+                campaign.read_json(path)
+        before = campaign.key_tree_hash(self.root / "benchmark/keys")
+        key = self.root / "benchmark/keys/holdout/sample.py.json"
+        key.rename(key.with_name("renamed.json"))
+        self.assertNotEqual(before, campaign.key_tree_hash(self.root / "benchmark/keys"))
+
+
+class PilotSelectionTests(CampaignCase):
+    def test_no_default_or_alias_model_and_exact_consent(self):
+        self.assertTrue(callable(getattr(campaign, "validate_pilot_selection", None)), "explicit pilot selection is required")
+        for model in (None, "", "haiku", "sonnet", "claude-sonnet-latest"):
+            with self.assertRaises(campaign.ProtocolError):
+                campaign.validate_pilot_selection(model, "2.1.333 (Claude Code)", None)
+        model = "claude-test-20261201"
+        response = f"authorize pilot model {model} ceiling USD 1.50"
+        self.assertEqual(campaign.validate_pilot_selection(model, "2.1.333 (Claude Code)", response), model)
+        for response in ("approved", "authorize pilot model other ceiling USD 1.50", None):
+            with self.assertRaises(campaign.ProtocolError):
+                campaign.validate_pilot_selection(model, "2.1.333 (Claude Code)", response)
+
+    def test_pilot_dry_run_never_invokes_runner_or_creates_output(self):
+        self.assertTrue(callable(getattr(campaign, "main", None)), "pilot CLI is required")
+        with mock.patch.object(campaign.runner, "claude_version", return_value="2.1.333 (Claude Code)"), \
+             mock.patch.object(campaign, "invoke_runner") as launch, mock.patch.object(campaign, "REPO_ROOT", self.root):
+            rc = campaign.main(["pilot", "--dry-run", "--model", "claude-test-20261201",
+                                "--cli-version-full", "2.1.333 (Claude Code)"])
+        self.assertEqual(rc, 0)
+        launch.assert_not_called()
+        self.assertFalse((self.root / "benchmark/results/raw").exists())
+
+    def test_pilot_cli_drift_stops_before_launch(self):
+        self.assertTrue(callable(getattr(campaign, "main", None)), "pilot CLI is required")
+        with mock.patch.object(campaign.runner, "claude_version", return_value="different"), \
+             mock.patch.object(campaign, "invoke_runner") as launch:
+            rc = campaign.main(["pilot", "--dry-run", "--model", "claude-test-20261201",
+                                "--cli-version-full", "2.1.333 (Claude Code)"])
+        self.assertEqual(rc, 2)
+        launch.assert_not_called()
+
+    def test_resolved_model_mismatch_cannot_be_accepted(self):
+        self.setup_campaign()
+        path = self.pair()
+        manifest = json.loads((path / "manifest.json").read_text())
+        manifest["model_resolved"] = "claude-other-20261201"
+        (path / "manifest.json").write_bytes(encoded(manifest))
+        with self.assertRaises(campaign.ProtocolError):
+            campaign.append_attempt(self.protocol, self.index, path / "manifest.json", self.root)

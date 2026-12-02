@@ -316,6 +316,11 @@ class RequiredReferenceReadTest(RunnerCase):
 
 
 class TracerTest(RunnerCase):
+    def test_complete_cli_version_is_retained_and_init_token_still_matches(self):
+        res = self.invoke(env_extra={"FAKE_CLAUDE_VERSION_OUTPUT": "2.1.325 (Claude Code)\r\nBuild signed\r\n"})
+        self.assertEqual(res.proc.returncode, 0, res.proc.stderr)
+        self.assertEqual(res.manifest()["claude_version"], "2.1.325 (Claude Code)\nBuild signed")
+
     def test_good_run_writes_four_files_and_a_scored_ready_record(self):
         res = self.invoke()
         self.assertEqual(res.proc.returncode, 0, res.proc.stderr)
