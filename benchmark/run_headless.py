@@ -273,15 +273,22 @@ def build_argv(claude_bin, prompt, model, stage, allowed, denied, budget, mode="
 
 
 def claude_version(claude_bin):
+    """Retain complete stdout, normalizing CRLF/CR and removing one final LF only."""
     try:
         done = subprocess.run([claude_bin, "--version"], capture_output=True, text=True,
                               stdin=subprocess.DEVNULL, timeout=60, check=False)
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise UsageError(f"cannot run {claude_bin} --version: {exc}") from exc
-    parts = done.stdout.split()
-    if done.returncode != 0 or not parts:
+    version = done.stdout.replace("\r\n", "\n").replace("\r", "\n").removesuffix("\n")
+    if done.returncode != 0 or not version.strip():
         raise UsageError(f"{claude_bin} --version failed")
-    return parts[0]
+    return version
+
+
+def claude_version_token(version):
+    """The init event carries only the semantic token, unlike the manifest pin."""
+    tokens = re.findall(r"(?<![\w.])\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?(?![\w.])", version)
+    return tokens[0] if len(tokens) == 1 else None
 
 
 # ---- stream parsing and judging --------------------------------------------------------------------------
@@ -363,7 +370,7 @@ def assert_init(init, ctx):
         reasons.append("init:permission-mode")
     if ctx["model"].startswith("claude-") and init.get("model") != ctx["model"]:
         reasons.append("init:model-mismatch")
-    if init.get("claude_code_version") != ctx["claude_version"]:
+    if init.get("claude_code_version") != claude_version_token(ctx["claude_version"]):
         reasons.append("init:version-mismatch")
     return reasons
 

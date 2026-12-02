@@ -1,0 +1,136 @@
+{
+  "accepted_target": 45,
+  "baseline_output_root": "benchmark/results/raw/baseline",
+  "baseline_sha": "5c7f05e6b3f06269ab211364ac181c0ec7c38476",
+  "cap_rounding_usd": 0.1,
+  "cli_version_full": "2.1.334 (Claude Code)",
+  "initial_key_tree_sha256": "22f7b3ed139df23a7f86a771a809d681bf82c41b5621c915265f2ea4d7dad336",
+  "invalid_reserve": 9,
+  "k": 3,
+  "max_attempts": 54,
+  "model_requested": "claude-opus-5-5",
+  "model_resolved": "claude-opus-5-5",
+  "ordered_fixtures": [
+    {
+      "fixture": "account-settings.js",
+      "fixture_sha256": "9f29fcd375eefffdcc91e3cc1905216332db2ef7342ed91ec61983f6f39031b0",
+      "key_path": "benchmark/keys/dev/account-settings.js.json",
+      "key_sha256": "5174de94aeab6d93c4bd876c4576a906bc46070912ae5267d54144cc3cfd981b",
+      "split": "dev"
+    },
+    {
+      "fixture": "agent-tool-runner.py",
+      "fixture_sha256": "b59916f777f7699303b6eb15a6b05c1e636a45ed9c0190e9e35e1cebbd382da3",
+      "key_path": "benchmark/keys/dev/agent-tool-runner.py.json",
+      "key_sha256": "4841b004de6bd0d3d5cea8f866f28ac0fdbab92f0da6055f46a1f571deacd984",
+      "split": "dev"
+    },
+    {
+      "fixture": "catalog-deployment.yaml",
+      "fixture_sha256": "8d4dc042c99c7fc9f075a02bbc4ad0e6d1c5a007fddec4a9c27752d1b0cd523f",
+      "key_path": "benchmark/keys/dev/catalog-deployment.yaml.json",
+      "key_sha256": "59ccd3423ca553437a74be8c67769758e4034d18c687bcba9581ff6b60effb36",
+      "split": "dev"
+    },
+    {
+      "fixture": "fulfilment-api.py",
+      "fixture_sha256": "b5c68332527907aadd5ecb30afa4abfbe17a09164dd0f4899ba840da099c5141",
+      "key_path": "benchmark/keys/dev/fulfilment-api.py.json",
+      "key_sha256": "b77ae676bd241f9830634320ba6f9a920ec2826957a544727483ae29b1092e66",
+      "split": "dev"
+    },
+    {
+      "fixture": "invoice-export.py",
+      "fixture_sha256": "9e39b8f46423b3d32491255ec8f6171e18db798ae57e5eef549427997afb5b7d",
+      "key_path": "benchmark/keys/dev/invoice-export.py.json",
+      "key_sha256": "a344186f5e4d2f364b3c467c4c070fc2942318d0fd1287e5fa94f391eea4b4a7",
+      "split": "dev"
+    },
+    {
+      "fixture": "notification-worker.js",
+      "fixture_sha256": "3d2910b572a6e7bf8b40d3871a1cffa00da9d194d2f3a435bef406cdae3d1dff",
+      "key_path": "benchmark/keys/dev/notification-worker.js.json",
+      "key_sha256": "d567e09945df043740a8d3064e72d173b8292df3265d266f77f29c46dbf3de5f",
+      "split": "dev"
+    },
+    {
+      "fixture": "orders-api.py",
+      "fixture_sha256": "abd798676cf9d45308551acb07c3fdc711f82549e2d92070da46f1119982dc8f",
+      "key_path": "benchmark/keys/dev/orders-api.py.json",
+      "key_sha256": "dd85a224fd7b7953b394835d4afafa23d798e2ceb6b6ae6b28817ebf3769e9aa",
+      "split": "dev"
+    },
+    {
+      "fixture": "profile-service.js",
+      "fixture_sha256": "1a956197a36db4727be4dc26db0032ffb2f06ac5a3bffc5a3131d041668333fc",
+      "key_path": "benchmark/keys/dev/profile-service.js.json",
+      "key_sha256": "28d55cc45bdb292f1025ffacbf0a93ac218fbf817680adb42a3d11e2b4fa6874",
+      "split": "dev"
+    },
+    {
+      "fixture": "storefront-deployment.yaml",
+      "fixture_sha256": "1e5f1b536190754b6df688324dcec46adbb59e65e892662b2135e860320c6cec",
+      "key_path": "benchmark/keys/dev/storefront-deployment.yaml.json",
+      "key_sha256": "9ea776caabfa71482700cdba133ab1a14c40cadc2832597ecb62412309c6cc61",
+      "split": "dev"
+    },
+    {
+      "fixture": "billing-sync.py",
+      "fixture_sha256": "41095294c449f56fd3c0feee660e11df51c9a700fa81f17f3c1148e1ec281206",
+      "key_path": "benchmark/keys/holdout/billing-sync.py.json",
+      "key_sha256": "939e5a438e094021423a57bca78766c82b5f231676fdcd91d68013636da2919c",
+      "split": "holdout"
+    },
+    {
+      "fixture": "cluster-config.yaml",
+      "fixture_sha256": "e816ca50184ee77489635dfe5e199be28771453117d0078ba544acae5d77e762",
+      "key_path": "benchmark/keys/holdout/cluster-config.yaml.json",
+      "key_sha256": "52d2d3f9a403324721a2a54c83de0b04df41a4e5cbfe3c308c389a6bbd1c9e18",
+      "split": "holdout"
+    },
+    {
+      "fixture": "ingest-workers.yaml",
+      "fixture_sha256": "479e8a178b872291e4c032d1f35f59d54f9c94d269411ed31f47fb9ff7540c3e",
+      "key_path": "benchmark/keys/holdout/ingest-workers.yaml.json",
+      "key_sha256": "f1424a55b9a94d4071868e5e06823408ae5e9535507774b072c43e979ad0aad4",
+      "split": "holdout"
+    },
+    {
+      "fixture": "ledger-sync.py",
+      "fixture_sha256": "9b3aa6dd2dba4fe14f8af232080af1384ae8afcf5f5d5487002c1eb46fd13016",
+      "key_path": "benchmark/keys/holdout/ledger-sync.py.json",
+      "key_sha256": "4d769b81a9822164659d73db3982ce029421d41b9e43123adacc3b19246d9f49",
+      "split": "holdout"
+    },
+    {
+      "fixture": "session-store.js",
+      "fixture_sha256": "bfe4847f4ca5f48637366338d7399ab1c690ae5901b0ee753c3a42d931e4720b",
+      "key_path": "benchmark/keys/holdout/session-store.js.json",
+      "key_sha256": "5d188a140ba29ec50476d1a04fb99337526ac2d055d29e6eacb1bc6c2e9ee7e4",
+      "split": "holdout"
+    },
+    {
+      "fixture": "support-chat.py",
+      "fixture_sha256": "e32139802d8b4c79f32dd6528744b8218d41f4e899f6f0944c7fbdb911c8a03d",
+      "key_path": "benchmark/keys/holdout/support-chat.py.json",
+      "key_sha256": "bd8f6133238abbb65e6bc05422d7a9cd19251a05c87f5df5361d815122905c29",
+      "split": "holdout"
+    }
+  ],
+  "per_run_cap_usd": 1.0,
+  "pilot_output_root": "benchmark/results/raw/pilot",
+  "pilot_summary_sha256": "ad4b5c679e027693788f62dafb2311532e55194cae8b36b98e273cf68b1fecef",
+  "primary_tolerance": 0,
+  "protocol_version": 1,
+  "runner_commit": "872a6bd791606c3cb5f9cdc428203b8de5f70979",
+  "runner_sha256": "36b33b7b609f21e7191069f59a10e2ad1da8eb529fb1b307e5a9f80cde10bbdd",
+  "status": "frozen",
+  "tolerance_sweep": [
+    0,
+    3,
+    5,
+    10
+  ],
+  "total_ceiling_usd": 54.0,
+  "wrapper_sha256": "b28736867bb10c6855cb163774446f6cde267212b6e85a84686a26261ef64f4b"
+}

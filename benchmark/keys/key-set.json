@@ -1,1 +1,6 @@
-{"key_set_version": 1, "tolerance": 3, "tolerance_status": "provisional", "note": "Provisional line tolerance (research A8); Phase 14 freezes it before the first baseline run."}
+{
+  "key_set_version": 1,
+  "note": "Frozen primary line tolerance 0; sensitivity 0,3,5,10 is diagnostic only.",
+  "tolerance": 0,
+  "tolerance_status": "frozen"
+}

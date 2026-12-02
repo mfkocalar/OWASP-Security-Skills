@@ -1,0 +1,54 @@
+{
+  "actual_total_cost_usd": 2.3219472000000003,
+  "attempts": [
+    {
+      "actual_cost_usd": 0.446044,
+      "fixture": "orders-api.py",
+      "manifest_path": "benchmark/results/raw/pilot/project/20261202T200453Z-orders-api-5f97a6b7/manifest.json",
+      "manifest_sha256": "2f101d1cd60e5059065c4f6d2407f78e87dca766552f6157bab972c61ba5c1e4",
+      "run_id": "20261202T200453Z-orders-api-5f97a6b7"
+    },
+    {
+      "actual_cost_usd": 0.6646006,
+      "fixture": "storefront-deployment.yaml",
+      "manifest_path": "benchmark/results/raw/pilot/project/20261202T201501Z-storefront-deployment-03cd6f45/manifest.json",
+      "manifest_sha256": "5f67ba97d86d385568b637233ca110ef75f3e2dfc709a238ab8c4782612691cd",
+      "run_id": "20261202T201501Z-storefront-deployment-03cd6f45"
+    },
+    {
+      "actual_cost_usd": 0.6493108000000001,
+      "fixture": "agent-tool-runner.py",
+      "manifest_path": "benchmark/results/raw/pilot/project/20261202T201642Z-agent-tool-runner-415160bb/manifest.json",
+      "manifest_sha256": "898330ec63b2f514d451136906a9d8caa81597e7a060b03c94ef394361b29cfa",
+      "run_id": "20261202T201642Z-agent-tool-runner-415160bb"
+    }
+  ],
+  "authorization_revision_sha256": "00f024f9b0e8fdbab7f43062f06ad79c101223871796a485503e631cfeb137e2",
+  "cap_rounding_usd": 0.1,
+  "cli_version_full": "2.1.334 (Claude Code)",
+  "excluded_invalid_attempts": [
+    {
+      "actual_cost_usd": 0.5619918,
+      "fixture": "storefront-deployment.yaml",
+      "invalid_reasons": [
+        "result:error_max_budget_usd",
+        "result:is-error"
+      ],
+      "manifest_path": "benchmark/results/raw/pilot/project/20261202T200618Z-storefront-deployment-7a688304/manifest.json",
+      "manifest_sha256": "24b68baef48aa0588b59fd5ed4859826166fb9ca5d01e3136b9fb362e338da6b",
+      "run_id": "20261202T200618Z-storefront-deployment-7a688304",
+      "run_record_path": "benchmark/results/raw/pilot/project/20261202T200618Z-storefront-deployment-7a688304/run-record.json",
+      "run_record_sha256": "f232a4bbb4366b001d94a508238af137b4c755f35248cb23a864d5e3d3c085b2"
+    }
+  ],
+  "highest_valid_cost_usd": 0.6646006,
+  "invalid_reserve": 9,
+  "maximum_authorized_usd": 4.5,
+  "model_requested": "claude-opus-5-5",
+  "model_resolved": "claude-opus-5-5",
+  "per_attempt_cap_usd": 1.5,
+  "per_run_cap_usd": 1.0,
+  "pilot_summary_version": 2,
+  "status": "cost-only-excluded-from-baseline",
+  "total_ceiling_usd": 54.0
+}

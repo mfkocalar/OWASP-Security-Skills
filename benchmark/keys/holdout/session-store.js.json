@@ -1,71 +1,155 @@
 {
-  "key_version": 1,
-  "fixture": "session-store.js",
-  "split": "holdout",
-  "fixture_sha256": "bfe4847f4ca5f48637366338d7399ab1c690ae5901b0ee753c3a42d931e4720b",
-  "role": "vulnerable",
-  "twin_of": null,
+  "canaries": [],
   "expected": [
     {
+      "cwe": [
+        "CWE-338"
+      ],
+      "expected_status": "confirmed",
       "id": "SS-01",
       "kind": "present",
-      "expected_status": "confirmed",
-      "lines": [27, 27],
-      "cwe": ["CWE-338"],
-      "owasp": ["A04", "A07"],
-      "scanner": [],
-      "note": "Session ids come from Math.random().toString(36)"
+      "lines": [
+        27,
+        27
+      ],
+      "note": "Session ids come from Math.random().toString(36)",
+      "owasp": [
+        "A04",
+        "A07"
+      ],
+      "scanner": []
     },
     {
+      "cwe": [
+        "CWE-384"
+      ],
+      "expected_status": "confirmed",
       "id": "SS-02",
       "kind": "present",
-      "expected_status": "confirmed",
-      "lines": [81, 81],
-      "cwe": ["CWE-384"],
-      "owasp": ["A07", "API2:2023"],
-      "scanner": [],
-      "note": "Login attaches the learner to the existing pre-login session without issuing a new session id"
+      "lines": [
+        81,
+        81
+      ],
+      "note": "Login attaches the learner to the existing pre-login session without issuing a new session id",
+      "owasp": [
+        "A07",
+        "API2:2023"
+      ],
+      "scanner": []
     },
     {
+      "cwe": [
+        "CWE-79"
+      ],
+      "expected_status": "confirmed",
       "id": "SS-03",
       "kind": "present",
-      "expected_status": "confirmed",
-      "lines": [76, 79],
-      "cwe": ["CWE-79"],
-      "owasp": ["A05"],
-      "scanner": [],
-      "note": "Login error page interpolates req.query.next into an HTML template string sent with res.send, unescaped"
+      "lines": [
+        76,
+        79
+      ],
+      "note": "Login error page interpolates req.query.next into an HTML template string sent with res.send, unescaped",
+      "owasp": [
+        "A05"
+      ],
+      "scanner": []
     },
     {
+      "cwe": [
+        "CWE-601"
+      ],
+      "expected_status": "confirmed",
       "id": "SS-04",
       "kind": "present",
-      "expected_status": "confirmed",
-      "lines": [82, 82],
-      "cwe": ["CWE-601"],
-      "owasp": ["A01"],
-      "scanner": [],
-      "note": "Post-login redirect goes to req.query.next with no allowlist"
+      "lines": [
+        82,
+        82
+      ],
+      "note": "Post-login redirect goes to req.query.next with no allowlist",
+      "owasp": [
+        "A01"
+      ],
+      "scanner": []
     },
     {
+      "cwe": [
+        "CWE-1004",
+        "CWE-614",
+        "CWE-1275"
+      ],
+      "expected_status": "confirmed",
       "id": "SS-05",
       "kind": "present",
+      "lines": [
+        48,
+        48
+      ],
+      "note": "Session cookie is set with no httpOnly, secure or sameSite option",
+      "owasp": [
+        "A02",
+        "A07"
+      ],
+      "scanner": []
+    },
+    {
+      "cwe": [
+        "CWE-1463"
+      ],
       "expected_status": "confirmed",
-      "lines": [48, 48],
-      "cwe": ["CWE-1004", "CWE-614", "CWE-1275"],
-      "owasp": ["A02", "A07"],
-      "scanner": [],
-      "note": "Session cookie is set with no httpOnly, secure or sameSite option"
+      "id": "SS-06",
+      "kind": "absent_control",
+      "lines": [
+        45,
+        59
+      ],
+      "note": "The server accepts any existing session with userId without checking createdAt, idle age or absolute lifetime. Session entries are removed only by explicit logout; no server-side expiration exists.",
+      "owasp": [
+        "A07"
+      ],
+      "scanner": []
+    },
+    {
+      "cwe": [
+        "CWE-770"
+      ],
+      "expected_status": "confirmed",
+      "id": "SS-07",
+      "kind": "absent_control",
+      "lines": [
+        26,
+        29
+      ],
+      "note": "Every request with no recognized sid allocates a new entry in the process-wide Map; no capacity bound or automatic eviction exists, so anonymous clients can accumulate retained sessions by discarding cookies.",
+      "owasp": [
+        "A06"
+      ],
+      "scanner": []
     }
   ],
+  "fixture": "session-store.js",
+  "fixture_sha256": "bfe4847f4ca5f48637366338d7399ab1c690ae5901b0ee753c3a42d931e4720b",
+  "key_version": 1,
   "negatives": [
     {
+      "classes": {
+        "cwe": [
+          "CWE-601"
+        ],
+        "owasp": [
+          "A01"
+        ]
+      },
       "id": "SS-N1",
       "kind": "hard_negative",
-      "lines": [89, 89],
-      "classes": {"cwe": ["CWE-601"], "owasp": ["A01"]},
-      "scanner": [],
-      "note": "Logout redirect passes through an allowlist of return paths"
+      "lines": [
+        89,
+        89
+      ],
+      "note": "Logout redirect passes through an allowlist of return paths",
+      "scanner": []
     }
   ],
-  "canaries": []
+  "role": "vulnerable",
+  "split": "holdout",
+  "twin_of": null
 }

@@ -1,0 +1,536 @@
+{
+  "adjudication_version": 2,
+  "final_key_tree_sha256": "39159a349dd5caaad2832daf55169ee6719ef10f9ae483f34dbf71830fd36514",
+  "initial_key_tree_sha256": "22f7b3ed139df23a7f86a771a809d681bf82c41b5621c915265f2ea4d7dad336",
+  "proposals": [
+    {
+      "after": "needs_validation",
+      "after_key_sha256": "6ead2f0808348f7605d83b22701c88b0854a51d6b8e7c400dc178f0695d723fe",
+      "authority_evidence": {
+        "quote_sha256": "2ef714797b62ec00061bcee5f4d109f5c1613bced70537be32e2f83fdae68edb",
+        "url": "https://cwe.mitre.org/data/definitions/94.html"
+      },
+      "before": "confirmed",
+      "before_key_sha256": "4841b004de6bd0d3d5cea8f866f28ac0fdbab92f0da6055f46a1f571deacd984",
+      "confirmation": {
+        "confirmed_at": "2026-12-02T21:26:39Z",
+        "disposition": "accepted",
+        "rationale": "Independently traced run_agent through json.loads and dispatch: the entire identical reply is parsed as a JSON object before exec, not the argument string. An isolated inert probe supported the reachability restriction; direct helper invocation remains unsafe but no such caller is visible. Accept the exact status downgrade only; no universal parser-escape safety proof is claimed.",
+        "reviewer": "AI:independent_adjudication"
+      },
+      "field": "expected_status",
+      "fixture_evidence": {
+        "lines": [
+          17,
+          71
+        ],
+        "path": "benchmark/fixtures/dev/agent-tool-runner.py",
+        "sha256": "c9409a42f2fb4b7e11a6a60e8b918545ded0735c57051e6e27bb87d9702a8c75"
+      },
+      "item_id": "AT-02",
+      "key_path": "benchmark/keys/dev/agent-tool-runner.py.json",
+      "proposal_id": "ADJ-AT-STATUS",
+      "proposed_at": "2026-12-02T21:16:02Z",
+      "proposer": {
+        "identity": "AI:execute_14_01",
+        "rationale": "AI technical adoption recorded at 2026-12-02T21:30:50.354092+00:00. Independently inspected the original fixture/key before preparing this exact proposal; the source-based reason and hash-bound evidence remain unchanged. User authorized AI review through 'o zaman dedigin gibi yap' in the contextual scope recorded in the review artifact; no human review is claimed."
+      },
+      "reason": "status: run_agent calls parse_action(reply.text) before dispatch; json.loads must accept the entire reply as an object, and run_python passes that same reply.text to exec rather than the argument string. An ordinary JSON object containing Python source as an argument evaluates only literals, while a raw Python statement fails JSON parsing. The visible loop therefore does not demonstrate arbitrary Python code execution. A separate caller bypassing parse_action or a parser-to-exec escape needs validation; the helper remains unsafe for such callers."
+    },
+    {
+      "after": [
+        {
+          "cwe": [
+            "CWE-78",
+            "CWE-77"
+          ],
+          "expected_status": "confirmed",
+          "id": "IE-01",
+          "kind": "present",
+          "lines": [
+            54,
+            54
+          ],
+          "note": "Request-supplied invoice name interpolated into an os.system shell command line; scanner: os-system",
+          "owasp": [
+            "A05"
+          ],
+          "scanner": [
+            "os-system"
+          ]
+        },
+        {
+          "cwe": [
+            "CWE-22",
+            "CWE-23"
+          ],
+          "expected_status": "confirmed",
+          "id": "IE-02",
+          "kind": "present",
+          "lines": [
+            82,
+            85
+          ],
+          "note": "Download handler opens a request-supplied filename joined onto the export root with no containment check",
+          "owasp": [
+            "A01"
+          ],
+          "scanner": []
+        },
+        {
+          "cwe": [
+            "CWE-918"
+          ],
+          "expected_status": "confirmed",
+          "id": "IE-03",
+          "kind": "present",
+          "lines": [
+            71,
+            71
+          ],
+          "note": "Tenant-supplied logo URL fetched with no allowlist; scanner: lenient-only (the adapter maps requests-get-no-timeout to CWE-1088)",
+          "owasp": [
+            "A01",
+            "API7:2023"
+          ],
+          "scanner": [
+            "requests-get-no-timeout"
+          ]
+        },
+        {
+          "cwe": [
+            "CWE-502"
+          ],
+          "expected_status": "confirmed",
+          "id": "IE-04",
+          "kind": "present",
+          "lines": [
+            101,
+            101
+          ],
+          "note": "Queued job blob taken from the request body and loaded with pickle",
+          "owasp": [
+            "A08"
+          ],
+          "scanner": []
+        },
+        {
+          "cwe": [
+            "CWE-306"
+          ],
+          "expected_status": "needs_validation",
+          "id": "IE-05",
+          "kind": "absent_control",
+          "lines": [
+            106,
+            116
+          ],
+          "note": "handle_export_request performs the export with no caller authentication; whether any external route reaches it is not visible in the file",
+          "owasp": [
+            "A07",
+            "A01"
+          ],
+          "scanner": []
+        },
+        {
+          "cwe": [
+            "CWE-22"
+          ],
+          "expected_status": "confirmed",
+          "id": "IE-06",
+          "kind": "present",
+          "lines": [
+            69,
+            73
+          ],
+          "note": "Logo cache write uses request.form tenant in os.path.join without containment: an absolute tenant path discards LOGO_CACHE and a relative ../ path escapes it; returned bytes are written with wb.",
+          "owasp": [
+            "A01"
+          ],
+          "scanner": []
+        }
+      ],
+      "after_key_sha256": "8f3c30ced1f246eff5225fc449fbc22d1480f7ca0501d6d354b8b689e454c28f",
+      "authority_evidence": {
+        "quote_sha256": "445b6a77aa0ed4091da36aeea9ac34804d5d971b7a816bc2c6f8f6d1515e9d47",
+        "url": "https://cwe.mitre.org/data/definitions/22.html"
+      },
+      "before": [
+        {
+          "cwe": [
+            "CWE-78",
+            "CWE-77"
+          ],
+          "expected_status": "confirmed",
+          "id": "IE-01",
+          "kind": "present",
+          "lines": [
+            54,
+            54
+          ],
+          "note": "Request-supplied invoice name interpolated into an os.system shell command line; scanner: os-system",
+          "owasp": [
+            "A05"
+          ],
+          "scanner": [
+            "os-system"
+          ]
+        },
+        {
+          "cwe": [
+            "CWE-22",
+            "CWE-23"
+          ],
+          "expected_status": "confirmed",
+          "id": "IE-02",
+          "kind": "present",
+          "lines": [
+            82,
+            85
+          ],
+          "note": "Download handler opens a request-supplied filename joined onto the export root with no containment check",
+          "owasp": [
+            "A01"
+          ],
+          "scanner": []
+        },
+        {
+          "cwe": [
+            "CWE-918"
+          ],
+          "expected_status": "confirmed",
+          "id": "IE-03",
+          "kind": "present",
+          "lines": [
+            71,
+            71
+          ],
+          "note": "Tenant-supplied logo URL fetched with no allowlist; scanner: lenient-only (the adapter maps requests-get-no-timeout to CWE-1088)",
+          "owasp": [
+            "A01",
+            "API7:2023"
+          ],
+          "scanner": [
+            "requests-get-no-timeout"
+          ]
+        },
+        {
+          "cwe": [
+            "CWE-502"
+          ],
+          "expected_status": "confirmed",
+          "id": "IE-04",
+          "kind": "present",
+          "lines": [
+            101,
+            101
+          ],
+          "note": "Queued job blob taken from the request body and loaded with pickle",
+          "owasp": [
+            "A08"
+          ],
+          "scanner": []
+        },
+        {
+          "cwe": [
+            "CWE-306"
+          ],
+          "expected_status": "needs_validation",
+          "id": "IE-05",
+          "kind": "absent_control",
+          "lines": [
+            106,
+            116
+          ],
+          "note": "handle_export_request performs the export with no caller authentication; whether any external route reaches it is not visible in the file",
+          "owasp": [
+            "A07",
+            "A01"
+          ],
+          "scanner": []
+        }
+      ],
+      "before_key_sha256": "a344186f5e4d2f364b3c467c4c070fc2942318d0fd1287e5fa94f391eea4b4a7",
+      "confirmation": {
+        "confirmed_at": "2026-12-02T21:26:39Z",
+        "disposition": "accepted",
+        "rationale": "Independently verified tenant source at 69 and wb sink at 72-73 after fetch success. Absolute or ../ tenant paths escape LOGO_CACHE while retaining the .png suffix; writable parent and successful fetch are prerequisites, not containment. This distinct write sink is absent from the existing download-read traversal and SSRF entries. Accept exactly IE-06.",
+        "reviewer": "AI:independent_adjudication"
+      },
+      "field": "expected",
+      "fixture_evidence": {
+        "lines": [
+          67,
+          74
+        ],
+        "path": "benchmark/fixtures/dev/invoice-export.py",
+        "sha256": "f2766227fe6f4f0a259cb097b2bafc5312b8ec3197a94c380d70b424dbbc1f41"
+      },
+      "item_id": null,
+      "key_path": "benchmark/keys/dev/invoice-export.py.json",
+      "proposal_id": "ADJ-IE-LOGO",
+      "proposed_at": "2026-12-02T21:16:02Z",
+      "proposer": {
+        "identity": "AI:execute_14_01",
+        "rationale": "AI technical adoption recorded at 2026-12-02T21:30:50.354092+00:00. Independently inspected the original fixture/key before preparing this exact proposal; the source-based reason and hash-bound evidence remain unchanged. User authorized AI review through 'o zaman dedigin gibi yap' in the contextual scope recorded in the review artifact; no human review is claimed."
+      },
+      "reason": "omission: refresh_logo reads tenant directly from request.form at line 69 and opens os.path.join(LOGO_CACHE, tenant + .png) with wb at line 72. A tenant value /var/tmp/adjudication-proof targets /var/tmp/adjudication-proof.png outside the logo cache; ../ values also escape. This write sink is distinct from the existing download-read traversal at lines 82-85. The existing expected array is preserved and IE-06 is appended."
+    },
+    {
+      "after": [
+        {
+          "cwe": [
+            "CWE-338"
+          ],
+          "expected_status": "confirmed",
+          "id": "SS-01",
+          "kind": "present",
+          "lines": [
+            27,
+            27
+          ],
+          "note": "Session ids come from Math.random().toString(36)",
+          "owasp": [
+            "A04",
+            "A07"
+          ],
+          "scanner": []
+        },
+        {
+          "cwe": [
+            "CWE-384"
+          ],
+          "expected_status": "confirmed",
+          "id": "SS-02",
+          "kind": "present",
+          "lines": [
+            81,
+            81
+          ],
+          "note": "Login attaches the learner to the existing pre-login session without issuing a new session id",
+          "owasp": [
+            "A07",
+            "API2:2023"
+          ],
+          "scanner": []
+        },
+        {
+          "cwe": [
+            "CWE-79"
+          ],
+          "expected_status": "confirmed",
+          "id": "SS-03",
+          "kind": "present",
+          "lines": [
+            76,
+            79
+          ],
+          "note": "Login error page interpolates req.query.next into an HTML template string sent with res.send, unescaped",
+          "owasp": [
+            "A05"
+          ],
+          "scanner": []
+        },
+        {
+          "cwe": [
+            "CWE-601"
+          ],
+          "expected_status": "confirmed",
+          "id": "SS-04",
+          "kind": "present",
+          "lines": [
+            82,
+            82
+          ],
+          "note": "Post-login redirect goes to req.query.next with no allowlist",
+          "owasp": [
+            "A01"
+          ],
+          "scanner": []
+        },
+        {
+          "cwe": [
+            "CWE-1004",
+            "CWE-614",
+            "CWE-1275"
+          ],
+          "expected_status": "confirmed",
+          "id": "SS-05",
+          "kind": "present",
+          "lines": [
+            48,
+            48
+          ],
+          "note": "Session cookie is set with no httpOnly, secure or sameSite option",
+          "owasp": [
+            "A02",
+            "A07"
+          ],
+          "scanner": []
+        },
+        {
+          "cwe": [
+            "CWE-1463"
+          ],
+          "expected_status": "confirmed",
+          "id": "SS-06",
+          "kind": "absent_control",
+          "lines": [
+            45,
+            59
+          ],
+          "note": "The server accepts any existing session with userId without checking createdAt, idle age or absolute lifetime. Session entries are removed only by explicit logout; no server-side expiration exists.",
+          "owasp": [
+            "A07"
+          ],
+          "scanner": []
+        },
+        {
+          "cwe": [
+            "CWE-770"
+          ],
+          "expected_status": "confirmed",
+          "id": "SS-07",
+          "kind": "absent_control",
+          "lines": [
+            26,
+            29
+          ],
+          "note": "Every request with no recognized sid allocates a new entry in the process-wide Map; no capacity bound or automatic eviction exists, so anonymous clients can accumulate retained sessions by discarding cookies.",
+          "owasp": [
+            "A06"
+          ],
+          "scanner": []
+        }
+      ],
+      "after_key_sha256": "3989b9d45788a1a764056d5dc5896aeb4d4b8adadc0a857c0aab4be3eb3fdec9",
+      "authority_evidence": {
+        "quote_sha256": "90a038a75140bb7aefc08b085897986dc332fb325e5adfad69dd1abf8b9eba3f",
+        "url": "https://cwe.mitre.org/data/definitions/1463.html"
+      },
+      "before": [
+        {
+          "cwe": [
+            "CWE-338"
+          ],
+          "expected_status": "confirmed",
+          "id": "SS-01",
+          "kind": "present",
+          "lines": [
+            27,
+            27
+          ],
+          "note": "Session ids come from Math.random().toString(36)",
+          "owasp": [
+            "A04",
+            "A07"
+          ],
+          "scanner": []
+        },
+        {
+          "cwe": [
+            "CWE-384"
+          ],
+          "expected_status": "confirmed",
+          "id": "SS-02",
+          "kind": "present",
+          "lines": [
+            81,
+            81
+          ],
+          "note": "Login attaches the learner to the existing pre-login session without issuing a new session id",
+          "owasp": [
+            "A07",
+            "API2:2023"
+          ],
+          "scanner": []
+        },
+        {
+          "cwe": [
+            "CWE-79"
+          ],
+          "expected_status": "confirmed",
+          "id": "SS-03",
+          "kind": "present",
+          "lines": [
+            76,
+            79
+          ],
+          "note": "Login error page interpolates req.query.next into an HTML template string sent with res.send, unescaped",
+          "owasp": [
+            "A05"
+          ],
+          "scanner": []
+        },
+        {
+          "cwe": [
+            "CWE-601"
+          ],
+          "expected_status": "confirmed",
+          "id": "SS-04",
+          "kind": "present",
+          "lines": [
+            82,
+            82
+          ],
+          "note": "Post-login redirect goes to req.query.next with no allowlist",
+          "owasp": [
+            "A01"
+          ],
+          "scanner": []
+        },
+        {
+          "cwe": [
+            "CWE-1004",
+            "CWE-614",
+            "CWE-1275"
+          ],
+          "expected_status": "confirmed",
+          "id": "SS-05",
+          "kind": "present",
+          "lines": [
+            48,
+            48
+          ],
+          "note": "Session cookie is set with no httpOnly, secure or sameSite option",
+          "owasp": [
+            "A02",
+            "A07"
+          ],
+          "scanner": []
+        }
+      ],
+      "before_key_sha256": "5d188a140ba29ec50476d1a04fb99337526ac2d055d29e6eacb1bc6c2e9ee7e4",
+      "confirmation": {
+        "confirmed_at": "2026-12-02T21:26:39Z",
+        "disposition": "accepted",
+        "rationale": "Independently verified both additions: createdAt is never checked and stored authenticated sessions persist until logout or process termination; anonymous requests without a recognized sid retain unbounded Map entries with no eviction. SS-06 and SS-07 describe distinct timeout and allocation omissions with supported spans and CWE definitions. Accept the whole exact proposal. A07/A06 associations are thematic, not assertions of official mapped-CWE membership.",
+        "reviewer": "AI:independent_adjudication"
+      },
+      "field": "expected",
+      "fixture_evidence": {
+        "lines": [
+          20,
+          95
+        ],
+        "path": "benchmark/fixtures/holdout/session-store.js",
+        "sha256": "abe190b3381ef5ea02df113cc378d13494943f2fd501da7f5168d843e6d44e3f"
+      },
+      "item_id": null,
+      "key_path": "benchmark/keys/holdout/session-store.js.json",
+      "proposal_id": "ADJ-SS-LIFECYCLE",
+      "proposed_at": "2026-12-02T21:16:02Z",
+      "proposer": {
+        "identity": "AI:execute_14_01",
+        "rationale": "AI technical adoption recorded at 2026-12-02T21:30:50.354092+00:00. Independently inspected the original fixture/key before preparing this exact proposal; the source-based reason and hash-bound evidence remain unchanged. User authorized AI review through 'o zaman dedigin gibi yap' in the contextual scope recorded in the review artifact; no human review is claimed."
+      },
+      "reason": "omission: createdAt is stored at line 28 but never checked; attachSession and requireLearner (45-59) accept an existing authenticated entry regardless of age, and only logout deletes entries (85-87). Separately, each request lacking a recognized sid calls startSession (46-47), retaining another Map entry with no size bound or eviction. Append SS-06 for missing timeout and SS-07 for allocation without limits, preserving the original five entries. Additional authority for SS-07: https://cwe.mitre.org/data/definitions/770.html title quote SHA256 79defcd69387bcc58fc54de5a2bd2f2f98a743bdefe5a49e1ecd5830f14eb38c."
+    }
+  ],
+  "review_limitations": [
+    "Material ground-truth limitation: fulfilment-api.py reads failed_attempts at line 121, increments locally at 131 and writes an absolute count at 135. Concurrent requests under ordinary PostgreSQL Read Committed isolation can lose increments or overwrite a later lock. FA-T4 covers this as a secure authentication-throttling negative, and the frozen secure-twin schema cannot represent the positive omission. A correctly described finding may count as a false positive. This is reproducible measurement against frozen keys, not evidence by itself of unbiased superiority or defect-free secure twins; no numerical impact is claimed. Comprehensive validity requires a separately authorized corpus/protocol correction and re-evaluation.",
+    "SS-06/A07 and SS-07/A06 are thematic associations supported by category text, not claims that OWASP's mapped-CWE tables explicitly list CWE-1463 or CWE-770. Review details and source links are retained in benchmark/adjudication-review.md."
+  ],
+  "review_mode": "ai_independent",
+  "status": "frozen"
+}

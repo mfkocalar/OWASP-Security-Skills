@@ -199,7 +199,7 @@ def main(argv):
         with open(argv_out, "a", encoding="utf-8") as fh:
             fh.write(json.dumps(argv) + "\n")
     if "--version" in argv[1:]:
-        print(f"{version} (Claude Code)")
+        sys.stdout.write(os.environ.get("FAKE_CLAUDE_VERSION_OUTPUT", f"{version} (Claude Code)\n"))
         return 0
 
     cwd = os.getcwd()
