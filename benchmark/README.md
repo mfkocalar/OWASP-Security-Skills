@@ -219,6 +219,46 @@ contain a circular `protocol_freeze_commit` field. Changing the approved bundle
 after baseline begins requires a versioned protocol and rerun/rescore, not an
 in-place edit. Phase 16 must reuse the comparison pins.
 
+## Adjudication review provenance
+
+The immutable pre-adjudication snapshot preserves the original key tree and
+scores. Corrections require source evidence, guarded before values/hashes and a
+separate reviewer disposition; ambiguous cases remain unchanged. Review may not
+use agreement with an output or metric improvement as evidence.
+
+Ledger version 1 retains the original human-review format. Version 2 requires
+the additional closed fields `"review_mode": "ai_independent"` and
+`"review_limitations": [...]` (at most ten nonempty, control-free strings of
+at most 2,000 characters), explicitly
+identifying both review passes as AI technical review. Record distinct agent
+identities and their actual evidence rationales; these are not human approvals.
+The validator rejects normalized self-confirmation (including self-rejection),
+missing review, stale evidence and unsupported fields in both formats. It does
+not authenticate identities or prove that a reviewer acted independently.
+Final JSON and Markdown generated from version 2 disclose that no human review
+is claimed and include the recorded limitations; pre-snapshot generation is unchanged.
+
+For this campaign, the user authorized independent AI review instead of the
+original two-human requirement, applying only clearly evidenced corrections.
+This changes review provenance, not the frozen experiment or final-freeze
+approval. A clean ledger does not resolve defects that the frozen key schema
+cannot represent: secure twins still require `expected: []`. Such limitations
+must be disclosed before any bounded reproducibility publication; comprehensive
+benchmark-validity claims require separately authorized correction and re-evaluation.
+
+**Material ground-truth limitation:** `fulfilment-api.py` reads a login failure
+counter, increments it locally, then writes an absolute value (lines 121, 131,
+135). Concurrent attempts under ordinary PostgreSQL Read Committed isolation
+can lose increments or overwrite a later lock. FA-T4 nevertheless treats this
+span as a secure authentication-throttling negative, and the frozen secure-twin
+schema cannot represent a positive omission. A correctly described finding may
+therefore count as a false positive. This campaign measures reproducibility
+against the frozen keys; it cannot alone establish unbiased superiority or
+defect-free secure twins. No numerical effect is asserted. The independent
+source review and its qualifications are retained in `adjudication-review.md`.
+SS-06/A07 and SS-07/A06 are thematic associations supported by category text,
+not claims of official direct membership in OWASP's mapped-CWE tables.
+
 ## Checking fixtures and keys
 
 ```

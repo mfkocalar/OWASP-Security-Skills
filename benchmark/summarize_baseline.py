@@ -162,12 +162,15 @@ def build_summary(protocol, index, attempts, keys, stage="pre", *, adjudication=
                "The holdout is public, not secret: it guards against tuning, not prior model exposure.",
                "Pilot observations are cost-only and excluded from every baseline metric.",
                "A later key correction invalidates comparison until a formal rescore or rerun is recorded."])
+    if stage == "final" and adjudication.get("review_mode") == "ai_independent":
+        result["notes"].append("Independent AI technical adjudication; no human review is claimed.")
+        result["notes"].extend(adjudication["review_limitations"])
     campaign.closed(result, SUMMARY_FIELDS, "summary")
     return result
 
 
 def render_results(summary):
-    """Render only aggregate fields; all user/model prose is excluded structurally."""
+    """Render aggregates and explicit review limitations, never raw finding/transcript prose."""
     campaign.closed(summary, SUMMARY_FIELDS, "summary")
     require(summary["headline_split"] == "holdout", "holdout must be headline")
     out = ["# Benchmark results", "", f"Baseline SHA: {summary['baseline_sha']}", "",
@@ -268,8 +271,8 @@ def initial_key_bytes(protocol, root):
             for p in protocol["ordered_fixtures"]}
 
 
-def human_text(value):
-    """Require a recorded human identity/rationale, without claiming to authenticate it."""
+def review_text(value):
+    """Require bounded reviewer text, without authenticating identity or independence."""
     return isinstance(value, str) and 1 <= len(value.strip()) <= 2000 and not any(ord(c) < 32 for c in value)
 
 
@@ -304,7 +307,7 @@ def validate_evidence(proposal, pin, root):
             r"https://(?:owasp\.org/|cwe\.mitre\.org/|github\.com/OWASP/|raw\.githubusercontent\.com/OWASP/)[^\s]+", authority["url"])
                 and campaign.valid_hash(authority["quote_sha256"]), "invalid authority evidence")
     reason = proposal["reason"]
-    require(human_text(reason) and re.match(r"^(span|code|status|omission):\s*\S", reason), "objective correction reason required")
+    require(review_text(reason) and re.match(r"^(span|code|status|omission):\s*\S", reason), "objective correction reason required")
     require(re.search(r"\b(model|claude|chatgpt|recall|precision|score|agreement|disagreement)\b", reason, re.I) is None,
             "model/metric opinion is not adjudication evidence")
 
@@ -330,10 +333,17 @@ def proposal_target(key, proposal):
 
 
 def validate_adjudication(ledger, protocol, root, *, initial_bytes=None, require_reviewed=False):
-    """Replay confirmed changes against original bytes; identity claims remain human-reviewed."""
+    """Replay confirmed changes with explicit AI provenance or the legacy human format."""
     try:
-        campaign.closed(ledger, LEDGER_FIELDS, "adjudication ledger")
-        require(type(ledger["adjudication_version"]) is int and ledger["adjudication_version"] == 1, "invalid ledger version")
+        require(isinstance(ledger, dict), "invalid adjudication ledger")
+        version = ledger.get("adjudication_version")
+        require(type(version) is int and version in (1, 2), "invalid ledger version")
+        campaign.closed(ledger, LEDGER_FIELDS + (["review_mode", "review_limitations"] if version == 2 else []), "adjudication ledger")
+        if version == 2:
+            require(ledger["review_mode"] == "ai_independent", "invalid AI review mode")
+            limitations = ledger["review_limitations"]
+            require(isinstance(limitations, list) and len(limitations) <= 10 and
+                    all(review_text(value) for value in limitations), "invalid review limitations")
         require(ledger["status"] in ("draft", "reviewed", "frozen"), "invalid ledger status")
         require(ledger["initial_key_tree_sha256"] == protocol["initial_key_tree_sha256"], "initial key tree mismatch")
         require(isinstance(ledger["proposals"], list), "invalid proposal list")
@@ -368,13 +378,13 @@ def validate_adjudication(ledger, protocol, root, *, initial_bytes=None, require
                     proposal["before_key_sha256"] == campaign.sha256(originals[name]), "stale before value/hash")
             proposer, confirmation = proposal["proposer"], proposal["confirmation"]
             if proposer is not None:
-                campaign.closed(proposer, ("identity", "rationale"), "human proposer")
-                require(human_text(proposer["identity"]) and human_text(proposer["rationale"]), "missing human proposal identity/rationale")
+                campaign.closed(proposer, ("identity", "rationale"), "proposer")
+                require(review_text(proposer["identity"]) and review_text(proposer["rationale"]), "missing proposal identity/rationale")
             if confirmation is None:
                 require(not require_reviewed and ledger["status"] == "draft" and proposal["after_key_sha256"] is None, "unconfirmed proposal")
                 continue
             campaign.closed(confirmation, ("reviewer", "disposition", "rationale", "confirmed_at"), "confirmation")
-            require(proposer is not None and human_text(confirmation["reviewer"]) and human_text(confirmation["rationale"]), "human confirmation required")
+            require(proposer is not None and review_text(confirmation["reviewer"]) and review_text(confirmation["rationale"]), "independent confirmation required")
             normalize = lambda s: " ".join(s.casefold().split())
             require(normalize(proposer["identity"]) != normalize(confirmation["reviewer"]), "proposer cannot confirm or reject own proposal")
             require(confirmation["disposition"] in ("accepted", "rejected") and timestamp(confirmation["confirmed_at"]) >= proposed_at,
