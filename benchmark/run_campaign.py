@@ -2,14 +2,18 @@
 """Pinned, append-only baseline campaigns. Stdlib only; raw evidence stays private."""
 from __future__ import annotations
 
+import argparse
+import contextlib
 import hashlib
 import importlib.util
+import io
 import json
 import math
 import os
 import re
 import sys
 import tempfile
+from decimal import Decimal, ROUND_CEILING
 from pathlib import Path, PurePosixPath
 
 sys.dont_write_bytecode = True
@@ -24,6 +28,11 @@ INDEX_FIELDS = "campaign_index_version campaign_id protocol_sha256 protocol_free
 EVENT_FIELDS = ("sequence fixture run_id manifest_path manifest_sha256 run_record_path run_record_sha256 "
                 "valid invalid_reasons accepted_ordinal actual_cost_usd budget_debit_usd").split()
 SAFE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,180}\Z")
+BASELINE_SHA = "5c7f05e6b3f06269ab211364ac181c0ec7c38476"
+PILOT_FIXTURES = ("orders-api.py", "storefront-deployment.yaml", "agent-tool-runner.py")
+PILOT_FIELDS = ("pilot_summary_version status maximum_authorized_usd per_attempt_cap_usd model_requested "
+    "model_resolved cli_version_full attempts highest_valid_cost_usd per_run_cap_usd cap_rounding_usd "
+    "invalid_reserve total_ceiling_usd").split()
 
 
 class ProtocolError(ValueError):
@@ -80,8 +89,10 @@ def bounded_bytes(path):
 def read_json(path):
     """Reject duplicates, NaN, infinity, excess nesting and malformed UTF-8."""
     try:
-        return json.loads(bounded_bytes(path), object_pairs_hook=score._no_dupes,
+        data = json.loads(bounded_bytes(path), object_pairs_hook=score._no_dupes,
                           parse_constant=score._no_const)
+        json.dumps(data, allow_nan=False)  # also rejects overflowed numeric literals such as 1e999
+        return data
     except (ValueError, UnicodeError, RecursionError) as exc:
         raise ProtocolError("invalid JSON input") from exc
 
@@ -252,7 +263,8 @@ def read_pair(protocol, manifest_path, root):
     else:
         require(record["findings"] is None and bool(record["invalid_reasons"]), "invalid attempt has findings/no reason")
     for reason in record["invalid_reasons"]:
-        require(isinstance(reason, str) and re.fullmatch(r"[a-z0-9:_-]{1,120}", reason), "unsafe invalid reason")
+        require(isinstance(reason, str) and 0 < len(reason) <= 1000 and
+                reason.startswith(runner.INVALID_PREFIXES), "invalid reason taxonomy")
     cost = manifest["total_cost_usd"]
     if cost is not None:
         money(cost)
@@ -270,12 +282,15 @@ def rebuild_campaign_state(protocol, index, root):
     """Re-derive counts from validated siblings and reject altered or reordered events."""
     validate_protocol(protocol)
     closed(index, INDEX_FIELDS, "campaign index")
+    require(type(index["campaign_index_version"]) is int and index["campaign_index_version"] == 1 and
+            index["campaign_id"] == "baseline" and valid_hash(index["protocol_freeze_commit"], 40), "invalid campaign identity")
     require(index["protocol_sha256"] == sha256(canonical(protocol)), "index protocol hash mismatch")
     require(isinstance(index["events"], list), "invalid event list")
     state = {"accepted": {p["fixture"]: 0 for p in protocol["ordered_fixtures"]}, "invalid": 0,
              "attempts": 0, "debit": 0.0, "records": [], "manifests": []}
     seen = set()
     for event in index["events"]:
+        require(may_launch(protocol, state)[0], "event exceeds campaign limits")
         closed(event, EVENT_FIELDS, "event")
         require(event["sequence"] == state["attempts"] + 1 and type(event["sequence"]) is int, "sequence mismatch")
         require(event["run_id"] not in seen and event["fixture"] == next_fixture(protocol, state), "duplicate or out-of-order attempt")
@@ -290,7 +305,7 @@ def rebuild_campaign_state(protocol, index, root):
         seen.add(record["run_id"])
         state["attempts"] += 1
         state["invalid"] += not record["valid"]
-        state["debit"] += debit
+        state["debit"] = float(Decimal(str(state["debit"])) + Decimal(str(debit)))
         state["accepted"][record["fixture"]] += record["valid"]
         state["records"].append(record)
         state["manifests"].append(manifest)
@@ -311,3 +326,364 @@ def append_attempt(protocol, index, manifest_path, root):
     rebuild_campaign_state(protocol, candidate, root)
     index["events"].append(event)
     return event
+
+
+def may_launch(protocol, state):
+    """Reserve one full cap before launch; unknown actual cost has already been debited."""
+    if next_fixture(protocol, state) is None:
+        return False, "complete"
+    if state["invalid"] >= protocol["invalid_reserve"]:
+        return False, "invalid-reserve-exhausted"
+    if state["attempts"] >= protocol["max_attempts"]:
+        return False, "attempt-limit-exhausted"
+    if Decimal(str(state["debit"])) + Decimal(str(protocol["per_run_cap_usd"])) > Decimal(str(protocol["total_ceiling_usd"])):
+        return False, "campaign-budget-exhausted"
+    return True, None
+
+
+def git_value(root, *args, binary=False):
+    """Read Git with list argv and fail closed on missing history."""
+    done = runner._git(root, *args, text=not binary)
+    require(done.returncode == 0, "Git provenance is unavailable")
+    return done.stdout if binary else done.stdout.strip()
+
+
+def committed_file(root, relative):
+    """Return the reachable last-change commit only when working bytes equal HEAD."""
+    path = confined(root, relative)
+    data = bounded_bytes(path)
+    require(data == git_value(root, "show", f"HEAD:{relative}", binary=True), "uncommitted pin input")
+    commit = git_value(root, "log", "-1", "--format=%H", "--", relative)
+    require(valid_hash(commit, 40), "missing pin commit")
+    return commit
+
+
+def fixture_pins(root):
+    """Inventory fixture/key pairs deterministically, without importing fixture code."""
+    pins = []
+    for split in ("dev", "holdout"):
+        directory = confined(root, f"benchmark/fixtures/{split}")
+        for path in sorted(directory.iterdir()):
+            if not path.is_file():
+                continue
+            require(SAFE_NAME.fullmatch(path.name), "invalid fixture name")
+            key_rel = f"benchmark/keys/{split}/{path.name}.json"
+            key_path = confined(root, key_rel)
+            key = read_json(key_path)
+            fixture_hash = sha256(bounded_bytes(path))
+            require(key.get("fixture") == path.name and key.get("split") == split and
+                    key.get("fixture_sha256") == fixture_hash, "fixture/key identity mismatch")
+            pins.append(dict(fixture=path.name, split=split, fixture_sha256=fixture_hash,
+                             key_path=key_rel, key_sha256=sha256(bounded_bytes(key_path))))
+    require(pins, "empty fixture inventory")
+    return pins
+
+
+def runtime_pins(protocol, root, claude_bin):
+    """Observe every frozen input afresh immediately before each launch."""
+    runner.validate_sha(root, protocol["baseline_sha"])
+    runner_rel = "benchmark/run_headless.py"
+    return dict(baseline_sha=protocol["baseline_sha"], runner_commit=committed_file(root, runner_rel),
+        runner_sha256=sha256(bounded_bytes(confined(root, runner_rel))),
+        wrapper_sha256=sha256(bounded_bytes(confined(root, "benchmark/prompts/harness-wrapper.md"))),
+        cli_version_full=runner.claude_version(claude_bin), model_requested=exact_model(protocol["model_requested"]),
+        model_resolved=protocol["model_resolved"], ordered_fixtures=fixture_pins(root),
+        initial_key_tree_sha256=key_tree_hash(confined(root, "benchmark/keys")))
+
+
+def preflight(protocol, root, claude_bin="claude"):
+    """No mismatch can reach the paid-attempt primitive."""
+    validate_protocol(protocol)
+    facts = runtime_pins(protocol, root, claude_bin)
+    for field, value in facts.items():
+        require(value == protocol[field], f"frozen pin mismatch: {field}")
+    require(set(facts) == {"baseline_sha", "runner_commit", "runner_sha256", "wrapper_sha256",
+            "cli_version_full", "model_requested", "model_resolved", "ordered_fixtures", "initial_key_tree_sha256"},
+            "incomplete runtime pin observation")
+    return facts
+
+
+def invoke_runner(argv):
+    """One paid primitive only; capture its tiny result, never the private stream."""
+    output = io.StringIO()
+    with contextlib.redirect_stdout(output):
+        code = runner.main(argv)
+    lines = output.getvalue().splitlines()
+    require(code in (0, 1) and lines, "runner did not produce retained evidence; inspect before retrying")
+    try:
+        result = json.loads(lines[-1])
+        require(isinstance(result, dict) and isinstance(result.get("run_dir"), str), "missing retained run path")
+        return Path(result["run_dir"]) / "manifest.json"
+    except (ValueError, KeyError) as exc:
+        raise ProtocolError("runner result is malformed; inspect before retrying") from exc
+
+
+def run_attempt(protocol, index, root, claude_bin="claude"):
+    """Launch only after pin/budget checks; accept only after sibling verification."""
+    state = rebuild_campaign_state(protocol, index, root)
+    preflight(protocol, root, claude_bin)
+    allowed, reason = may_launch(protocol, state)
+    require(allowed, reason or "launch refused")
+    fixture = next_fixture(protocol, state)
+    pin = next(p for p in protocol["ordered_fixtures"] if p["fixture"] == fixture)
+    path = invoke_runner(["--repo", str(root), "--sha", protocol["baseline_sha"],
+        "--fixture", str(confined(root, f"benchmark/fixtures/{pin['split']}/{fixture}")),
+        "--model", protocol["model_requested"], "--max-budget-usd", str(protocol["per_run_cap_usd"]),
+        "--claude-bin", claude_bin, "--out", str(confined(root, protocol["baseline_output_root"])), "--mode", "project"])
+    return append_attempt(protocol, index, path, root)
+
+
+def recover_unindexed(protocol, index, root):
+    """Reconcile a single interrupted index write; ambiguous/missing evidence halts."""
+    base = confined(root, protocol["baseline_output_root"]) / "project"
+    if not base.exists():
+        return False
+    known = {e["run_id"] for e in index["events"]}
+    extras = [p for p in base.iterdir() if p.name not in known]
+    require(len(extras) <= 1, "multiple unindexed attempts; manual reconciliation required")
+    if extras:
+        require(extras[0].is_dir() and not extras[0].is_symlink(), "invalid unindexed run directory")
+        append_attempt(protocol, index, extras[0] / "manifest.json", root)
+        return True
+    return False
+
+
+def validate_pilot_selection(model, cli_version, consent, dry_run=False):
+    """Consent is exact, has no default, and is separate from general phase approval."""
+    exact_model(model)
+    require(isinstance(cli_version, str) and runner.claude_version_token(cli_version) is not None, "full consent-time CLI output required")
+    require(dry_run or consent == f"authorize pilot model {model} ceiling USD 1.50", "exact pilot model and USD 1.50 consent required")
+    return model
+
+
+def prospective_key_set(keys_root, tolerance):
+    """The dry-run and real freeze share the exact same prospective bytes."""
+    doc = read_json(Path(keys_root) / "key-set.json")
+    require(not score._key_set_problems(doc), "invalid key-set metadata")
+    doc.update(tolerance=tolerance, tolerance_status="frozen",
+               note=f"Frozen primary line tolerance {tolerance}; sensitivity 0,3,5,10 is diagnostic only.")
+    return canonical(doc)
+
+
+def pilot_limits(costs):
+    """Decimal ceiling avoids a float rounding accident changing the approved budget."""
+    for cost in costs:
+        money(cost)
+    cap = (max(Decimal(str(c)) for c in costs) * Decimal("1.5") / Decimal("0.10")).to_integral_value(rounding=ROUND_CEILING) * Decimal("0.10")
+    require(cap > 0, "zero-cost pilot cannot establish a positive cap")
+    return float(cap), float(cap * 54)
+
+
+def validate_pilot_summary(doc):
+    """Pilot artifacts are cost-only, exactly three, and never baseline observations."""
+    closed(doc, PILOT_FIELDS, "pilot summary")
+    require(type(doc["pilot_summary_version"]) is int and doc["pilot_summary_version"] == 1 and
+            doc["status"] == "cost-only-excluded-from-baseline", "invalid pilot status")
+    validate_pilot_selection(doc["model_requested"], doc["cli_version_full"], None, dry_run=True)
+    require(doc["model_requested"] == doc["model_resolved"], "pilot model mismatch")
+    require(doc["maximum_authorized_usd"] == 1.5 and doc["per_attempt_cap_usd"] == 0.5 and
+            doc["cap_rounding_usd"] == 0.1 and doc["invalid_reserve"] == 9, "pilot limit mismatch")
+    attempts = doc["attempts"]
+    require(isinstance(attempts, list) and len(attempts) == 3, "pilot needs exactly three attempts")
+    for attempt in attempts:
+        closed(attempt, "fixture run_id manifest_path manifest_sha256 actual_cost_usd".split(), "pilot attempt")
+        require(valid_hash(attempt["manifest_sha256"]), "invalid pilot manifest hash")
+        relative_path(attempt["manifest_path"])
+        require(SAFE_NAME.fullmatch(attempt["run_id"]), "invalid pilot run ID")
+        money(attempt["actual_cost_usd"])
+        require(attempt["actual_cost_usd"] <= 0.5, "pilot attempt exceeds cap")
+    require([a["fixture"] for a in attempts] == list(PILOT_FIXTURES) and len({a["run_id"] for a in attempts}) == 3,
+            "pilot fixture set/order mismatch")
+    costs = [a["actual_cost_usd"] for a in attempts]
+    cap, ceiling = pilot_limits(costs)
+    require(sum(costs) <= 1.5 and doc["highest_valid_cost_usd"] == max(costs) and
+            doc["per_run_cap_usd"] == cap and doc["total_ceiling_usd"] == ceiling, "pilot calculation mismatch")
+    return doc
+
+
+def pilot_pairs(root, pilot_root, selection):
+    """Inspect only direct pilot attempt directories, never a shared raw parent."""
+    base = confined(root, pilot_root)
+    project = base / "project"
+    if not project.exists():
+        return []
+    pairs = []
+    protocol = dict(selection["pins"], protocol_version=1, status="frozen", pilot_summary_sha256="0" * 64,
+        k=1, primary_tolerance=0, tolerance_sweep=[0, 3, 5, 10], per_run_cap_usd=0.5,
+        cap_rounding_usd=0.1, accepted_target=len(selection["pins"]["ordered_fixtures"]), invalid_reserve=9,
+        max_attempts=len(selection["pins"]["ordered_fixtures"]) + 9,
+        total_ceiling_usd=(len(selection["pins"]["ordered_fixtures"]) + 9) * 0.5,
+        pilot_output_root="benchmark/results/raw/baseline", baseline_output_root=pilot_root)
+    for directory in sorted(project.iterdir()):
+        require(directory.is_dir() and not directory.is_symlink(), "unexpected pilot evidence")
+        manifest, record, paths = read_pair(protocol, directory / "manifest.json", root)
+        require(record["valid"] and manifest["total_cost_usd"] is not None, "invalid or unknown-cost pilot; new decision required")
+        require(manifest["fixture"] in PILOT_FIXTURES and manifest["total_cost_usd"] <= 0.5, "pilot fixture/cap mismatch")
+        pairs.append((manifest, record, paths))
+    require(len({m["fixture"] for m, _, _ in pairs}) == len(pairs) and len(pairs) <= 3, "duplicate/excess pilot attempts")
+    require(sum(m["total_cost_usd"] for m, _, _ in pairs) <= 1.5, "pilot ceiling exceeded")
+    return pairs
+
+
+def load_pilot_selection(root, pilot_root):
+    """Retain the consent-time runtime pins outside the public summary."""
+    selection = read_json(confined(root, pilot_root + "/pilot-selection.json"))
+    closed(selection, ("model", "cli_version_full", "consent", "pins"), "pilot selection")
+    validate_pilot_selection(selection["model"], selection["cli_version_full"], selection["consent"])
+    require(selection["pins"].get("model_requested") == selection["model"] and
+            selection["pins"].get("cli_version_full") == selection["cli_version_full"], "selection pin mismatch")
+    return selection
+
+
+def freeze_candidate(root, pilot_path, baseline_sha, k, tolerance, sweep, claude_bin, dry_run):
+    """Compute approved candidate bytes without writing or creating baseline evidence."""
+    pilot = validate_pilot_summary(read_json(pilot_path))
+    pilot_rel = Path(pilot_path).resolve().relative_to(Path(root).resolve()).as_posix()
+    committed_file(root, pilot_rel)
+    require(k == 3 and tolerance == 0 and sweep == [0, 3, 5, 10], "Phase 14 requires k=3 and exact-line primary")
+    require(baseline_sha == BASELINE_SHA, "Phase 11 baseline SHA required")
+    proto_seed = dict(baseline_sha=baseline_sha, model_requested=pilot["model_requested"], model_resolved=pilot["model_resolved"])
+    pins = runtime_pins(proto_seed, root, claude_bin)
+    require(len(pins["ordered_fixtures"]) == 15 and pins["cli_version_full"] == pilot["cli_version_full"], "pilot/runtime mismatch")
+    selection = load_pilot_selection(root, "benchmark/results/raw/pilot")
+    require(all(pins[f] == selection["pins"][f] for f in pins if f != "initial_key_tree_sha256"), "pilot pins changed")
+    pairs = pilot_pairs(root, "benchmark/results/raw/pilot", selection)
+    require(len(pairs) == 3, "missing pilot evidence")
+    by_id = {m["run_id"]: (m, paths) for m, _, paths in pairs}
+    for item in pilot["attempts"]:
+        require(item["run_id"] in by_id, "pilot record absent")
+        m, paths = by_id[item["run_id"]]
+        require(item["manifest_path"] == paths["manifest_path"] and item["manifest_sha256"] == paths["manifest_sha256"] and
+                item["actual_cost_usd"] == m["total_cost_usd"], "pilot summary/evidence mismatch")
+    keys_root = confined(root, "benchmark/keys")
+    prospective = prospective_key_set(keys_root, tolerance)
+    if not dry_run:
+        require(bounded_bytes(keys_root / "key-set.json") == prospective, "write prospective frozen key-set bytes before freeze")
+    pins["initial_key_tree_sha256"] = key_tree_hash(keys_root, {"key-set.json": prospective})
+    protocol = dict(pins, protocol_version=1, status="frozen", pilot_summary_sha256=sha256(bounded_bytes(pilot_path)),
+        k=k, primary_tolerance=tolerance, tolerance_sweep=sweep, per_run_cap_usd=pilot["per_run_cap_usd"],
+        cap_rounding_usd=0.1, accepted_target=45, invalid_reserve=9, max_attempts=54,
+        total_ceiling_usd=pilot["total_ceiling_usd"], pilot_output_root="benchmark/results/raw/pilot",
+        baseline_output_root="benchmark/results/raw/baseline")
+    return validate_protocol(protocol)
+
+
+def _pilot(args, root):
+    """At most three authorized attempts; an invalid attempt blocks all automatic retries."""
+    validate_pilot_selection(args.model, args.cli_version_full, args.consent, args.dry_run)
+    require(runner.claude_version(args.claude_bin) == args.cli_version_full, "consent-time CLI version changed")
+    require(args.max_budget_usd == 0.5, "pilot per-attempt cap must be USD 0.50")
+    require(args.fixture is None or Path(args.fixture).name in PILOT_FIXTURES, "pilot fixture not authorized")
+    pilot_root = args.out or "benchmark/results/raw/pilot"
+    require(pilot_root == "benchmark/results/raw/pilot", "pilot output root is fixed")
+    if args.dry_run:
+        return dict(model=args.model, cli_version_full=args.cli_version_full, maximum_authorized_usd=1.5,
+                    per_attempt_cap_usd=0.5, fixtures=[f"benchmark/fixtures/dev/{n}" for n in PILOT_FIXTURES])
+    seed = dict(baseline_sha=args.baseline_sha, model_requested=args.model, model_resolved=args.model)
+    require(args.baseline_sha == BASELINE_SHA, "pilot baseline SHA mismatch")
+    pins = runtime_pins(seed, root, args.claude_bin)
+    selection = dict(model=args.model, cli_version_full=args.cli_version_full, consent=args.consent, pins=pins)
+    selection_path = confined(root, pilot_root + "/pilot-selection.json")
+    if selection_path.exists():
+        require(load_pilot_selection(root, pilot_root) == selection, "pilot selection/pins changed")
+    else:
+        require(not selection_path.parent.exists(), "unindexed pilot evidence; inspect before retrying")
+        write_atomic(selection_path, selection)
+    pairs = pilot_pairs(root, pilot_root, selection)
+    seen = {m["fixture"] for m, _, _ in pairs}
+    targets = [Path(args.fixture).name] if args.fixture else [n for n in PILOT_FIXTURES if n not in seen]
+    for name in targets:
+        require(name not in seen, "pilot fixture already attempted; no automatic retry")
+        require(runtime_pins(seed, root, args.claude_bin) == pins, "pilot pin drift")
+        invoke_runner(["--repo", str(root), "--sha", args.baseline_sha,
+            "--fixture", str(confined(root, f"benchmark/fixtures/dev/{name}")), "--model", args.model,
+            "--max-budget-usd", "0.50", "--out", str(confined(root, pilot_root)), "--claude-bin", args.claude_bin])
+        pairs = pilot_pairs(root, pilot_root, selection)
+        seen = {m["fixture"] for m, _, _ in pairs}
+    return dict(valid_pilots=len(pairs), complete=len(pairs) == 3)
+
+
+def parse_args(argv):
+    """Public CLI has no model default and keeps paid operations explicit."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("command", choices=("pilot", "freeze", "check", "baseline"))
+    parser.add_argument("--protocol", default="benchmark/baseline-protocol.json")
+    parser.add_argument("--pilot-summary", default="benchmark/results/pilot-summary.json")
+    parser.add_argument("--index", default="benchmark/results/raw/baseline/campaign-index.json")
+    parser.add_argument("--fixture")
+    parser.add_argument("--model")
+    parser.add_argument("--cli-version-full")
+    parser.add_argument("--consent")
+    parser.add_argument("--max-budget-usd", type=float, default=0.5)
+    parser.add_argument("--out")
+    parser.add_argument("--runner", default="benchmark/run_headless.py")
+    parser.add_argument("--claude-bin", default="claude")
+    parser.add_argument("--baseline-sha", default=BASELINE_SHA)
+    parser.add_argument("--k", type=int, default=3)
+    parser.add_argument("--primary-tolerance", type=int, default=0)
+    parser.add_argument("--tolerance-sweep", default="0,3,5,10")
+    parser.add_argument("--run-all", action="store_true")
+    parser.add_argument("--dry-run", action="store_true")
+    return parser.parse_args(argv)
+
+
+def main(argv=None):
+    """0 complete/check, 1 retained incomplete campaign, 2 malformed input; never hide drift."""
+    args = parse_args(argv)
+    root = REPO_ROOT
+    try:
+        require(Path(args.runner).resolve() == (root / "benchmark/run_headless.py").resolve() or
+                args.runner == "benchmark/run_headless.py", "runner override would change frozen implementation")
+        if args.command == "pilot":
+            print(canonical(_pilot(args, root)).decode(), end="")
+            return 0
+        if args.command == "freeze":
+            result = freeze_candidate(root, confined(root, args.pilot_summary), args.baseline_sha, args.k,
+                args.primary_tolerance, [int(t) for t in args.tolerance_sweep.split(",")], args.claude_bin, args.dry_run)
+            if not args.dry_run:
+                destination = confined(root, args.out or args.protocol)
+                require(not destination.exists(), "protocol freeze is one-way; output already exists")
+                require(not confined(root, result["baseline_output_root"]).exists(), "baseline evidence predates freeze")
+                write_atomic(destination, result)
+            print(canonical(result).decode(), end="")
+            return 0
+        protocol_path = confined(root, args.protocol)
+        protocol = load_protocol(protocol_path)
+        require(bounded_bytes(protocol_path) == canonical(protocol), "protocol bytes are not canonical")
+        commit = committed_file(root, args.protocol)
+        preflight(protocol, root, args.claude_bin)
+        index_path = confined(root, args.index)
+        require(index_path == confined(root, protocol["baseline_output_root"] + "/campaign-index.json"), "index root mismatch")
+        if index_path.exists():
+            index = load_campaign_index(index_path, protocol)
+            require(index["protocol_freeze_commit"] == commit, "protocol freeze commit changed")
+        else:
+            require(not index_path.parent.exists(), "baseline raw evidence has no index")
+            index = dict(campaign_index_version=1, campaign_id="baseline", protocol_sha256=sha256(canonical(protocol)),
+                         protocol_freeze_commit=commit, events=[])
+        recovered = recover_unindexed(protocol, index, root)
+        state = rebuild_campaign_state(protocol, index, root)
+        if args.command == "baseline" and not args.dry_run:
+            write_atomic(index_path, index)
+            while may_launch(protocol, state)[0]:
+                if args.fixture:
+                    require(Path(args.fixture).name == next_fixture(protocol, state), "fixture violates fixture-major order")
+                run_attempt(protocol, index, root, args.claude_bin)
+                write_atomic(index_path, index)
+                state = rebuild_campaign_state(protocol, index, root)
+                if not args.run_all:
+                    break
+        elif recovered and not args.dry_run:
+            write_atomic(index_path, index)
+        complete = next_fixture(protocol, state) is None
+        print(canonical(dict(complete=complete, accepted=state["accepted"], invalid=state["invalid"],
+            attempts=state["attempts"], conservative_debit_usd=state["debit"], next_fixture=next_fixture(protocol, state),
+            launch=may_launch(protocol, state))).decode(), end="")
+        return 0 if complete or args.command == "check" or args.dry_run else 1
+    except (ProtocolError, runner.UsageError, OSError, ValueError) as exc:
+        print(f"error: {exc if isinstance(exc, ProtocolError) else 'input/provenance check failed'}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

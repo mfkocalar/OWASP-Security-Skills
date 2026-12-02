@@ -269,3 +269,85 @@ class PilotSelectionTests(CampaignCase):
         (path / "manifest.json").write_bytes(encoded(manifest))
         with self.assertRaises(campaign.ProtocolError):
             campaign.append_attempt(self.protocol, self.index, path / "manifest.json", self.root)
+
+
+class FreezeAndLaunchTests(CampaignCase):
+    def test_candidate_key_set_hash_matches_real_freeze_bytes(self):
+        self.setup_campaign()
+        root = self.root / "benchmark/keys"
+        original = (root / "key-set.json").read_bytes()
+        prospective = campaign.prospective_key_set(root, 0)
+        candidate = campaign.key_tree_hash(root, {"key-set.json": prospective})
+        self.assertEqual((root / "key-set.json").read_bytes(), original)
+        (root / "key-set.json").write_bytes(prospective)
+        self.assertEqual(campaign.key_tree_hash(root), candidate)
+        self.assertEqual(json.loads(prospective)["tolerance_status"], "frozen")
+
+    def test_freeze_candidate_dry_run_and_real_match_without_a_write(self):
+        names = tuple(("dev", n) for n in campaign.PILOT_FIXTURES) + tuple(("holdout", f"file-{i}.py") for i in range(12))
+        self.setup_campaign(k=3, names=names)
+        pilot = dict(pilot_summary_version=1, status="cost-only-excluded-from-baseline", maximum_authorized_usd=1.5,
+            per_attempt_cap_usd=0.5, model_requested=self.protocol["model_requested"], model_resolved=self.protocol["model_resolved"],
+            cli_version_full=self.protocol["cli_version_full"], attempts=[], highest_valid_cost_usd=0.25,
+            per_run_cap_usd=0.4, cap_rounding_usd=0.1, invalid_reserve=9, total_ceiling_usd=21.6)
+        pairs = []
+        for i, name in enumerate(campaign.PILOT_FIXTURES):
+            paths = dict(manifest_path=f"benchmark/results/raw/pilot/project/p{i}/manifest.json", manifest_sha256=str(i) * 64)
+            m = dict(run_id=f"p{i}", total_cost_usd=0.25)
+            pilot["attempts"].append(dict(fixture=name, run_id=f"p{i}", **paths, actual_cost_usd=0.25))
+            pairs.append((m, {}, paths))
+        pilot_path = self.root / "pilot.json"
+        pilot_path.write_bytes(encoded(pilot))
+        pins = {k: self.protocol[k] for k in ("baseline_sha", "runner_commit", "runner_sha256", "wrapper_sha256",
+                "cli_version_full", "model_requested", "model_resolved", "initial_key_tree_sha256", "ordered_fixtures")}
+        pins["baseline_sha"] = campaign.BASELINE_SHA
+        selection = {"pins": pins}
+        with mock.patch.object(campaign, "committed_file", return_value="c" * 40), \
+             mock.patch.object(campaign, "runtime_pins", return_value=pins), \
+             mock.patch.object(campaign, "load_pilot_selection", return_value=selection), \
+             mock.patch.object(campaign, "pilot_pairs", return_value=pairs):
+            args = (self.root, pilot_path, campaign.BASELINE_SHA, 3, 0, [0, 3, 5, 10], "fake")
+            candidate = campaign.freeze_candidate(*args, True)
+            with self.assertRaises(campaign.ProtocolError):
+                campaign.freeze_candidate(*args, False)
+            keys = self.root / "benchmark/keys"
+            (keys / "key-set.json").write_bytes(campaign.prospective_key_set(keys, 0))
+            real = campaign.freeze_candidate(*args, False)
+            self.assertEqual(encoded(candidate), encoded(real))
+            self.assertFalse((self.root / "benchmark/baseline-protocol.json").exists())
+
+    def test_fake_runner_reconciles_real_artifacts_and_interrupted_index_write(self):
+        self.setup_campaign(k=3)
+        facts = {k: self.protocol[k] for k in ("baseline_sha", "runner_commit", "runner_sha256", "wrapper_sha256",
+                "cli_version_full", "model_requested", "model_resolved", "initial_key_tree_sha256", "ordered_fixtures")}
+        calls = []
+        def fake(argv):
+            calls.append(argv)
+            return self.pair() / "manifest.json"
+        with mock.patch.object(campaign, "runtime_pins", return_value=facts), mock.patch.object(campaign, "invoke_runner", side_effect=fake):
+            campaign.run_attempt(self.protocol, self.index, self.root, "fake")
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0][calls[0].index("--max-budget-usd") + 1], "1.0")
+        before = copy.deepcopy(self.index)
+        self.pair(run_id="interrupted", valid=False, cost=None)
+        self.assertTrue(campaign.recover_unindexed(self.protocol, self.index, self.root))
+        self.assertEqual(self.index["events"][:-1], before["events"])
+        self.assertFalse(campaign.recover_unindexed(self.protocol, self.index, self.root))
+        self.assertEqual(campaign.next_fixture(self.protocol, campaign.rebuild_campaign_state(self.protocol, self.index, self.root)), "sample.py")
+
+    def test_partial_unindexed_attempt_blocks_instead_of_spending_again(self):
+        self.setup_campaign()
+        path = self.pair(valid=False, cost=None)
+        (path / "run-record.json").unlink()
+        with self.assertRaises(campaign.ProtocolError):
+            campaign.recover_unindexed(self.protocol, self.index, self.root)
+
+    def test_decimal_budget_boundary_does_not_invent_exhaustion(self):
+        self.setup_campaign(k=3)
+        self.protocol.update(per_run_cap_usd=0.1, total_ceiling_usd=1.2)
+        self.index["protocol_sha256"] = digest(encoded(self.protocol))
+        for i in range(8):
+            self.accept(run_id=f"r{i}", valid=False, cost=0.1)
+        state = campaign.rebuild_campaign_state(self.protocol, self.index, self.root)
+        self.assertEqual(state["debit"], 0.8)
+        self.assertTrue(campaign.may_launch(self.protocol, state)[0])
