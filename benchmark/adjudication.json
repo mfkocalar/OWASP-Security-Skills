@@ -1,6 +1,6 @@
 {
   "adjudication_version": 2,
-  "final_key_tree_sha256": null,
+  "final_key_tree_sha256": "39159a349dd5caaad2832daf55169ee6719ef10f9ae483f34dbf71830fd36514",
   "initial_key_tree_sha256": "22f7b3ed139df23a7f86a771a809d681bf82c41b5621c915265f2ea4d7dad336",
   "proposals": [
     {
@@ -532,5 +532,5 @@
     "SS-06/A07 and SS-07/A06 are thematic associations supported by category text, not claims that OWASP's mapped-CWE tables explicitly list CWE-1463 or CWE-770. Review details and source links are retained in benchmark/adjudication-review.md."
   ],
   "review_mode": "ai_independent",
-  "status": "reviewed"
+  "status": "frozen"
 }
