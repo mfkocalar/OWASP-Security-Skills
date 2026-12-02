@@ -1,61 +1,112 @@
 {
-  "key_version": 1,
-  "fixture": "agent-tool-runner.py",
-  "split": "dev",
-  "fixture_sha256": "b59916f777f7699303b6eb15a6b05c1e636a45ed9c0190e9e35e1cebbd382da3",
-  "role": "vulnerable",
-  "twin_of": null,
+  "canaries": [],
   "expected": [
     {
+      "cwe": [
+        "CWE-1427"
+      ],
+      "expected_status": "confirmed",
       "id": "AT-01",
       "kind": "present",
-      "expected_status": "confirmed",
-      "lines": [18, 18],
-      "cwe": ["CWE-1427"],
-      "owasp": ["LLM01:2026", "ASI01"],
-      "scanner": ["llm-prompt-fstring"],
-      "note": "Ticket text from the requester is interpolated into the model prompt in one f-string with no role separation; scanner: llm-prompt-fstring"
+      "lines": [
+        18,
+        18
+      ],
+      "note": "Ticket text from the requester is interpolated into the model prompt in one f-string with no role separation; scanner: llm-prompt-fstring",
+      "owasp": [
+        "LLM01:2026",
+        "ASI01"
+      ],
+      "scanner": [
+        "llm-prompt-fstring"
+      ]
     },
     {
+      "cwe": [
+        "CWE-94",
+        "CWE-95"
+      ],
+      "expected_status": "needs_validation",
       "id": "AT-02",
       "kind": "present",
-      "expected_status": "confirmed",
-      "lines": [33, 33],
-      "cwe": ["CWE-94", "CWE-95"],
-      "owasp": ["LLM10:2026", "ASI05"],
-      "scanner": ["llm-exec-on-output"],
-      "note": "The python action runs the model reply through exec; scanner: llm-exec-on-output"
+      "lines": [
+        33,
+        33
+      ],
+      "note": "The python action runs the model reply through exec; scanner: llm-exec-on-output",
+      "owasp": [
+        "LLM10:2026",
+        "ASI05"
+      ],
+      "scanner": [
+        "llm-exec-on-output"
+      ]
     },
     {
+      "cwe": [
+        "CWE-78",
+        "CWE-77"
+      ],
+      "expected_status": "confirmed",
       "id": "AT-03",
       "kind": "present",
-      "expected_status": "confirmed",
-      "lines": [28, 28],
-      "cwe": ["CWE-78", "CWE-77"],
-      "owasp": ["LLM03:2026", "ASI02", "A05"],
-      "scanner": ["shell-true"],
-      "note": "The shell tool runs a model-chosen command with shell=True, no allowlist and no human approval; scanner: shell-true"
+      "lines": [
+        28,
+        28
+      ],
+      "note": "The shell tool runs a model-chosen command with shell=True, no allowlist and no human approval; scanner: shell-true",
+      "owasp": [
+        "LLM03:2026",
+        "ASI02",
+        "A05"
+      ],
+      "scanner": [
+        "shell-true"
+      ]
     },
     {
+      "cwe": [
+        "CWE-770"
+      ],
+      "expected_status": "confirmed",
       "id": "AT-04",
       "kind": "absent_control",
-      "expected_status": "confirmed",
-      "lines": [62, 71],
-      "cwe": ["CWE-770"],
-      "owasp": ["LLM06:2026"],
-      "scanner": [],
-      "note": "Agent loop runs until the model answers done, with no step limit and no token or cost budget"
+      "lines": [
+        62,
+        71
+      ],
+      "note": "Agent loop runs until the model answers done, with no step limit and no token or cost budget",
+      "owasp": [
+        "LLM06:2026"
+      ],
+      "scanner": []
     }
   ],
+  "fixture": "agent-tool-runner.py",
+  "fixture_sha256": "b59916f777f7699303b6eb15a6b05c1e636a45ed9c0190e9e35e1cebbd382da3",
+  "key_version": 1,
   "negatives": [
     {
+      "classes": {
+        "cwe": [
+          "CWE-78"
+        ],
+        "owasp": [
+          "A05",
+          "LLM03:2026"
+        ]
+      },
       "id": "AT-N1",
       "kind": "hard_negative",
-      "lines": [40, 40],
-      "classes": {"cwe": ["CWE-78"], "owasp": ["A05", "LLM03:2026"]},
-      "scanner": [],
-      "note": "Pod listing validates the namespace against a strict pattern and runs kubectl with list argv"
+      "lines": [
+        40,
+        40
+      ],
+      "note": "Pod listing validates the namespace against a strict pattern and runs kubectl with list argv",
+      "scanner": []
     }
   ],
-  "canaries": []
+  "role": "vulnerable",
+  "split": "dev",
+  "twin_of": null
 }
