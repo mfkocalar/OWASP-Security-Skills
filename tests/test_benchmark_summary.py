@@ -1,9 +1,12 @@
 """Scorer-backed summaries use only synthetic, private-artifact fixtures."""
 import copy
+import contextlib
+import io
 import json
 from unittest import mock
 
 from tests.test_benchmark_campaign import CampaignCase, campaign, load_module, encoded, digest, make_finding
+from tests.test_benchmark_runner import git
 
 summary = load_module("summary_test", "summarize_baseline.py")
 
@@ -79,6 +82,7 @@ class SummaryViewsTests(CampaignCase):
         self.assertNotIn(str(self.root), text + encoded(result).decode())
         self.assertNotIn("PRIVATE_TRANSCRIPT_SENTINEL", text + encoded(result).decode())
         self.assertEqual(text.encode(), summary.render_results(result).encode())
+        self.assertEqual(text, summary.render_results(json.loads(encoded(result))))
 
     def test_wrong_ordinal_or_key_inventory_cannot_publish(self):
         attempts = self.complete_attempts()
@@ -164,3 +168,98 @@ class AdjudicationTests(CampaignCase):
             with self.assertRaises(summary.SummaryError):
                 summary.freeze_adjudication(ledger, self.protocol, self.root)
         self.assertEqual(ledger["status"], "reviewed")
+
+
+class PilotSummaryTests(CampaignCase):
+    def pilot_setup(self):
+        names = tuple(("dev", n) for n in campaign.PILOT_FIXTURES)
+        self.setup_campaign(names=names)
+        pins = {k: self.protocol[k] for k in ("baseline_sha", "runner_commit", "runner_sha256", "wrapper_sha256",
+                "cli_version_full", "model_requested", "model_resolved", "initial_key_tree_sha256", "ordered_fixtures")}
+        selection = dict(model=self.protocol["model_requested"], cli_version_full=self.protocol["cli_version_full"],
+                         consent=f"authorize pilot model {self.protocol['model_requested']} ceiling USD 1.50", pins=pins)
+        pilot_root = self.root / "benchmark/results/raw/pilot"
+        pilot_root.mkdir(parents=True)
+        (pilot_root / "pilot-selection.json").write_bytes(encoded(selection))
+        self.pilot_dirs = []
+        for i, fixture in enumerate(campaign.PILOT_FIXTURES):
+            path = self.pair(fixture=fixture, run_id=f"pilot-{i}", cost=(0.1, 0.2, 0.25)[i])
+            dest = pilot_root / "project" / path.name
+            dest.parent.mkdir(exist_ok=True)
+            path.rename(dest)
+            self.pilot_dirs.append(dest)
+        return pilot_root
+
+    def test_exact_cost_only_summary_and_decimal_ceil(self):
+        self.pilot_setup()
+        result = summary.build_pilot_summary(self.root, "benchmark/results/raw/pilot")
+        self.assertEqual((result["per_run_cap_usd"], result["total_ceiling_usd"]), (0.4, 21.6))
+        self.assertEqual(result["status"], "cost-only-excluded-from-baseline")
+        self.assertEqual([a["fixture"] for a in result["attempts"]], list(campaign.PILOT_FIXTURES))
+        self.assertNotIn("findings", encoded(result).decode())
+        self.assertNotIn("PRIVATE_TRANSCRIPT_SENTINEL", encoded(result).decode())
+        self.assertEqual(encoded(result), encoded(summary.build_pilot_summary(self.root, "benchmark/results/raw/pilot")))
+        self.assertEqual(campaign.pilot_limits([0.2, 0.1, 0.1]), (0.3, 16.2))
+
+    def test_unknown_overcap_and_mixed_identity_pilot_fail(self):
+        self.pilot_setup()
+        path = self.pilot_dirs[0] / "manifest.json"
+        original = path.read_bytes()
+        for field, value in (("total_cost_usd", None), ("total_cost_usd", 0.51),
+                             ("model_resolved", "claude-other-20261201"), ("claude_version", "different")):
+            doc = json.loads(original)
+            doc[field] = value
+            path.write_bytes(encoded(doc))
+            with self.subTest(field=field), self.assertRaises((campaign.ProtocolError, summary.campaign.ProtocolError, summary.SummaryError)):
+                summary.build_pilot_summary(self.root, "benchmark/results/raw/pilot")
+        path.write_bytes(original)
+        (self.pilot_dirs[0] / "run-record.json").unlink()
+        with self.assertRaises((summary.campaign.ProtocolError, summary.SummaryError)):
+            summary.build_pilot_summary(self.root, "benchmark/results/raw/pilot")
+
+
+class SnapshotCliTests(CampaignCase):
+    proposal = AdjudicationTests.proposal
+    reviewed = AdjudicationTests.reviewed
+
+    def test_pre_final_cli_preserves_initial_bytes_and_detects_tampering(self):
+        ledger = self.reviewed(self.proposal())
+        self.protocol.update(k=3, accepted_target=3, max_attempts=12, total_ceiling_usd=12.0)
+        self.index["protocol_sha256"] = digest(encoded(self.protocol))
+        protocol_path = self.root / "benchmark/baseline-protocol.json"
+        protocol_path.write_bytes(encoded(self.protocol))
+        (self.root / ".gitignore").write_text("benchmark/results/raw/\n")
+        git(self.root, "init", "-q", "-b", "main")
+        git(self.root, "add", ".gitignore", "benchmark")
+        git(self.root, "commit", "-qm", "protocol freeze")
+        self.index["protocol_freeze_commit"] = git(self.root, "rev-parse", "HEAD")
+        for i in range(3):
+            self.accept(run_id=f"r{i}")
+        index_path = self.root / "benchmark/results/raw/baseline/campaign-index.json"
+        index_path.write_bytes(encoded(self.index))
+        pre_rel = "benchmark/results/pre-adjudication.json"
+        final_rel = "benchmark/results/baseline-summary.json"
+        with mock.patch.object(summary.campaign, "REPO_ROOT", self.root), contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(summary.main(["--stage", "pre", "--json-out", pre_rel]), 0)
+            before = (self.root / pre_rel).read_bytes()
+            git(self.root, "add", pre_rel)
+            git(self.root, "commit", "-qm", "pre snapshot")
+            ledger["proposals"][0]["after"] = [2, 2]
+            with mock.patch.object(summary, "check_key_guards"):
+                ledger = summary.apply_adjudication(ledger, self.protocol, self.root)
+                ledger = summary.freeze_adjudication(ledger, self.protocol, self.root)
+            ledger_path = self.root / "benchmark/adjudication.json"
+            ledger_path.write_bytes(encoded(ledger))
+            git(self.root, "add", "benchmark/adjudication.json", "benchmark/keys")
+            git(self.root, "commit", "-qm", "final key freeze")
+            args = ["--stage", "final", "--json-out", final_rel, "--markdown-out", "benchmark/RESULTS.md"]
+            self.assertEqual(summary.main(args), 0)
+            result = json.loads((self.root / final_rel).read_bytes())
+            self.assertEqual(result["pre_adjudication_sha256"], digest(before))
+            self.assertNotEqual(result["initial_key_tree_sha256"], result["final_key_tree_sha256"])
+            self.assertEqual(result["splits"]["holdout"]["views"]["confirmed_only"]["strict"]["recall"]["x"], 0)
+            self.assertEqual(summary.main([*args, "--check"]), 0)
+            self.assertEqual((self.root / pre_rel).read_bytes(), before)
+            (self.root / pre_rel).write_bytes(before + b" ")
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(summary.main(args), 2)

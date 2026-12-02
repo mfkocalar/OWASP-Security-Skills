@@ -3,6 +3,7 @@ import copy
 import hashlib
 import importlib.util
 import json
+import os
 import sys
 import tempfile
 import unittest
@@ -10,6 +11,7 @@ from pathlib import Path
 from unittest import mock
 
 from tests.test_benchmark_score import make_finding, make_item, make_key, make_record
+from tests.test_benchmark_runner import make_repo, git, FAKE_PATH, WRAPPER_PATH, RUNNER_PATH
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -272,6 +274,31 @@ class PilotSelectionTests(CampaignCase):
 
 
 class FreezeAndLaunchTests(CampaignCase):
+    def test_real_runner_with_fake_cli_crosses_the_campaign_boundary(self):
+        self.setup_campaign(k=3, names=(("dev", "sample.py"),))
+        key_path = self.root / "benchmark/keys/dev/sample.py.json"
+        fixture_path = self.root / "benchmark/fixtures/dev/sample.py"
+        repo, _ = make_repo(self.root, extra_files={
+            "benchmark/fixtures/dev/sample.py": fixture_path.read_text(),
+            "benchmark/keys/dev/sample.py.json": key_path.read_text(),
+            "benchmark/run_headless.py": RUNNER_PATH.read_text(),
+            "benchmark/prompts/harness-wrapper.md": WRAPPER_PATH.read_text()})
+        (repo / "benchmark/fixtures/holdout").mkdir()
+        fake = self.root / "fake-claude"
+        fake.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{FAKE_PATH}" "$@"\n')
+        fake.chmod(0o755)
+        self.protocol.update(baseline_sha=git(repo, "rev-parse", "HEAD"), runner_commit=git(repo, "rev-parse", "HEAD"),
+            runner_sha256=digest(RUNNER_PATH.read_bytes()), wrapper_sha256=digest(WRAPPER_PATH.read_bytes()),
+            cli_version_full="2.1.325 (Claude Code)")
+        self.index["protocol_sha256"] = digest(encoded(self.protocol))
+        home = self.root / "home"
+        home.mkdir()
+        with mock.patch.dict(os.environ, {"HOME": str(home), "FAKE_CLAUDE_MODE": "good"}):
+            event = campaign.run_attempt(self.protocol, self.index, self.root, str(fake))
+        self.assertTrue(event["valid"])
+        self.assertEqual(event["accepted_ordinal"], 1)
+        self.assertEqual(campaign.rebuild_campaign_state(self.protocol, self.index, self.root)["accepted"]["sample.py"], 1)
+
     def test_candidate_key_set_hash_matches_real_freeze_bytes(self):
         self.setup_campaign()
         root = self.root / "benchmark/keys"

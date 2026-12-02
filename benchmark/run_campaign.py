@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import datetime
 import hashlib
 import importlib.util
 import io
@@ -142,7 +143,7 @@ def valid_hash(value, length=64):
 
 def money(value, positive=False):
     """Reject bool, non-finite, negative and otherwise unusable dollar values."""
-    require(type(value) in (int, float) and math.isfinite(value) and
+    require(type(value) in (int, float) and (type(value) is int or math.isfinite(value)) and
             (value > 0 if positive else value >= 0), "invalid money amount")
     return value
 
@@ -186,7 +187,7 @@ def validate_protocol(doc):
     require(doc["max_attempts"] == doc["accepted_target"] + doc["invalid_reserve"], "attempt limit mismatch")
     for name in ("per_run_cap_usd", "cap_rounding_usd", "total_ceiling_usd"):
         money(doc[name], positive=True)
-    require(math.isclose(doc["total_ceiling_usd"], doc["max_attempts"] * doc["per_run_cap_usd"], abs_tol=1e-8),
+    require(Decimal(str(doc["total_ceiling_usd"])) == Decimal(doc["max_attempts"]) * Decimal(str(doc["per_run_cap_usd"])),
             "campaign ceiling mismatch")
     for name in ("pilot_output_root", "baseline_output_root"):
         relative_path(doc[name])
@@ -229,7 +230,10 @@ def load_campaign_index(path, protocol):
 
 def read_pair(protocol, manifest_path, root):
     """Join only siblings inside the baseline root; compare identities and raw byte hashes."""
-    rel = Path(manifest_path).relative_to(Path(root)).as_posix() if Path(manifest_path).is_absolute() else str(manifest_path)
+    try:
+        rel = Path(manifest_path).relative_to(Path(root)).as_posix() if Path(manifest_path).is_absolute() else str(manifest_path)
+    except ValueError as exc:
+        raise ProtocolError("manifest outside repository") from exc
     path = confined(root, rel)
     base = confined(root, protocol["baseline_output_root"])
     require(path.is_relative_to(base) and path.name == "manifest.json", "manifest outside baseline")
@@ -244,7 +248,7 @@ def read_pair(protocol, manifest_path, root):
     require(manifest["run_id"] == record["run_id"] == path.parent.name, "run ID mismatch")
     require(SAFE_NAME.fullmatch(manifest["run_id"]) is not None, "invalid run ID")
     pins = {p["fixture"]: p for p in protocol["ordered_fixtures"]}
-    require(manifest["fixture"] in pins and manifest["fixture"] == record["fixture"], "fixture mismatch")
+    require(isinstance(manifest["fixture"], str) and manifest["fixture"] in pins and manifest["fixture"] == record["fixture"], "fixture mismatch")
     pin = pins[manifest["fixture"]]
     for field, expected in (("sha", protocol["baseline_sha"]), ("fixture_sha256", pin["fixture_sha256"]),
                             ("split", pin["split"]), ("wrapper_sha256", protocol["wrapper_sha256"]),
@@ -292,6 +296,12 @@ def rebuild_campaign_state(protocol, index, root):
     for event in index["events"]:
         require(may_launch(protocol, state)[0], "event exceeds campaign limits")
         closed(event, EVENT_FIELDS, "event")
+        require(type(event["valid"]) is bool and (event["accepted_ordinal"] is None or
+                type(event["accepted_ordinal"]) is int), "invalid event scalar types")
+        require(isinstance(event["run_id"], str) and isinstance(event["fixture"], str), "invalid event identity types")
+        money(event["budget_debit_usd"])
+        if event["actual_cost_usd"] is not None:
+            money(event["actual_cost_usd"])
         require(event["sequence"] == state["attempts"] + 1 and type(event["sequence"]) is int, "sequence mismatch")
         require(event["run_id"] not in seen and event["fixture"] == next_fixture(protocol, state), "duplicate or out-of-order attempt")
         manifest, record, paths = read_pair(protocol, event["manifest_path"], root)
@@ -535,6 +545,17 @@ def load_pilot_selection(root, pilot_root):
     return selection
 
 
+def verify_freeze_order(root, commit, manifests):
+    """The committed protocol must predate every retained baseline attempt."""
+    committed_at = int(git_value(root, "show", "-s", "--format=%ct", commit))
+    for manifest in manifests:
+        try:
+            started = datetime.datetime.fromisoformat(manifest["started_utc"].replace("Z", "+00:00"))
+            require(started.tzinfo is not None and started.timestamp() >= committed_at, "baseline attempt predates protocol freeze")
+        except (ValueError, AttributeError) as exc:
+            raise ProtocolError("invalid attempt start time") from exc
+
+
 def freeze_candidate(root, pilot_path, baseline_sha, k, tolerance, sweep, claude_bin, dry_run):
     """Compute approved candidate bytes without writing or creating baseline evidence."""
     pilot = validate_pilot_summary(read_json(pilot_path))
@@ -649,6 +670,8 @@ def main(argv=None):
             return 0
         protocol_path = confined(root, args.protocol)
         protocol = load_protocol(protocol_path)
+        require(args.model is None or args.model == protocol["model_requested"], "requested model differs from frozen protocol")
+        require(args.out is None or args.out == protocol["baseline_output_root"], "output root differs from frozen protocol")
         require(bounded_bytes(protocol_path) == canonical(protocol), "protocol bytes are not canonical")
         commit = committed_file(root, args.protocol)
         preflight(protocol, root, args.claude_bin)
@@ -663,6 +686,7 @@ def main(argv=None):
                          protocol_freeze_commit=commit, events=[])
         recovered = recover_unindexed(protocol, index, root)
         state = rebuild_campaign_state(protocol, index, root)
+        verify_freeze_order(root, commit, state["manifests"])
         if args.command == "baseline" and not args.dry_run:
             write_atomic(index_path, index)
             while may_launch(protocol, state)[0]:
@@ -671,6 +695,7 @@ def main(argv=None):
                 run_attempt(protocol, index, root, args.claude_bin)
                 write_atomic(index_path, index)
                 state = rebuild_campaign_state(protocol, index, root)
+                verify_freeze_order(root, commit, state["manifests"])
                 if not args.run_all:
                     break
         elif recovered and not args.dry_run:
