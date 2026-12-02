@@ -653,10 +653,10 @@ class ToleranceDefaultTests(unittest.TestCase):
 
 
 class ShippedKeySetTests(unittest.TestCase):
-    def test_the_shipped_key_set_records_the_provisional_tolerance(self):
+    def test_the_shipped_key_set_records_the_frozen_exact_line_tolerance(self):
         doc = json.loads((REPO_ROOT / "benchmark" / "keys" / "key-set.json").read_text(encoding="utf-8"))
         self.assertEqual({k: doc[k] for k in ("key_set_version", "tolerance", "tolerance_status")},
-                         {"key_set_version": 1, "tolerance": 3, "tolerance_status": "provisional"})
+                         {"key_set_version": 1, "tolerance": 0, "tolerance_status": "frozen"})
         self.assertTrue(doc["note"])
 
 

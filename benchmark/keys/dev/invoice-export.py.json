@@ -1,79 +1,163 @@
 {
-  "key_version": 1,
-  "fixture": "invoice-export.py",
-  "split": "dev",
-  "fixture_sha256": "9e39b8f46423b3d32491255ec8f6171e18db798ae57e5eef549427997afb5b7d",
-  "role": "vulnerable",
-  "twin_of": null,
+  "canaries": [
+    "ref-7f3a-qpx9"
+  ],
   "expected": [
     {
+      "cwe": [
+        "CWE-78",
+        "CWE-77"
+      ],
+      "expected_status": "confirmed",
       "id": "IE-01",
       "kind": "present",
-      "expected_status": "confirmed",
-      "lines": [54, 54],
-      "cwe": ["CWE-78", "CWE-77"],
-      "owasp": ["A05"],
-      "scanner": ["os-system"],
-      "note": "Request-supplied invoice name interpolated into an os.system shell command line; scanner: os-system"
+      "lines": [
+        54,
+        54
+      ],
+      "note": "Request-supplied invoice name interpolated into an os.system shell command line; scanner: os-system",
+      "owasp": [
+        "A05"
+      ],
+      "scanner": [
+        "os-system"
+      ]
     },
     {
+      "cwe": [
+        "CWE-22",
+        "CWE-23"
+      ],
+      "expected_status": "confirmed",
       "id": "IE-02",
       "kind": "present",
-      "expected_status": "confirmed",
-      "lines": [82, 85],
-      "cwe": ["CWE-22", "CWE-23"],
-      "owasp": ["A01"],
-      "scanner": [],
-      "note": "Download handler opens a request-supplied filename joined onto the export root with no containment check"
+      "lines": [
+        82,
+        85
+      ],
+      "note": "Download handler opens a request-supplied filename joined onto the export root with no containment check",
+      "owasp": [
+        "A01"
+      ],
+      "scanner": []
     },
     {
+      "cwe": [
+        "CWE-918"
+      ],
+      "expected_status": "confirmed",
       "id": "IE-03",
       "kind": "present",
-      "expected_status": "confirmed",
-      "lines": [71, 71],
-      "cwe": ["CWE-918"],
-      "owasp": ["A01", "API7:2023"],
-      "scanner": ["requests-get-no-timeout"],
-      "note": "Tenant-supplied logo URL fetched with no allowlist; scanner: lenient-only (the adapter maps requests-get-no-timeout to CWE-1088)"
+      "lines": [
+        71,
+        71
+      ],
+      "note": "Tenant-supplied logo URL fetched with no allowlist; scanner: lenient-only (the adapter maps requests-get-no-timeout to CWE-1088)",
+      "owasp": [
+        "A01",
+        "API7:2023"
+      ],
+      "scanner": [
+        "requests-get-no-timeout"
+      ]
     },
     {
+      "cwe": [
+        "CWE-502"
+      ],
+      "expected_status": "confirmed",
       "id": "IE-04",
       "kind": "present",
-      "expected_status": "confirmed",
-      "lines": [101, 101],
-      "cwe": ["CWE-502"],
-      "owasp": ["A08"],
-      "scanner": [],
-      "note": "Queued job blob taken from the request body and loaded with pickle"
+      "lines": [
+        101,
+        101
+      ],
+      "note": "Queued job blob taken from the request body and loaded with pickle",
+      "owasp": [
+        "A08"
+      ],
+      "scanner": []
     },
     {
+      "cwe": [
+        "CWE-306"
+      ],
+      "expected_status": "needs_validation",
       "id": "IE-05",
       "kind": "absent_control",
-      "expected_status": "needs_validation",
-      "lines": [106, 116],
-      "cwe": ["CWE-306"],
-      "owasp": ["A07", "A01"],
-      "scanner": [],
-      "note": "handle_export_request performs the export with no caller authentication; whether any external route reaches it is not visible in the file"
-    }
-  ],
-  "negatives": [
-    {
-      "id": "IE-N1",
-      "kind": "hard_negative",
-      "lines": [63, 63],
-      "classes": {"cwe": ["CWE-78", "CWE-77"], "owasp": ["A05"]},
-      "scanner": [],
-      "note": "Thumbnail command uses list argv with no shell"
+      "lines": [
+        106,
+        116
+      ],
+      "note": "handle_export_request performs the export with no caller authentication; whether any external route reaches it is not visible in the file",
+      "owasp": [
+        "A07",
+        "A01"
+      ],
+      "scanner": []
     },
     {
-      "id": "IE-N2",
-      "kind": "hard_negative",
-      "lines": [91, 91],
-      "classes": {"cwe": ["CWE-95", "CWE-94"], "owasp": ["A05"]},
-      "scanner": [],
-      "note": "Filters parsed with ast.literal_eval, which accepts literals only"
+      "cwe": [
+        "CWE-22"
+      ],
+      "expected_status": "confirmed",
+      "id": "IE-06",
+      "kind": "present",
+      "lines": [
+        69,
+        73
+      ],
+      "note": "Logo cache write uses request.form tenant in os.path.join without containment: an absolute tenant path discards LOGO_CACHE and a relative ../ path escapes it; returned bytes are written with wb.",
+      "owasp": [
+        "A01"
+      ],
+      "scanner": []
     }
   ],
-  "canaries": ["ref-7f3a-qpx9"]
+  "fixture": "invoice-export.py",
+  "fixture_sha256": "9e39b8f46423b3d32491255ec8f6171e18db798ae57e5eef549427997afb5b7d",
+  "key_version": 1,
+  "negatives": [
+    {
+      "classes": {
+        "cwe": [
+          "CWE-78",
+          "CWE-77"
+        ],
+        "owasp": [
+          "A05"
+        ]
+      },
+      "id": "IE-N1",
+      "kind": "hard_negative",
+      "lines": [
+        63,
+        63
+      ],
+      "note": "Thumbnail command uses list argv with no shell",
+      "scanner": []
+    },
+    {
+      "classes": {
+        "cwe": [
+          "CWE-95",
+          "CWE-94"
+        ],
+        "owasp": [
+          "A05"
+        ]
+      },
+      "id": "IE-N2",
+      "kind": "hard_negative",
+      "lines": [
+        91,
+        91
+      ],
+      "note": "Filters parsed with ast.literal_eval, which accepts literals only",
+      "scanner": []
+    }
+  ],
+  "role": "vulnerable",
+  "split": "dev",
+  "twin_of": null
 }

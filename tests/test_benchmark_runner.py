@@ -316,6 +316,11 @@ class RequiredReferenceReadTest(RunnerCase):
 
 
 class TracerTest(RunnerCase):
+    def test_complete_cli_version_is_retained_and_init_token_still_matches(self):
+        res = self.invoke(env_extra={"FAKE_CLAUDE_VERSION_OUTPUT": "2.1.325 (Claude Code)\r\nBuild signed\r\n"})
+        self.assertEqual(res.proc.returncode, 0, res.proc.stderr)
+        self.assertEqual(res.manifest()["claude_version"], "2.1.325 (Claude Code)\nBuild signed")
+
     def test_good_run_writes_four_files_and_a_scored_ready_record(self):
         res = self.invoke()
         self.assertEqual(res.proc.returncode, 0, res.proc.stderr)
@@ -651,7 +656,7 @@ class NoTouchReplayTest(RunnerCase):
         res = self.invoke(mode="replay-no-touch")
         self.assertEqual(res.proc.returncode, 1, res.proc.stderr)
         manifest = res.manifest()
-        self.assertEqual(manifest["claude_version"], "2.1.326")
+        self.assertEqual(manifest["claude_version"], "2.1.326 (Claude Code)")
         self.assertEqual(manifest["invalid_reasons"], ["skill:required-reference-not-read"])
         self.assertTrue(manifest["extraction"]["ok"])
         self.assertEqual(manifest["extraction"]["n_findings"], 1)
@@ -1020,7 +1025,7 @@ class DryRunTest(RunnerCase):
         self.assertEqual(info["plugin_version"], "1.1.0")
         self.assertEqual(info["scratch_files"], [FIXTURE])
         self.assertEqual(info["prechecks"], [])
-        self.assertEqual(info["claude_version"], "2.1.325")
+        self.assertEqual(info["claude_version"], "2.1.325 (Claude Code)")
         self.assertEqual(info["wrapper_sha256"], sha256_of(WRAPPER_PATH))
         self.assertEqual(info["stage_top_level"], sorted(info["stage_top_level"]))
         for banned in ("benchmark", ".planning", ".claude"):
