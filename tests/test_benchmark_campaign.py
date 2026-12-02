@@ -1,7 +1,9 @@
 """Offline campaign tests: no test may launch the real Claude binary."""
 import copy
+import contextlib
 import hashlib
 import importlib.util
+import io
 import json
 import os
 import sys
@@ -375,6 +377,43 @@ class PilotRevisionTests(CampaignCase):
 
 
 class FreezeAndLaunchTests(CampaignCase):
+    def assert_cli_stops_on_protocol_drift(self, change_bytes):
+        """The actual run-all loop must recheck disk provenance before its second launch."""
+        self.setup_campaign(k=2)
+        path = self.root / "benchmark/baseline-protocol.json"
+        path.write_bytes(encoded(self.protocol))
+        facts = {k: self.protocol[k] for k in ("baseline_sha", "runner_commit", "runner_sha256", "wrapper_sha256",
+            "cli_version_full", "model_requested", "model_resolved", "initial_key_tree_sha256", "ordered_fixtures")}
+        calls = []
+        def fake(argv):
+            calls.append(argv)
+            if change_bytes:
+                changed = dict(self.protocol, model_requested="claude-replacement-20261202",
+                               model_resolved="claude-replacement-20261202")
+                path.write_bytes(encoded(changed))
+            return self.pair(run_id=f"run-{len(calls)}") / "manifest.json"
+        def freeze_commit(*args):
+            return "d" * 40 if calls and not change_bytes else "c" * 40
+        with mock.patch.object(campaign, "REPO_ROOT", self.root), \
+             mock.patch.object(campaign, "runtime_pins", return_value=facts), \
+             mock.patch.object(campaign, "committed_file", side_effect=freeze_commit), \
+             mock.patch.object(campaign, "verify_freeze_order"), \
+             mock.patch.object(campaign, "invoke_runner", side_effect=fake), \
+             contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            code = campaign.main(["baseline", "--run-all"])
+        self.assertEqual(len(calls), 1, "protocol drift must prevent the second runner launch")
+        self.assertEqual(code, 2)
+        index = json.loads((self.root / "benchmark/results/raw/baseline/campaign-index.json").read_bytes())
+        self.assertEqual(len(index["events"]), 1)
+        self.assertEqual(index["protocol_sha256"], digest(encoded(self.protocol)))
+        self.assertEqual(index["protocol_freeze_commit"], "c" * 40)
+
+    def test_run_all_refuses_protocol_byte_drift_before_next_launch(self):
+        self.assert_cli_stops_on_protocol_drift(change_bytes=True)
+
+    def test_run_all_refuses_protocol_commit_drift_before_next_launch(self):
+        self.assert_cli_stops_on_protocol_drift(change_bytes=False)
+
     def test_shipped_protocol_matches_the_approved_immutable_bundle(self):
         path = ROOT / "benchmark/baseline-protocol.json"
         self.assertTrue(path.is_file(), "approved protocol must be frozen before baseline execution")

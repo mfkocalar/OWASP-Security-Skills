@@ -78,6 +78,7 @@ class SummaryViewsTests(CampaignCase):
         text = summary.render_results(result)
         self.assertLess(text.index("Holdout"), text.index("Dev"))
         self.assertIn("not independent", text)
+        self.assertEqual(text.count("Secondary pooled observations (intervals are optimistic):"), 3)
         self.assertIn("public", text)
         self.assertNotIn(str(self.root), text + encoded(result).decode())
         self.assertNotIn("PRIVATE_TRANSCRIPT_SENTINEL", text + encoded(result).decode())
@@ -92,6 +93,36 @@ class SummaryViewsTests(CampaignCase):
 
 
 class AdjudicationTests(CampaignCase):
+    def test_cli_ledger_write_failure_restores_keys_and_allows_retry(self):
+        ledger = self.reviewed(self.proposal())
+        protocol_path = self.root / "benchmark/baseline-protocol.json"
+        protocol_path.write_bytes(encoded(self.protocol))
+        ledger_path = self.root / "benchmark/adjudication.json"
+        ledger_path.write_bytes(encoded(ledger))
+        before_ledger = ledger_path.read_bytes()
+        original_write = summary.campaign.write_atomic
+        def fail_ledger(path, data):
+            if path == ledger_path:
+                raise OSError("injected ledger persistence failure")
+            return original_write(path, data)
+        with mock.patch.object(summary.campaign, "REPO_ROOT", self.root), \
+             mock.patch.object(summary, "snapshot_context", return_value=(self.index, [])), \
+             mock.patch.object(summary, "preserve_pre_snapshot", return_value="e" * 64), \
+             mock.patch.object(summary, "initial_key_bytes", return_value=self.initial), \
+             mock.patch.object(summary, "check_key_guards"), \
+             contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            with mock.patch.object(summary.campaign, "write_atomic", side_effect=fail_ledger):
+                self.assertEqual(summary.main(["--apply-adjudication"]), 2)
+            self.assertEqual(ledger_path.read_bytes(), before_ledger)
+            for name, original in self.initial.items():
+                self.assertEqual((self.root / name).read_bytes(), original,
+                                 "failed ledger persistence must roll back applied keys")
+            self.assertEqual(summary.main(["--apply-adjudication"]), 0)
+        applied = json.loads(ledger_path.read_bytes())
+        self.assertEqual(applied["status"], "reviewed")
+        for proposal in applied["proposals"]:
+            self.assertEqual(proposal["after_key_sha256"], digest((self.root / proposal["key_path"]).read_bytes()))
+
     def proposal(self):
         self.setup_campaign()
         key_path = "benchmark/keys/holdout/sample.py.json"
