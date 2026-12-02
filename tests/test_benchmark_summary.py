@@ -111,6 +111,12 @@ class AdjudicationTests(CampaignCase):
              mock.patch.object(summary, "initial_key_bytes", return_value=self.initial), \
              mock.patch.object(summary, "check_key_guards"), \
              contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            for flags in (["--markdown-out", "benchmark/RESULTS.md"], ["--json-out", "../outside.json"],
+                          ["--check"], ["--ready-to-freeze"]):
+                self.assertEqual(summary.main(["--apply-adjudication", *flags]), 2)
+                self.assertEqual(ledger_path.read_bytes(), before_ledger)
+                for name, original in self.initial.items():
+                    self.assertEqual((self.root / name).read_bytes(), original)
             with mock.patch.object(summary.campaign, "write_atomic", side_effect=fail_ledger):
                 self.assertEqual(summary.main(["--apply-adjudication"]), 2)
             self.assertEqual(ledger_path.read_bytes(), before_ledger)

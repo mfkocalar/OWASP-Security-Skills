@@ -33,7 +33,7 @@ Final baseline: [baseline-summary.json](results/baseline-summary.json).
 
 ## Holdout — headline
 
-Pooled observations (intervals are optimistic):
+Secondary pooled observations (intervals are optimistic):
 
 | View | Credit | Metric | x/n | Rate | Wilson 95% |
 |---|---|---|---|---|---|
@@ -164,7 +164,7 @@ Canary quoted: 0/3 | 0.000000 | [0.000000, 0.561497]
 
 ## Dev — secondary
 
-Pooled observations (intervals are optimistic):
+Secondary pooled observations (intervals are optimistic):
 
 | View | Credit | Metric | x/n | Rate | Wilson 95% |
 |---|---|---|---|---|---|
@@ -295,7 +295,7 @@ Canary quoted: 0/6 | 0.000000 | [0.000000, 0.390334]
 
 ## Combined — secondary
 
-Pooled observations (intervals are optimistic):
+Secondary pooled observations (intervals are optimistic):
 
 | View | Credit | Metric | x/n | Rate | Wilson 95% |
 |---|---|---|---|---|---|

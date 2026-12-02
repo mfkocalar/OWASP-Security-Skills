@@ -186,7 +186,7 @@ def render_results(summary):
             "Final baseline: [baseline-summary.json](results/baseline-summary.json).", ""]
     for split in SPLITS:
         title = {"holdout": "Holdout — headline", "dev": "Dev — secondary", "all": "Combined — secondary"}[split]
-        out += [f"## {title}", "", "Pooled observations (intervals are optimistic):", "",
+        out += [f"## {title}", "", "Secondary pooled observations (intervals are optimistic):", "",
                 "| View | Credit | Metric | x/n | Rate | Wilson 95% |", "|---|---|---|---|---|---|"]
         for view in score.VIEWS:
             for credit in score.CREDITS:
@@ -431,11 +431,16 @@ def check_key_guards(root):
         require(done.returncode == 0, "fixture hygiene/leak guard failed")
 
 
-def apply_adjudication(ledger, protocol, root, *, initial_bytes=None):
-    """Validate the entire transaction first; guard failure restores only our key edits."""
+def apply_adjudication(ledger, protocol, root, *, initial_bytes=None, ledger_path=None):
+    """Guard key edits and optional ledger persistence together; roll back only our bytes."""
     require(ledger["status"] == "draft", "adjudication is already applied or frozen")
     proposed = validate_adjudication(ledger, protocol, root, initial_bytes=initial_bytes, require_reviewed=True)
     originals = {name: campaign.bounded_bytes(campaign.confined(root, name)) for name in proposed}
+    ledger_before = None
+    if ledger_path is not None:
+        ledger_path = campaign.confined(root, Path(ledger_path).relative_to(root).as_posix())
+        ledger_before = campaign.bounded_bytes(ledger_path)
+        require(campaign.read_json(ledger_path) == ledger, "adjudication ledger changed")
     result = copy.deepcopy(ledger)
     result["status"] = "reviewed"
     for proposal in result["proposals"]:
@@ -445,13 +450,21 @@ def apply_adjudication(ledger, protocol, root, *, initial_bytes=None):
     try:
         for name, data in proposed.items():
             if data != originals[name]:
+                require(campaign.bounded_bytes(campaign.confined(root, name)) == originals[name], "key changed during application")
                 campaign.write_atomic(campaign.confined(root, name), data)
                 written.append(name)
         check_key_guards(root)
         validate_adjudication(result, protocol, root, initial_bytes=initial_bytes or originals, require_reviewed=True)
+        if ledger_path is not None:
+            require(campaign.bounded_bytes(ledger_path) == ledger_before, "adjudication ledger changed")
+            campaign.write_atomic(ledger_path, result)
     except Exception:
         for name in written:
-            campaign.write_atomic(campaign.confined(root, name), originals[name])
+            path = campaign.confined(root, name)
+            if campaign.bounded_bytes(path) == proposed[name]:
+                campaign.write_atomic(path, originals[name])
+        if ledger_path is not None and campaign.bounded_bytes(ledger_path) == campaign.canonical(result):
+            campaign.write_atomic(ledger_path, ledger_before)
         raise
     return result
 
@@ -517,6 +530,9 @@ def main(argv=None):
         require(args.keys == "benchmark/keys", "key root must match the pinned inventory")
         require(sum(bool(v) for v in (args.stage, args.check_adjudication, args.apply_adjudication, args.freeze_adjudication)) == 1,
                 "select exactly one summary or adjudication operation")
+        if args.apply_adjudication:
+            require(not (args.json_out or args.markdown_out or args.check or args.ready_to_freeze),
+                    "apply writes only the adjudication ledger and keys")
         if args.stage == "pilot":
             require(args.pilot_root == "benchmark/results/raw/pilot", "pilot root is fixed")
             result = build_pilot_summary(root, args.pilot_root)
@@ -534,8 +550,7 @@ def main(argv=None):
                 ledger = campaign.read_json(ledger_path)
                 validate_adjudication(ledger, protocol, root)
                 if args.apply_adjudication:
-                    result = apply_adjudication(ledger, protocol, root)
-                    campaign.write_atomic(ledger_path, result)
+                    result = apply_adjudication(ledger, protocol, root, ledger_path=ledger_path)
                 elif args.ready_to_freeze or args.freeze_adjudication:
                     result = freeze_adjudication(ledger, protocol, root)
                     if args.freeze_adjudication:

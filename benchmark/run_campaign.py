@@ -430,7 +430,7 @@ def invoke_runner(argv):
         raise ProtocolError("runner result is malformed; inspect before retrying") from exc
 
 
-def run_attempt(protocol, index, root, claude_bin="claude"):
+def run_attempt(protocol, index, root, claude_bin="claude", *, protocol_path=None):
     """Launch only after pin/budget checks; accept only after sibling verification."""
     state = rebuild_campaign_state(protocol, index, root)
     preflight(protocol, root, claude_bin)
@@ -438,6 +438,14 @@ def run_attempt(protocol, index, root, claude_bin="claude"):
     require(allowed, reason or "launch refused")
     fixture = next_fixture(protocol, state)
     pin = next(p for p in protocol["ordered_fixtures"] if p["fixture"] == fixture)
+    if protocol_path is not None:
+        path = confined(root, protocol_path)
+        observed = load_protocol(path)
+        data = bounded_bytes(path)
+        require(data == canonical(observed) and observed == protocol and
+                sha256(data) == index["protocol_sha256"], "frozen protocol bytes changed")
+        require(committed_file(root, protocol_path) == index["protocol_freeze_commit"],
+                "protocol freeze commit changed")
     path = invoke_runner(["--repo", str(root), "--sha", protocol["baseline_sha"],
         "--fixture", str(confined(root, f"benchmark/fixtures/{pin['split']}/{fixture}")),
         "--model", protocol["model_requested"], "--max-budget-usd", str(protocol["per_run_cap_usd"]),
@@ -780,7 +788,7 @@ def main(argv=None):
             while may_launch(protocol, state)[0]:
                 if args.fixture:
                     require(Path(args.fixture).name == next_fixture(protocol, state), "fixture violates fixture-major order")
-                run_attempt(protocol, index, root, args.claude_bin)
+                run_attempt(protocol, index, root, args.claude_bin, protocol_path=args.protocol)
                 write_atomic(index_path, index)
                 state = rebuild_campaign_state(protocol, index, root)
                 verify_freeze_order(root, commit, state["manifests"])
