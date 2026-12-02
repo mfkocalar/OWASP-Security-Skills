@@ -273,6 +273,96 @@ class PilotSelectionTests(CampaignCase):
             campaign.append_attempt(self.protocol, self.index, path / "manifest.json", self.root)
 
 
+class PilotRevisionTests(CampaignCase):
+    def revised_pilot(self):
+        """One accepted pilot plus explicitly reviewed budget-invalid retained evidence."""
+        self.setup_campaign(names=tuple(("dev", n) for n in campaign.PILOT_FIXTURES))
+        self.protocol["baseline_sha"] = campaign.BASELINE_SHA
+        self.protocol["baseline_output_root"] = "benchmark/results/raw/pilot"
+        self.protocol["pilot_output_root"] = "benchmark/results/raw/baseline"
+        fields = ("baseline_sha", "runner_commit", "runner_sha256", "wrapper_sha256", "cli_version_full",
+                  "model_requested", "model_resolved", "initial_key_tree_sha256", "ordered_fixtures")
+        self.pins = {k: self.protocol[k] for k in fields}
+        self.selection = dict(model=self.protocol["model_requested"], cli_version_full=self.protocol["cli_version_full"],
+            consent=f"authorize pilot model {self.protocol['model_requested']} ceiling USD 1.50", pins=self.pins)
+        root = self.root / "benchmark/results/raw/pilot"
+        root.mkdir(parents=True)
+        (root / "pilot-selection.json").write_bytes(encoded(self.selection))
+        self.pair(fixture=campaign.PILOT_FIXTURES[0], run_id="original-valid", cost=0.446044)
+        self.failed = self.pair(fixture=campaign.PILOT_FIXTURES[1], run_id="original-invalid", valid=False, cost=0.5619918)
+        for name in ("manifest.json", "run-record.json"):
+            path = self.failed / name
+            data = json.loads(path.read_text())
+            data["invalid_reasons"] = ["result:error_max_budget_usd", "result:is-error"]
+            path.write_bytes(encoded(data))
+        m, _, paths = campaign.read_pair(self.protocol, self.failed / "manifest.json", self.root)
+        self.revision = dict(revision_version=1, model=self.selection["model"], cli_version_full=self.selection["cli_version_full"],
+            previous_selection_sha256=digest(encoded(self.selection)),
+            consent=f"authorize pilot model {self.selection['model']} ceiling USD 4.50",
+            override_instruction="fiyat konusunu dusunmeden devam et", maximum_authorized_usd=4.5, per_attempt_cap_usd=1.5,
+            excluded_invalid_attempts=[dict(fixture=m["fixture"], run_id=m["run_id"], actual_cost_usd=m["total_cost_usd"],
+                                           invalid_reasons=m["invalid_reasons"], **paths)])
+        self.revision_path = root / "pilot-authorization-revision.json"
+        self.revision_path.write_bytes(encoded(self.revision))
+
+    def test_explicit_revision_retains_invalid_and_counts_its_cost(self):
+        self.revised_pilot()
+        self.assertTrue(callable(getattr(campaign, "load_pilot_revision", None)), "audited revision loader required")
+        before = {p.name: p.read_bytes() for p in self.failed.iterdir()}
+        pairs = campaign.pilot_pairs(self.root, "benchmark/results/raw/pilot", self.selection)
+        self.assertEqual(len(pairs), 1)
+        self.assertEqual({p.name: p.read_bytes() for p in self.failed.iterdir()}, before)
+        self.assertTrue(callable(getattr(campaign, "load_pilot_revision", None)), "audited revision loader required")
+        revision = campaign.load_pilot_revision(self.root, "benchmark/results/raw/pilot", self.selection)
+        self.assertEqual(revision["excluded_invalid_attempts"][0]["actual_cost_usd"], 0.5619918)
+
+    def test_missing_revision_or_tampered_failed_evidence_still_blocks(self):
+        self.revised_pilot()
+        self.revision_path.unlink()
+        with self.assertRaises(campaign.ProtocolError):
+            campaign.pilot_pairs(self.root, "benchmark/results/raw/pilot", self.selection)
+        self.revision_path.write_bytes(encoded(self.revision))
+        path = self.failed / "manifest.json"
+        path.write_bytes(path.read_bytes() + b"\n")
+        with self.assertRaises(campaign.ProtocolError):
+            campaign.pilot_pairs(self.root, "benchmark/results/raw/pilot", self.selection)
+
+    def test_revised_launch_requires_explicit_flag_and_preserves_original_selection(self):
+        self.revised_pilot()
+        self.assertTrue(callable(getattr(campaign, "load_pilot_revision", None)), "audited revision loader required")
+        args = ["pilot", "--model", self.selection["model"], "--cli-version-full", self.selection["cli_version_full"],
+            "--consent", self.revision["consent"], "--max-budget-usd", "1.50", "--fixture", campaign.PILOT_FIXTURES[1]]
+        before = (self.revision_path.parent / "pilot-selection.json").read_bytes()
+        with mock.patch.object(campaign, "REPO_ROOT", self.root), \
+             mock.patch.object(campaign.runner, "claude_version", return_value=self.selection["cli_version_full"]), \
+             mock.patch.object(campaign, "runtime_pins", return_value=self.pins), \
+             mock.patch.object(campaign, "invoke_runner") as launch:
+            self.assertEqual(campaign.main(args), 2)
+            launch.assert_not_called()
+            launch.side_effect = lambda argv: self.pair(fixture=campaign.PILOT_FIXTURES[1], run_id="replacement", cost=0.7) / "manifest.json"
+            self.assertEqual(campaign.main(args + ["--pilot-revision", str(self.revision_path.relative_to(self.root))]), 0)
+            self.assertEqual(launch.call_count, 1)
+            argv = launch.call_args.args[0]
+            self.assertEqual(float(argv[argv.index("--max-budget-usd") + 1]), 1.5)
+        self.assertEqual((self.revision_path.parent / "pilot-selection.json").read_bytes(), before)
+
+    def test_invalid_cost_counts_against_next_launch_allowance(self):
+        self.revised_pilot()
+        self.assertTrue(callable(getattr(campaign, "load_pilot_revision", None)), "audited revision loader required")
+        self.revision.update(maximum_authorized_usd=2.0,
+            consent=f"authorize pilot model {self.selection['model']} ceiling USD 2.00")
+        self.revision_path.write_bytes(encoded(self.revision))
+        with mock.patch.object(campaign, "REPO_ROOT", self.root), \
+             mock.patch.object(campaign.runner, "claude_version", return_value=self.selection["cli_version_full"]), \
+             mock.patch.object(campaign, "runtime_pins", return_value=self.pins), \
+             mock.patch.object(campaign, "invoke_runner") as launch:
+            rc = campaign.main(["pilot", "--model", self.selection["model"], "--cli-version-full", self.selection["cli_version_full"],
+                "--consent", self.revision["consent"], "--max-budget-usd", "1.50", "--fixture", campaign.PILOT_FIXTURES[1],
+                "--pilot-revision", str(self.revision_path.relative_to(self.root))])
+        self.assertEqual(rc, 2)
+        launch.assert_not_called()
+
+
 class FreezeAndLaunchTests(CampaignCase):
     def test_real_runner_with_fake_cli_crosses_the_campaign_boundary(self):
         self.setup_campaign(k=3, names=(("dev", "sample.py"),))

@@ -171,6 +171,27 @@ class AdjudicationTests(CampaignCase):
 
 
 class PilotSummaryTests(CampaignCase):
+    def test_revised_summary_discloses_invalid_cost_without_scoring_it(self):
+        from tests.test_benchmark_campaign import PilotRevisionTests
+        PilotRevisionTests.revised_pilot(self)
+        self.assertTrue(callable(getattr(campaign, "load_pilot_revision", None)), "audited revision loader required")
+        self.pair(fixture=campaign.PILOT_FIXTURES[1], run_id="replacement", cost=0.7)
+        self.pair(fixture=campaign.PILOT_FIXTURES[2], run_id="agent", cost=0.8)
+        result = summary.build_pilot_summary(self.root, "benchmark/results/raw/pilot")
+        self.assertEqual(result["pilot_summary_version"], 2)
+        self.assertEqual(len(result["attempts"]), 3)
+        self.assertEqual(result["excluded_invalid_attempts"], self.revision["excluded_invalid_attempts"])
+        self.assertEqual(result["actual_total_cost_usd"], 2.5080358)
+        self.assertEqual(result["maximum_authorized_usd"], 4.5)
+        self.assertEqual(result["per_attempt_cap_usd"], 1.5)
+        self.assertEqual(result["authorization_revision_sha256"], digest(encoded(self.revision)))
+        self.assertEqual((result["per_run_cap_usd"], result["total_ceiling_usd"]), (1.2, 64.8))
+        altered = copy.deepcopy(result)
+        altered["actual_total_cost_usd"] -= 0.5619918
+        with self.assertRaises(campaign.ProtocolError):
+            campaign.validate_pilot_summary(altered)
+        self.assertNotIn("PRIVATE_TRANSCRIPT_SENTINEL", encoded(result).decode())
+
     def pilot_setup(self):
         names = tuple(("dev", n) for n in campaign.PILOT_FIXTURES)
         self.setup_campaign(names=names)
