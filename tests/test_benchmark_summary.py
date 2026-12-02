@@ -175,7 +175,7 @@ class AiAdjudicationTests(CampaignCase):
 
     def ai_ledger(self):
         ledger = AdjudicationTests.reviewed(self, self.proposal())
-        ledger.update(adjudication_version=2, review_mode="ai_independent")
+        ledger.update(adjudication_version=2, review_mode="ai_independent", review_limitations=[])
         ledger["proposals"][0]["proposer"]["identity"] = "AI agent /proposal"
         ledger["proposals"][0]["confirmation"]["reviewer"] = "AI agent /independent"
         return ledger
@@ -189,6 +189,7 @@ class AiAdjudicationTests(CampaignCase):
                 self.fail(f"Explicit independent AI review must be supported: {exc}")
         self.assertEqual(result["adjudication_version"], 2)
         self.assertEqual(result["review_mode"], "ai_independent")
+        self.assertEqual(result["review_limitations"], [])
         self.assertEqual(result["status"], "reviewed")
         self.assertIsNone(result["final_key_tree_sha256"])
         key = json.loads((self.root / ledger["proposals"][0]["key_path"]).read_bytes())
@@ -199,6 +200,9 @@ class AiAdjudicationTests(CampaignCase):
         variants = [{k: v for k, v in ledger.items() if k != "review_mode"},
                     dict(ledger, review_mode="human"), dict(ledger, review_mode=None),
                     dict(ledger, adjudication_version=1), dict(ledger, extra=True)]
+        variants.extend(dict(ledger, review_limitations=value) for value in
+                        (None, "not a list", [""], ["control\ntext"], ["x" * 2001], ["limit"] * 11))
+        variants.append({k: v for k, v in ledger.items() if k != "review_limitations"})
         for variant in variants:
             with self.subTest(variant=variant), self.assertRaises(summary.SummaryError):
                 summary.validate_adjudication(variant, self.protocol, self.root, initial_bytes=self.initial)
@@ -328,6 +332,8 @@ class SnapshotCliTests(CampaignCase):
             if ledger.get("review_mode") == "ai_independent":
                 self.assertIn("Independent AI technical adjudication; no human review is claimed.", result["notes"])
                 self.assertIn("no human review is claimed", (self.root / "benchmark/RESULTS.md").read_text())
+                self.assertIn("Synthetic ground-truth limitation.", result["notes"])
+                self.assertIn("Synthetic ground-truth limitation.", (self.root / "benchmark/RESULTS.md").read_text())
             self.assertNotEqual(result["initial_key_tree_sha256"], result["final_key_tree_sha256"])
             self.assertEqual(result["splits"]["holdout"]["views"]["confirmed_only"]["strict"]["recall"]["x"], 0)
             self.assertEqual(summary.main([*args, "--check"]), 0)
@@ -340,7 +346,8 @@ class SnapshotCliTests(CampaignCase):
 class AiSnapshotCliTests(SnapshotCliTests):
     def reviewed(self, ledger):
         ledger = super().reviewed(ledger)
-        ledger.update(adjudication_version=2, review_mode="ai_independent")
+        ledger.update(adjudication_version=2, review_mode="ai_independent",
+                      review_limitations=["Synthetic ground-truth limitation."])
         ledger["proposals"][0]["proposer"]["identity"] = "AI agent /proposal"
         ledger["proposals"][0]["confirmation"]["reviewer"] = "AI agent /independent"
         return ledger
