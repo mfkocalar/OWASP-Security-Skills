@@ -13,6 +13,8 @@ Run from the repo root:
     python3 -B -m unittest tests.test_benchmark_fixtures -v
 """
 
+import hashlib
+import importlib.util
 import json
 import re
 import subprocess
@@ -355,11 +357,61 @@ class BenchmarkDocs(unittest.TestCase):
 
     def test_results_md_discloses_public_holdout(self):
         text = (BENCH / "RESULTS.md").read_text(encoding="utf-8")
-        self.assertIn("the holdout is public, not secret", text)
+        self.assertIn("the holdout is public, not secret", text.lower())
         self.assertIn("5c7f05e6b3f06269ab211364ac181c0ec7c38476", text)
-        self.assertNotIn("%", text, "RESULTS.md records no metric values in Phase 12")
-        self.assertIsNone(re.search(r"[0-9]\.[0-9]", text), "RESULTS.md records no decimal rate")
-        self.assertIsNone(re.search(r"(?i)\b(hidden|private)\b", text))
+        self.assertIn("Small corpus", text)
+        self.assertIn("not independent samples", text)
+        self.assertIn("no human review is claimed", text)
+        self.assertIn("Material ground-truth limitation", text)
+        self.assertIn("FA-T4", text)
+        for heading in ("## Frozen protocol", "## Holdout — headline", "## Dev — secondary",
+                        "## Combined — secondary", "### Replicate rounds", "## Per-item consistency",
+                        "## Invalid attempts", "## Cost and budget", "## Retained manifest index"):
+            self.assertIn(heading, text)
+        self.assertLess(text.index("## Holdout"), text.index("## Dev"))
+        self.assertLess(text.index("## Dev"), text.index("## Combined"))
+        self.assertIn("Wilson 95%", text)
+        self.assertIn("Min–max", text)
+
+    def test_final_summary_provenance_population_and_deterministic_render(self):
+        data = (BENCH / "results/baseline-summary.json").read_bytes()
+        result = json.loads(data)
+        protocol = json.loads((BENCH / "baseline-protocol.json").read_bytes())
+        ledger_bytes = (BENCH / "adjudication.json").read_bytes()
+        ledger = json.loads(ledger_bytes)
+        pre_bytes = (BENCH / "results/pre-adjudication.json").read_bytes()
+        self.assertEqual(result["stage"], "final")
+        self.assertEqual(result["headline_split"], "holdout")
+        self.assertEqual((result["k"], result["primary_tolerance"]), (3, 0))
+        self.assertEqual(result["tolerance_sweep"], [0, 3, 5, 10])
+        self.assertEqual(result["pre_adjudication_sha256"], hashlib.sha256(pre_bytes).hexdigest())
+        self.assertEqual(result["adjudication_sha256"], hashlib.sha256(ledger_bytes).hexdigest())
+        self.assertEqual(result["protocol_sha256"], hashlib.sha256((BENCH / "baseline-protocol.json").read_bytes()).hexdigest())
+        self.assertEqual(result["initial_key_tree_sha256"], protocol["initial_key_tree_sha256"])
+        self.assertEqual(result["final_key_tree_sha256"], ledger["final_key_tree_sha256"])
+        self.assertEqual(ledger["status"], "frozen")
+        for field in ("protocol_freeze_commit", "key_freeze_commit"):
+            self.assertRegex(result[field], r"^[0-9a-f]{40}$")
+        rows = result["manifest_index"]
+        self.assertEqual(len(rows), 45)
+        self.assertEqual(len({r["run_id"] for r in rows}), 45)
+        for fixture in protocol["ordered_fixtures"]:
+            self.assertEqual([r["accepted_ordinal"] for r in rows if r["fixture"] == fixture["fixture"]], [1, 2, 3])
+        for row in rows:
+            self.assertTrue(row["manifest_path"].startswith("benchmark/results/raw/baseline/project/"))
+            self.assertRegex(row["manifest_sha256"], r"^[0-9a-f]{64}$")
+        spec = importlib.util.spec_from_file_location("published_baseline_summary", BENCH / "summarize_baseline.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        first = module.render_results(result).encode()
+        self.assertEqual(first, module.render_results(json.loads(data)).encode())
+        self.assertEqual(first, (BENCH / "RESULTS.md").read_bytes())
+        for limitation in ledger["review_limitations"]:
+            self.assertIn(limitation, result["notes"])
+        public = data.decode() + first.decode()
+        self.assertNotRegex(public, r"/(?:Users|home|private|tmp)/")
+        for forbidden in ('"session_id"', '"stderr"', '"transcript"', '"environment"', "PRIVATE_TRANSCRIPT_SENTINEL"):
+            self.assertNotIn(forbidden, public)
 
     def test_readme_documents_commands(self):
         text = (BENCH / "README.md").read_text(encoding="utf-8")
@@ -368,6 +420,8 @@ class BenchmarkDocs(unittest.TestCase):
             with self.subTest(needle=needle):
                 self.assertIn(needle, text)
         self.assertIn("the holdout is public, not secret", text.lower())
+        self.assertIn("--stage final --json-out benchmark/results/baseline-summary.json", text)
+        self.assertIn("--markdown-out benchmark/RESULTS.md --check", text)
 
 
 class RepoGuards(unittest.TestCase):

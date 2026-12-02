@@ -259,6 +259,46 @@ source review and its qualifications are retained in `adjudication-review.md`.
 SS-06/A07 and SS-07/A06 are thematic associations supported by category text,
 not claims of official direct membership in OWASP's mapped-CWE tables.
 
+## Reproducing the final baseline
+
+The final dev+holdout key tree is
+`39159a349dd5caaad2832daf55169ee6719ef10f9ae483f34dbf71830fd36514`,
+frozen in `adjudication.json` before final scoring. Its freeze commit is recorded
+in `results/baseline-summary.json`. All three independently accepted proposals
+and their before/after hashes remain in the ledger. The original report remains
+at `results/pre-adjudication.json`; final publication never overwrites it.
+
+With the retained private campaign artifacts available locally, reproduce and
+check final JSON/Markdown without making any model calls:
+
+```
+python3 -I benchmark/summarize_baseline.py --stage final --json-out benchmark/results/baseline-summary.json --markdown-out benchmark/RESULTS.md --check
+```
+
+The command reads exactly the indexed 45 accepted records, verifies original
+manifest/record hashes and committed freeze boundaries, recomputes the original
+snapshot for preservation, then scores every record against final keys. It
+rejects stale inputs or any difference from the committed final artifacts.
+Omit `--check` only when first generating approved final artifacts; existing
+JSON snapshots cannot be replaced with different bytes. This is offline
+re-scoring, not another paid campaign.
+
+Raw records/transcripts are intentionally not distributed. Public-checkout
+readers can verify the retained aggregate provenance and exact deterministic
+Markdown render without those private files:
+
+```
+python3 -B -m unittest tests.test_benchmark_fixtures.BenchmarkDocs -v
+```
+
+The report includes all views/credits, diagnostic tolerance sweeps, three
+accepted-ordinal rounds, Wilson intervals and mean/min–max spread, item x/3
+consistency, invalid/cost accounting and relative hashed manifest paths. The
+public holdout and repeated observations do not establish generalization or
+independent samples. The material fulfilment limitation above further bounds
+interpretation. A later key correction invalidates comparisons until a formal
+versioned re-score or rerun is recorded; do not silently amend frozen inputs.
+
 ## Checking fixtures and keys
 
 ```

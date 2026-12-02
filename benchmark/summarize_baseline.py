@@ -175,7 +175,9 @@ def render_results(summary):
     require(summary["headline_split"] == "holdout", "holdout must be headline")
     out = ["# Benchmark results", "", f"Baseline SHA: {summary['baseline_sha']}", "",
            f"Snapshot: {summary['stage']}; {summary['k']} accepted runs per fixture; primary line tolerance {summary['primary_tolerance']}.", "",
-           *summary["notes"], "", "## Frozen protocol", ""]
+           *summary["notes"], "",
+           "Small corpus: descriptive estimates from these fixtures do not establish population-wide performance.",
+           "", "## Frozen protocol", ""]
     for field in ("protocol_sha256", "protocol_freeze_commit", "model_requested", "model_resolved", "cli_version_full",
                   "initial_key_tree_sha256", "final_key_tree_sha256", "adjudication_sha256", "key_freeze_commit",
                   "pre_adjudication_sha256", "final_scores_sha256"):
