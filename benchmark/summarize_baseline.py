@@ -249,6 +249,12 @@ def build_pilot_summary(root, pilot_root):
             manifest_path=by_fixture[n][1]["manifest_path"], manifest_sha256=by_fixture[n][1]["manifest_sha256"],
             actual_cost_usd=by_fixture[n][0]["total_cost_usd"]) for n in campaign.PILOT_FIXTURES],
         highest_valid_cost_usd=max(costs), per_run_cap_usd=cap, cap_rounding_usd=0.1, invalid_reserve=9, total_ceiling_usd=ceiling)
+    revision = campaign.load_pilot_revision(root, pilot_root, selection)
+    if revision:
+        result.update(pilot_summary_version=2, maximum_authorized_usd=revision["maximum_authorized_usd"],
+            per_attempt_cap_usd=revision["per_attempt_cap_usd"], excluded_invalid_attempts=revision["excluded_invalid_attempts"],
+            actual_total_cost_usd=campaign.pilot_total(costs, revision["excluded_invalid_attempts"]),
+            authorization_revision_sha256=campaign.sha256(campaign.bounded_bytes(campaign.confined(root, pilot_root + "/" + campaign.PILOT_REVISION))))
     return campaign.validate_pilot_summary(result)
 
 

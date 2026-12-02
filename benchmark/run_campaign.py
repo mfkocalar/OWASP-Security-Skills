@@ -34,6 +34,8 @@ PILOT_FIXTURES = ("orders-api.py", "storefront-deployment.yaml", "agent-tool-run
 PILOT_FIELDS = ("pilot_summary_version status maximum_authorized_usd per_attempt_cap_usd model_requested "
     "model_resolved cli_version_full attempts highest_valid_cost_usd per_run_cap_usd cap_rounding_usd "
     "invalid_reserve total_ceiling_usd").split()
+PILOT_REVISION = "pilot-authorization-revision.json"
+PILOT_V2_FIELDS = "authorization_revision_sha256 excluded_invalid_attempts actual_total_cost_usd".split()
 
 
 class ProtocolError(ValueError):
@@ -486,13 +488,19 @@ def pilot_limits(costs):
 
 def validate_pilot_summary(doc):
     """Pilot artifacts are cost-only, exactly three, and never baseline observations."""
-    closed(doc, PILOT_FIELDS, "pilot summary")
-    require(type(doc["pilot_summary_version"]) is int and doc["pilot_summary_version"] == 1 and
+    revised = isinstance(doc, dict) and doc.get("pilot_summary_version") == 2
+    closed(doc, PILOT_FIELDS + (PILOT_V2_FIELDS if revised else []), "pilot summary")
+    require(type(doc["pilot_summary_version"]) is int and doc["pilot_summary_version"] in (1, 2) and
             doc["status"] == "cost-only-excluded-from-baseline", "invalid pilot status")
     validate_pilot_selection(doc["model_requested"], doc["cli_version_full"], None, dry_run=True)
     require(doc["model_requested"] == doc["model_resolved"], "pilot model mismatch")
-    require(doc["maximum_authorized_usd"] == 1.5 and doc["per_attempt_cap_usd"] == 0.5 and
+    cap_limit, total_limit = money(doc["per_attempt_cap_usd"], True), money(doc["maximum_authorized_usd"], True)
+    require((revised or (total_limit == 1.5 and cap_limit == 0.5)) and cap_limit <= total_limit and
             doc["cap_rounding_usd"] == 0.1 and doc["invalid_reserve"] == 9, "pilot limit mismatch")
+    excluded = doc["excluded_invalid_attempts"] if revised else []
+    if revised:
+        require(valid_hash(doc["authorization_revision_sha256"]), "invalid revision hash")
+        validate_pilot_exclusions(excluded)
     attempts = doc["attempts"]
     require(isinstance(attempts, list) and len(attempts) == 3, "pilot needs exactly three attempts")
     for attempt in attempts:
@@ -501,19 +509,75 @@ def validate_pilot_summary(doc):
         relative_path(attempt["manifest_path"])
         require(SAFE_NAME.fullmatch(attempt["run_id"]), "invalid pilot run ID")
         money(attempt["actual_cost_usd"])
-        require(attempt["actual_cost_usd"] <= 0.5, "pilot attempt exceeds cap")
+        require(attempt["actual_cost_usd"] <= cap_limit, "pilot attempt exceeds cap")
     require([a["fixture"] for a in attempts] == list(PILOT_FIXTURES) and len({a["run_id"] for a in attempts}) == 3,
             "pilot fixture set/order mismatch")
     costs = [a["actual_cost_usd"] for a in attempts]
+    require(not {a["run_id"] for a in attempts}.intersection(a["run_id"] for a in excluded), "excluded pilot counted as accepted")
+    actual_total = pilot_total(costs, excluded)
+    if revised:
+        money(doc["actual_total_cost_usd"])
+        require(doc["actual_total_cost_usd"] == actual_total, "pilot total omits retained cost")
     cap, ceiling = pilot_limits(costs)
-    require(sum(costs) <= 1.5 and doc["highest_valid_cost_usd"] == max(costs) and
+    require(actual_total <= total_limit and doc["highest_valid_cost_usd"] == max(costs) and
             doc["per_run_cap_usd"] == cap and doc["total_ceiling_usd"] == ceiling, "pilot calculation mismatch")
     return doc
+
+
+def pilot_total(valid_costs, excluded):
+    """Include every retained known invalid charge without binary rounding drift."""
+    return float(sum((Decimal(str(c)) for c in [*valid_costs, *(e["actual_cost_usd"] for e in excluded)]), Decimal(0)))
+
+
+def validate_pilot_exclusions(entries):
+    """Only explicitly recorded budget-invalid attempts can be replaced."""
+    require(isinstance(entries, list) and 0 < len(entries) <= 3, "invalid pilot exclusion list")
+    for entry in entries:
+        closed(entry, "fixture run_id manifest_path manifest_sha256 run_record_path run_record_sha256 actual_cost_usd invalid_reasons".split(), "excluded pilot")
+        require(entry["fixture"] in PILOT_FIXTURES and isinstance(entry["run_id"], str) and SAFE_NAME.fullmatch(entry["run_id"]), "invalid excluded pilot identity")
+        for field in ("manifest_sha256", "run_record_sha256"):
+            require(valid_hash(entry[field]), "invalid excluded pilot hash")
+        for field in ("manifest_path", "run_record_path"):
+            relative_path(entry[field])
+        money(entry["actual_cost_usd"])
+        require(entry["invalid_reasons"] == ["result:error_max_budget_usd", "result:is-error"], "only reviewed budget failures may be excluded")
+    require(len({e["run_id"] for e in entries}) == len(entries), "duplicate excluded pilot")
+
+
+def load_pilot_revision(root, pilot_root, selection):
+    """Validate the immutable original selection and exact failed evidence against explicit revised authorization."""
+    path = confined(root, pilot_root + "/" + PILOT_REVISION)
+    if not path.exists():
+        return None
+    revision = read_json(path)
+    closed(revision, ("revision_version model cli_version_full previous_selection_sha256 consent override_instruction "
+        "maximum_authorized_usd per_attempt_cap_usd excluded_invalid_attempts").split(), "pilot revision")
+    require(type(revision["revision_version"]) is int and revision["revision_version"] == 1, "invalid pilot revision version")
+    require(revision["model"] == selection["model"] and revision["cli_version_full"] == selection["cli_version_full"], "revision changes pilot identity")
+    require(revision["previous_selection_sha256"] == sha256(bounded_bytes(confined(root, pilot_root + "/pilot-selection.json"))), "original pilot selection changed")
+    total, cap = money(revision["maximum_authorized_usd"], True), money(revision["per_attempt_cap_usd"], True)
+    require(cap <= total and revision["consent"] == f"authorize pilot model {selection['model']} ceiling USD {total:.2f}", "revised consent does not match limits")
+    instruction = revision["override_instruction"]
+    require(isinstance(instruction, str) and 1 <= len(instruction.strip()) <= 2000 and
+            not any(ord(c) < 32 for c in instruction), "record the actual user override instruction")
+    validate_pilot_exclusions(revision["excluded_invalid_attempts"])
+    protocol = dict(selection["pins"], baseline_output_root=pilot_root)
+    for entry in revision["excluded_invalid_attempts"]:
+        manifest, record, paths = read_pair(protocol, confined(root, entry["manifest_path"]), root)
+        expected = dict(fixture=manifest["fixture"], run_id=manifest["run_id"], **paths,
+                        actual_cost_usd=manifest["total_cost_usd"], invalid_reasons=record["invalid_reasons"])
+        require(not record["valid"] and manifest["model_resolved"] == selection["model"] and entry == expected,
+                "excluded pilot evidence changed or is not invalid")
+    return revision
 
 
 def pilot_pairs(root, pilot_root, selection):
     """Inspect only direct pilot attempt directories, never a shared raw parent."""
     base = confined(root, pilot_root)
+    revision = load_pilot_revision(root, pilot_root, selection)
+    excluded = revision["excluded_invalid_attempts"] if revision else []
+    cap = revision["per_attempt_cap_usd"] if revision else 0.5
+    total = revision["maximum_authorized_usd"] if revision else 1.5
     project = base / "project"
     if not project.exists():
         return []
@@ -527,11 +591,13 @@ def pilot_pairs(root, pilot_root, selection):
     for directory in sorted(project.iterdir()):
         require(directory.is_dir() and not directory.is_symlink(), "unexpected pilot evidence")
         manifest, record, paths = read_pair(protocol, directory / "manifest.json", root)
+        if manifest["run_id"] in {e["run_id"] for e in excluded}:
+            continue  # Exact failed bytes were validated above; their cost remains in the total.
         require(record["valid"] and manifest["total_cost_usd"] is not None, "invalid or unknown-cost pilot; new decision required")
-        require(manifest["fixture"] in PILOT_FIXTURES and manifest["total_cost_usd"] <= 0.5, "pilot fixture/cap mismatch")
+        require(manifest["fixture"] in PILOT_FIXTURES and manifest["total_cost_usd"] <= cap, "pilot fixture/cap mismatch")
         pairs.append((manifest, record, paths))
     require(len({m["fixture"] for m, _, _ in pairs}) == len(pairs) and len(pairs) <= 3, "duplicate/excess pilot attempts")
-    require(sum(m["total_cost_usd"] for m, _, _ in pairs) <= 1.5, "pilot ceiling exceeded")
+    require(pilot_total([m["total_cost_usd"] for m, _, _ in pairs], excluded) <= total, "pilot ceiling exceeded")
     return pairs
 
 
@@ -576,6 +642,12 @@ def freeze_candidate(root, pilot_path, baseline_sha, k, tolerance, sweep, claude
         m, paths = by_id[item["run_id"]]
         require(item["manifest_path"] == paths["manifest_path"] and item["manifest_sha256"] == paths["manifest_sha256"] and
                 item["actual_cost_usd"] == m["total_cost_usd"], "pilot summary/evidence mismatch")
+    revision = load_pilot_revision(root, "benchmark/results/raw/pilot", selection)
+    require(bool(revision) == (pilot["pilot_summary_version"] == 2), "pilot revision/summary mismatch")
+    if revision:
+        require(pilot["authorization_revision_sha256"] == sha256(bounded_bytes(confined(root, "benchmark/results/raw/pilot/" + PILOT_REVISION))) and
+                all(pilot[f] == revision[f] for f in ("excluded_invalid_attempts", "maximum_authorized_usd", "per_attempt_cap_usd")),
+                "pilot revision provenance mismatch")
     keys_root = confined(root, "benchmark/keys")
     prospective = prospective_key_set(keys_root, tolerance)
     if not dry_run:
@@ -591,19 +663,31 @@ def freeze_candidate(root, pilot_path, baseline_sha, k, tolerance, sweep, claude
 
 def _pilot(args, root):
     """At most three authorized attempts; an invalid attempt blocks all automatic retries."""
-    validate_pilot_selection(args.model, args.cli_version_full, args.consent, args.dry_run)
-    require(runner.claude_version(args.claude_bin) == args.cli_version_full, "consent-time CLI version changed")
-    require(args.max_budget_usd == 0.5, "pilot per-attempt cap must be USD 0.50")
-    require(args.fixture is None or Path(args.fixture).name in PILOT_FIXTURES, "pilot fixture not authorized")
     pilot_root = args.out or "benchmark/results/raw/pilot"
     require(pilot_root == "benchmark/results/raw/pilot", "pilot output root is fixed")
+    revision = None
+    if args.pilot_revision:
+        require(args.pilot_revision == pilot_root + "/" + PILOT_REVISION, "fixed pilot revision path required")
+        selection = load_pilot_selection(root, pilot_root)
+        revision = load_pilot_revision(root, pilot_root, selection)
+        require(revision is not None and args.model == selection["model"] and args.cli_version_full == selection["cli_version_full"] and
+                args.consent == revision["consent"], "explicit revised pilot authorization required")
+    else:
+        validate_pilot_selection(args.model, args.cli_version_full, args.consent, args.dry_run)
+        require(not confined(root, pilot_root + "/" + PILOT_REVISION).exists(), "explicit pilot revision flag required")
+    cap = revision["per_attempt_cap_usd"] if revision else 0.5
+    total = revision["maximum_authorized_usd"] if revision else 1.5
+    require(runner.claude_version(args.claude_bin) == args.cli_version_full, "consent-time CLI version changed")
+    require(args.max_budget_usd == cap, "pilot per-attempt cap differs from authorization")
+    require(args.fixture is None or Path(args.fixture).name in PILOT_FIXTURES, "pilot fixture not authorized")
     if args.dry_run:
-        return dict(model=args.model, cli_version_full=args.cli_version_full, maximum_authorized_usd=1.5,
-                    per_attempt_cap_usd=0.5, fixtures=[f"benchmark/fixtures/dev/{n}" for n in PILOT_FIXTURES])
+        return dict(model=args.model, cli_version_full=args.cli_version_full, maximum_authorized_usd=total,
+                    per_attempt_cap_usd=cap, fixtures=[f"benchmark/fixtures/dev/{n}" for n in PILOT_FIXTURES])
     seed = dict(baseline_sha=args.baseline_sha, model_requested=args.model, model_resolved=args.model)
     require(args.baseline_sha == BASELINE_SHA, "pilot baseline SHA mismatch")
     pins = runtime_pins(seed, root, args.claude_bin)
-    selection = dict(model=args.model, cli_version_full=args.cli_version_full, consent=args.consent, pins=pins)
+    selection = dict(model=args.model, cli_version_full=args.cli_version_full,
+                     consent=selection["consent"] if revision else args.consent, pins=pins)
     selection_path = confined(root, pilot_root + "/pilot-selection.json")
     if selection_path.exists():
         require(load_pilot_selection(root, pilot_root) == selection, "pilot selection/pins changed")
@@ -616,9 +700,12 @@ def _pilot(args, root):
     for name in targets:
         require(name not in seen, "pilot fixture already attempted; no automatic retry")
         require(runtime_pins(seed, root, args.claude_bin) == pins, "pilot pin drift")
+        excluded = revision["excluded_invalid_attempts"] if revision else []
+        spent = pilot_total([m["total_cost_usd"] for m, _, _ in pairs], excluded)
+        require(Decimal(str(spent)) + Decimal(str(cap)) <= Decimal(str(total)), "insufficient pilot allowance for another cap")
         invoke_runner(["--repo", str(root), "--sha", args.baseline_sha,
             "--fixture", str(confined(root, f"benchmark/fixtures/dev/{name}")), "--model", args.model,
-            "--max-budget-usd", "0.50", "--out", str(confined(root, pilot_root)), "--claude-bin", args.claude_bin])
+            "--max-budget-usd", str(cap), "--out", str(confined(root, pilot_root)), "--claude-bin", args.claude_bin])
         pairs = pilot_pairs(root, pilot_root, selection)
         seen = {m["fixture"] for m, _, _ in pairs}
     return dict(valid_pilots=len(pairs), complete=len(pairs) == 3)
@@ -635,6 +722,7 @@ def parse_args(argv):
     parser.add_argument("--model")
     parser.add_argument("--cli-version-full")
     parser.add_argument("--consent")
+    parser.add_argument("--pilot-revision")
     parser.add_argument("--max-budget-usd", type=float, default=0.5)
     parser.add_argument("--out")
     parser.add_argument("--runner", default="benchmark/run_headless.py")

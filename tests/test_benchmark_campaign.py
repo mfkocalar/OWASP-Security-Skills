@@ -327,6 +327,17 @@ class PilotRevisionTests(CampaignCase):
         with self.assertRaises(campaign.ProtocolError):
             campaign.pilot_pairs(self.root, "benchmark/results/raw/pilot", self.selection)
 
+    def test_revision_cannot_hide_new_failures_or_unknown_cost(self):
+        self.revised_pilot()
+        extra = self.pair(fixture=campaign.PILOT_FIXTURES[1], run_id="unreviewed-invalid", valid=False, cost=None)
+        with self.assertRaises(campaign.ProtocolError):
+            campaign.pilot_pairs(self.root, "benchmark/results/raw/pilot", self.selection)
+        self.assertTrue(extra.exists())
+        self.revision["excluded_invalid_attempts"][0]["actual_cost_usd"] = None
+        self.revision_path.write_bytes(encoded(self.revision))
+        with self.assertRaises(campaign.ProtocolError):
+            campaign.load_pilot_revision(self.root, "benchmark/results/raw/pilot", self.selection)
+
     def test_revised_launch_requires_explicit_flag_and_preserves_original_selection(self):
         self.revised_pilot()
         self.assertTrue(callable(getattr(campaign, "load_pilot_revision", None)), "audited revision loader required")
@@ -432,6 +443,23 @@ class FreezeAndLaunchTests(CampaignCase):
             real = campaign.freeze_candidate(*args, False)
             self.assertEqual(encoded(candidate), encoded(real))
             self.assertFalse((self.root / "benchmark/baseline-protocol.json").exists())
+            excluded = [dict(fixture=campaign.PILOT_FIXTURES[1], run_id="failed", actual_cost_usd=0.56,
+                manifest_path="benchmark/results/raw/pilot/project/failed/manifest.json", manifest_sha256="4" * 64,
+                run_record_path="benchmark/results/raw/pilot/project/failed/run-record.json", run_record_sha256="5" * 64,
+                invalid_reasons=["result:error_max_budget_usd", "result:is-error"])]
+            revision = dict(maximum_authorized_usd=4.5, per_attempt_cap_usd=1.5, excluded_invalid_attempts=excluded)
+            revision_path = self.root / "benchmark/results/raw/pilot" / campaign.PILOT_REVISION
+            revision_path.parent.mkdir(parents=True)
+            revision_path.write_bytes(encoded(revision))
+            pilot.update(pilot_summary_version=2, maximum_authorized_usd=4.5, per_attempt_cap_usd=1.5,
+                excluded_invalid_attempts=excluded, actual_total_cost_usd=1.31,
+                authorization_revision_sha256=digest(encoded(revision)))
+            pilot_path.write_bytes(encoded(pilot))
+            with mock.patch.object(campaign, "load_pilot_revision", return_value=revision):
+                self.assertEqual(campaign.freeze_candidate(*args, True)["per_run_cap_usd"], 0.4)
+                revision_path.write_bytes(encoded({**revision, "changed": True}))
+                with self.assertRaises(campaign.ProtocolError):
+                    campaign.freeze_candidate(*args, True)
 
     def test_fake_runner_reconciles_real_artifacts_and_interrupted_index_write(self):
         self.setup_campaign(k=3)
