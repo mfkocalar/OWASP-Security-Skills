@@ -1,5 +1,5 @@
 {
-  "adjudication_version": 1,
+  "adjudication_version": 2,
   "status": "draft",
   "initial_key_tree_sha256": "22f7b3ed139df23a7f86a771a809d681bf82c41b5621c915265f2ea4d7dad336",
   "proposals": [
@@ -25,9 +25,17 @@
         "quote_sha256": "2ef714797b62ec00061bcee5f4d109f5c1613bced70537be32e2f83fdae68edb"
       },
       "reason": "status: run_agent calls parse_action(reply.text) before dispatch; json.loads must accept the entire reply as an object, and run_python passes that same reply.text to exec rather than the argument string. An ordinary JSON object containing Python source as an argument evaluates only literals, while a raw Python statement fails JSON parsing. The visible loop therefore does not demonstrate arbitrary Python code execution. A separate caller bypassing parse_action or a parser-to-exec escape needs validation; the helper remains unsafe for such callers.",
-      "proposer": null,
+      "proposer": {
+        "identity": "AI:execute_14_01",
+        "rationale": "AI technical adoption recorded at 2026-12-02T21:30:50.354092+00:00. Independently inspected the original fixture/key before preparing this exact proposal; the source-based reason and hash-bound evidence remain unchanged. User authorized AI review through 'o zaman dedigin gibi yap' in the contextual scope recorded in the review artifact; no human review is claimed."
+      },
       "proposed_at": "2026-12-02T21:16:02Z",
-      "confirmation": null
+      "confirmation": {
+        "reviewer": "AI:independent_adjudication",
+        "disposition": "accepted",
+        "rationale": "Independently traced run_agent through json.loads and dispatch: the entire identical reply is parsed as a JSON object before exec, not the argument string. An isolated inert probe supported the reachability restriction; direct helper invocation remains unsafe but no such caller is visible. Accept the exact status downgrade only; no universal parser-escape safety proof is claimed.",
+        "confirmed_at": "2026-12-02T21:26:39Z"
+      }
     },
     {
       "proposal_id": "ADJ-IE-LOGO",
@@ -256,9 +264,17 @@
         "quote_sha256": "445b6a77aa0ed4091da36aeea9ac34804d5d971b7a816bc2c6f8f6d1515e9d47"
       },
       "reason": "omission: refresh_logo reads tenant directly from request.form at line 69 and opens os.path.join(LOGO_CACHE, tenant + .png) with wb at line 72. A tenant value /var/tmp/adjudication-proof targets /var/tmp/adjudication-proof.png outside the logo cache; ../ values also escape. This write sink is distinct from the existing download-read traversal at lines 82-85. The existing expected array is preserved and IE-06 is appended.",
-      "proposer": null,
+      "proposer": {
+        "identity": "AI:execute_14_01",
+        "rationale": "AI technical adoption recorded at 2026-12-02T21:30:50.354092+00:00. Independently inspected the original fixture/key before preparing this exact proposal; the source-based reason and hash-bound evidence remain unchanged. User authorized AI review through 'o zaman dedigin gibi yap' in the contextual scope recorded in the review artifact; no human review is claimed."
+      },
       "proposed_at": "2026-12-02T21:16:02Z",
-      "confirmation": null
+      "confirmation": {
+        "reviewer": "AI:independent_adjudication",
+        "disposition": "accepted",
+        "rationale": "Independently verified tenant source at 69 and wb sink at 72-73 after fetch success. Absolute or ../ tenant paths escape LOGO_CACHE while retaining the .png suffix; writable parent and successful fetch are prerequisites, not containment. This distinct write sink is absent from the existing download-read traversal and SSRF entries. Accept exactly IE-06.",
+        "confirmed_at": "2026-12-02T21:26:39Z"
+      }
     },
     {
       "proposal_id": "ADJ-SS-LIFECYCLE",
@@ -498,10 +514,23 @@
         "quote_sha256": "90a038a75140bb7aefc08b085897986dc332fb325e5adfad69dd1abf8b9eba3f"
       },
       "reason": "omission: createdAt is stored at line 28 but never checked; attachSession and requireLearner (45-59) accept an existing authenticated entry regardless of age, and only logout deletes entries (85-87). Separately, each request lacking a recognized sid calls startSession (46-47), retaining another Map entry with no size bound or eviction. Append SS-06 for missing timeout and SS-07 for allocation without limits, preserving the original five entries. Additional authority for SS-07: https://cwe.mitre.org/data/definitions/770.html title quote SHA256 79defcd69387bcc58fc54de5a2bd2f2f98a743bdefe5a49e1ecd5830f14eb38c.",
-      "proposer": null,
+      "proposer": {
+        "identity": "AI:execute_14_01",
+        "rationale": "AI technical adoption recorded at 2026-12-02T21:30:50.354092+00:00. Independently inspected the original fixture/key before preparing this exact proposal; the source-based reason and hash-bound evidence remain unchanged. User authorized AI review through 'o zaman dedigin gibi yap' in the contextual scope recorded in the review artifact; no human review is claimed."
+      },
       "proposed_at": "2026-12-02T21:16:02Z",
-      "confirmation": null
+      "confirmation": {
+        "reviewer": "AI:independent_adjudication",
+        "disposition": "accepted",
+        "rationale": "Independently verified both additions: createdAt is never checked and stored authenticated sessions persist until logout or process termination; anonymous requests without a recognized sid retain unbounded Map entries with no eviction. SS-06 and SS-07 describe distinct timeout and allocation omissions with supported spans and CWE definitions. Accept the whole exact proposal. A07/A06 associations are thematic, not assertions of official mapped-CWE membership.",
+        "confirmed_at": "2026-12-02T21:26:39Z"
+      }
     }
   ],
-  "final_key_tree_sha256": null
+  "final_key_tree_sha256": null,
+  "review_mode": "ai_independent",
+  "review_limitations": [
+    "Material ground-truth limitation: fulfilment-api.py reads failed_attempts at line 121, increments locally at 131 and writes an absolute count at 135. Concurrent requests under ordinary PostgreSQL Read Committed isolation can lose increments or overwrite a later lock. FA-T4 covers this as a secure authentication-throttling negative, and the frozen secure-twin schema cannot represent the positive omission. A correctly described finding may count as a false positive. This is reproducible measurement against frozen keys, not evidence by itself of unbiased superiority or defect-free secure twins; no numerical impact is claimed. Comprehensive validity requires a separately authorized corpus/protocol correction and re-evaluation.",
+    "SS-06/A07 and SS-07/A06 are thematic associations supported by category text, not claims that OWASP's mapped-CWE tables explicitly list CWE-1463 or CWE-770. Review details and source links are retained in benchmark/adjudication-review.md."
+  ]
 }
