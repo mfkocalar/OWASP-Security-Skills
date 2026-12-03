@@ -22,6 +22,31 @@ and [`skills/secure-coding-practices/SKILL.md`](skills/secure-coding-practices/S
 and the standard-specific lookup docs are in each skill's `references/`
 directory.
 
+## Current development status
+
+The plugin version remains **1.1.0**. Work toward **v1.2, Measured Audit
+Core**, has added a [benchmark harness](benchmark/README.md),
+[findings and coverage schemas](skills/owasp-security-audit/assets/schemas/),
+and a standalone [report validator](skills/owasp-security-audit/scripts/validate_findings.py).
+The [output contract](skills/owasp-security-audit/references/output-contract.md)
+defines finding status, separate severity and detection confidence, coverage
+accounting, and evidence requirements.
+
+The pre-core baseline is complete: 15 fixtures, 3 accepted runs each, for
+45 accepted runs under a frozen model and protocol. See
+[benchmark results](benchmark/RESULTS.md) for counts, intervals, run-to-run
+spread, and provenance. Integrating the contract and a counter-evidence
+review step into the audit workflow is next; re-measurement and the v1.2
+release are still pending. The existing skill does not yet automatically
+produce the validated JSON contract described above.
+
+The baseline measures a small, public corpus; repeated runs are not
+independent samples. Answer-key adjudication used independent AI review,
+not human review. A known frozen-key limitation in the fulfilment fixture
+can count a valid lockout-race finding as a false positive. These results
+do not establish general performance or an improvement from the planned
+audit core; the full limitations are recorded with the results.
+
 ## What's new in 1.1
 
 Version 1.1, the OWASP Edition Refresh, updates the reference files to the
@@ -79,9 +104,10 @@ citation files.
 
 ### Limitations
 
-- The skills are guidance and reference material, not a runtime scanner. They
-  do not execute code, run tests, or make network requests. They review the
-  code you paste or point them at by reading it and matching known patterns.
+- The audit reviews source and configuration without executing the target
+  application or testing a live deployment. The bundled Python tools scan
+  text and validate reports; the separate benchmark harness runs model
+  evaluations. These checks do not prove an application is secure.
 - The example files do not yet cover every 2025 Top 10 category. No example
   demonstrates A03 Software Supply Chain Failures, A06 Insecure Design, A08
   Software or Data Integrity Failures, or A10 Mishandling of Exceptional
@@ -162,6 +188,8 @@ skills/
     SKILL.md                           Frontmatter (name + description) + workflow
     references/                        Standard-specific lookup docs + owasp-urls.json
     scripts/quick_scan.py              Regex-based lead scanner
+    scripts/validate_findings.py       Standalone findings and coverage validator
+    assets/schemas/                    Findings and coverage-ledger JSON schemas
     assets/examples/                   9 vulnerable/secure code samples
   secure-coding-practices/             Secure Coding Practices skill
     SKILL.md
@@ -171,11 +199,23 @@ docs/
   SKILL-STRUCTURE.md                   Canonical skill-directory convention
 scripts/
   check_edition_consistency.py         OWASP edition and stale-ID drift check
+  check_output_contract.py             Schema and output-contract consistency check
   check_version_drift.py               Version single-source-of-truth check
   lint_skill_md.py                      SKILL.md frontmatter linter
+benchmark/
+  README.md                            Harness usage and reproduction instructions
+  RESULTS.md                           Frozen baseline results and limitations
+  fixtures/                            Public dev and holdout review targets
+  keys/                                Versioned answer keys
+  results/                             Aggregate results and provenance
+  run_headless.py                       Isolated model-run harness
+  score.py                             Findings scorer
 tests/
   test_asvs_chapters.py                ASVS chapter and level count check
   test_quick_scan.py                   quick_scan.py regression tests
+  test_validate_findings*.py           Schema and semantic validator tests
+  test_output_contract.py             Contract and scorer compatibility tests
+  test_benchmark*.py                   Harness, scorer, corpus and baseline tests
 LICENSE
 NOTICE                                 License scope and OWASP attribution
 README.md
@@ -218,6 +258,8 @@ Review this code for security vulnerabilities according to the OWASP Top 10.
 - [`skills/owasp-security-audit/SKILL.md`](skills/owasp-security-audit/SKILL.md) and its [`references/`](skills/owasp-security-audit/references/) directory describe each vulnerability, with detection clues, mitigations, and checklists for the audit skill's standards.
 - [`skills/secure-coding-practices/SKILL.md`](skills/secure-coding-practices/SKILL.md) and its [`references/`](skills/secure-coding-practices/references/) directory hold the 14-domain secure coding checklist and the crosswalk to its living sources.
 - [`docs/SKILL-STRUCTURE.md`](docs/SKILL-STRUCTURE.md) defines the skill-directory convention both skills follow.
+- [Output contract](skills/owasp-security-audit/references/output-contract.md) documents the standalone schemas and validator; [SARIF mapping](skills/owasp-security-audit/references/sarif-mapping.md) describes the field correspondence.
+- [Benchmark guide](benchmark/README.md) explains the evaluation tooling and reproduction requirements. [Results](benchmark/RESULTS.md) records the frozen baseline and its limitations. The `benchmark/` directory is development tooling, outside the installed skill directories.
 - [CONTRIBUTING.md](CONTRIBUTING.md) explains how to contribute.
 
 ## Contributing
