@@ -44,13 +44,14 @@ A security engineer or developer can install the collection into Claude Code and
 - ✓ Cross-cutting edition consistency: upstream web edits ported, MASVS review tiers renamed Baseline/Hardened/High-assurance, and `scripts/check_edition_consistency.py` (36 checks) guards SKILL.md ↔ SKILL-STRUCTURE ↔ README ↔ references against edition drift; version bumped to 1.1.0 — v1.1 Phase 10 (SWEEP-01, SWEEP-02)
 - ✓ Pre-baseline debt paid down: ASVS V10/V17 enumerated as versioned `v5.0.0-X.Y.Z` bullets at CSV levels from pinned 2b30071; SKILL.md ASVS guidance scoped to chapter reading; all nine deferred v1.1 wording nits fixed or closed with a reason; `tests/` ships publicly with `python3 -B -m unittest discover` documented; baseline SHA 5c7f05e recorded (untagged) — v1.2 Phase 11 (DEBT-01..04)
 
+- ✓ Baseline evaluation of the pinned pre-core audit skill: 45/45 accepted Opus 5.5 runs, frozen protocol and adjudication, immutable pre-adjudication snapshot, and reproducible precision / recall / false-positive reporting — v1.2 Phase 14 (BASE-01..03); independent AI review and the fulfilment secure-twin ground-truth limitation are explicitly disclosed.
+
 ### Active
 
 <!-- v1.2 Measured Audit Core — see REQUIREMENTS.md for REQ-IDs. -->
 
 - [ ] Fix `quick_scan.py` defects from Phase 7 review (WR-04..06: `llm-exec-on-output` word boundary, literal invisible chars in `INVISIBLE_RE`, `strip_invisible` corrupting text)
 - [ ] Resolve CC BY-SA notice for OWASP-derived content in the MIT repo (Phase 7 WR-03)
-- [ ] Baseline evaluation of the current audit skill on an in-repo fixture set (precision / recall / false-positive rate)
 - [ ] Structured, schema-validated findings and coverage ledger with a pre-report refutation step
 - [ ] Re-measurement showing the effect of the audit core against the baseline
 
@@ -115,6 +116,9 @@ _v1.0 shipped 2026-07-29 via PR #4 (verification 16/16, security 12/12, Nyquist 
 | Measure before building: baseline eval precedes the audit core; each change judged against it | An "auditor" claim without precision/false-positive numbers is no better than a prompt collection | — Pending |
 | Eval runs are semi-automatic (manual or headless `claude -p`), scored by a stdlib script against in-repo answer keys | Keeps the repo dependency-free and API-key-free; fixtures stay licensable | — Pending |
 
+| Freeze the baseline before skill integration; retain both initial and adjudicated scores | Prevent retrospective protocol changes and preserve traceability | ✓ Phase 14 complete; 45 accepted runs, zero invalid |
+| Independent AI adjudication replaces the two-human gate by explicit user approval | Distinct proposer and reviewer identities remain visible; no human-review claim | ✓ Phase 14; final key freeze approved, known fulfilment lockout race disclosed |
+
 ## Evolution
 
 This document evolves at phase transitions and milestone boundaries.
@@ -133,4 +137,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context / Current State with shipped reality
 
 ---
-*Last updated: 2026-11-14 after Phase 11*
+*Last updated: 2026-12-02 after Phase 14*

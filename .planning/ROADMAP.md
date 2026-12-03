@@ -52,7 +52,7 @@ Full phase detail archived: [milestones/v1.1-ROADMAP.md](milestones/v1.1-ROADMAP
 - [x] **Phase 11: Pre-Baseline Debt Paydown** - Finish the ASVS V10/V17 enumeration, scope SKILL.md's ASVS reading guidance to chapters, close the deferred wording nits and ship `tests/`, then record the post-debt SHA the baseline will measure (completed 2026-11-14)
 - [x] **Phase 12: Benchmark Harness** - Neutral fixtures with answer keys, leak and hygiene lints, a stdlib scorer with intervals, a clean-room headless runner and a scored `quick_scan` arm, all under repo-root `benchmark/` (completed 2026-12-01)
 - [x] **Phase 13: Findings & Coverage Contract** - Draft-07 findings and coverage-ledger schemas, a fail-closed stdlib validator with semantic checks, a schema-to-prose sync guard and a SARIF mapping table, with no `SKILL.md` edit (completed 2026-12-01)
-- [ ] **Phase 14: Baseline Measurement** - Freeze `k`, line tolerance and budget from pilot cost, run the pre-core skill at the post-debt SHA, and record the baseline in `benchmark/RESULTS.md`
+- [x] **Phase 14: Baseline Measurement** - Freeze `k`, line tolerance and budget from pilot cost, run the pre-core skill at the post-debt SHA, and record the baseline in `benchmark/RESULTS.md` (completed 2026-12-02)
 - [ ] **Phase 15: Audit Core Skill Integration** - Wire the ledger, separate severity and detection confidence, refutation, JSON emission and validation into the audit workflow, and document the contract and the `benchmark/` carve-out
 - [ ] **Phase 16: Re-measurement & v1.2.0 Release** - Re-run the frozen protocol on dev and holdout, add the false-assurance and refutation metrics, and ship 1.2.0 citing only recorded numbers
 
@@ -163,7 +163,13 @@ Full phase detail archived: [milestones/v1.1-ROADMAP.md](milestones/v1.1-ROADMAP
   3. `benchmark/RESULTS.md` records the baseline with SHA, model, CLI version, `k`, raw counts, Wilson intervals, run-to-run spread (mean and min–max), per-fixture consistency (found in x of `k` runs) and the invalid-run count
   4. Every answer-key change made during adjudication is a versioned key change with a stated reason, the stored raw outputs are re-scored against the final keys, and the keys stay frozen from then on
 
-**Plans**: TBD
+**Plans**: 6/6 plans complete
+- [x] 14-01-PLAN.md
+- [x] 14-02-PLAN.md
+- [x] 14-03-PLAN.md
+- [x] 14-04-PLAN.md
+- [x] 14-05-PLAN.md
+- [x] 14-06-PLAN.md
 
 ### Phase 15: Audit Core Skill Integration
 
@@ -214,7 +220,7 @@ Phases execute in numeric order: 11 → 12 → 13 → 14 → 15 → 16. The sche
 | 11. Pre-Baseline Debt Paydown | v1.2 | 3/3 | Complete    | 2026-11-14 |
 | 12. Benchmark Harness | v1.2 | 15/15 executed | Complete    | 2026-12-01 |
 | 13. Findings & Coverage Contract | v1.2 | 3/3 | Complete    | 2026-12-01 |
-| 14. Baseline Measurement | v1.2 | 0/TBD | Not started | - |
+| 14. Baseline Measurement | v1.2 | 6/6 | Complete    | 2026-12-02 |
 | 15. Audit Core Skill Integration | v1.2 | 0/TBD | Not started | - |
 | 16. Re-measurement & v1.2.0 Release | v1.2 | 0/TBD | Not started | - |
 

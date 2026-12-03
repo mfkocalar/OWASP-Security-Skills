@@ -25,9 +25,9 @@
 
 ### Baseline
 
-- [ ] **BASE-01**: Per-run cost is measured on 2–3 fixtures, then `k` (≥3), line tolerance and budget are frozen before any baseline run
-- [ ] **BASE-02**: The baseline runs the pre-core skill at the frozen post-debt SHA, ≥3 runs per fixture, back-to-back with a pinned model and CLI version; unparseable output counts as an invalid run, never as zero findings
-- [ ] **BASE-03**: `benchmark/RESULTS.md` records the baseline with SHA, model, CLI version, `k`, counts, intervals, run-to-run spread, per-fixture consistency and invalid-run count; key changes after adjudication are versioned with a reason
+- [x] **BASE-01**: Per-run cost is measured on 2–3 fixtures, then `k` (≥3), line tolerance and budget are frozen before any baseline run
+- [x] **BASE-02**: The baseline runs the pre-core skill at the frozen post-debt SHA, ≥3 runs per fixture, back-to-back with a pinned model and CLI version; unparseable output counts as an invalid run, never as zero findings
+- [x] **BASE-03**: `benchmark/RESULTS.md` records the baseline with SHA, model, CLI version, `k`, counts, intervals, run-to-run spread, per-fixture consistency and invalid-run count; key changes after adjudication are versioned with a reason
 
 ### Output contract (`skills/owasp-security-audit/`)
 
@@ -96,9 +96,9 @@ Deferred; tracked but not in this roadmap.
 | CTR-04 | Phase 13 | Complete |
 | CTR-05 | Phase 13 | Complete |
 | CTR-06 | Phase 13 | Complete |
-| BASE-01 | Phase 14 | Pending |
-| BASE-02 | Phase 14 | Pending |
-| BASE-03 | Phase 14 | Pending |
+| BASE-01 | Phase 14 | Complete |
+| BASE-02 | Phase 14 | Complete |
+| BASE-03 | Phase 14 | Complete |
 | SKL-01 | Phase 15 | Pending |
 | SKL-02 | Phase 15 | Pending |
 | SKL-03 | Phase 15 | Pending |

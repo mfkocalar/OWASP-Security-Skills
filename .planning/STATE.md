@@ -2,19 +2,19 @@
 gsd_state_version: "1.0"
 milestone: v1.2
 milestone_name: Measured Audit Core
-current_phase: 14
-current_phase_name: Baseline Measurement
-status: executing
-stopped_at: Phase 14 context gathered
-last_updated: "2026-12-01T20:30:36.913Z"
-last_activity: 2026-12-01
-last_activity_desc: "Phase 13 shipped as PR #10 (b82848f)"
-state_head: a546c999ed09a2102c7ae6be00de7a736e8a6a97
+current_phase: 15
+current_phase_name: Audit Core Skill Integration
+status: planning
+stopped_at: Phase 14 complete, ready to plan Phase 15
+last_updated: "2026-12-02T22:10:02.543Z"
+last_activity: 2026-12-02
+last_activity_desc: Phase 14 complete, transitioned to Phase 15
+state_head: 056fb10230f436638f6160bbe32e72d12481b6e3
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 27
-  completed_plans: 21
+  completed_plans: 27
   percent: 50
 ---
 
@@ -22,17 +22,17 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-11-14)
+See: .planning/PROJECT.md (updated 2026-12-02)
 
 **Core value:** A security engineer or developer can install the collection into Claude Code and get accurate, current, OWASP-grounded security review — reference content matching the latest published OWASP editions, packaging matching the official skill spec.
-**Current focus:** Phase 14 — Baseline Measurement
+**Current focus:** Phase 15 — Audit Core Skill Integration
 
 ## Current Position
 
-Phase: 14 (Baseline Measurement) — READY TO EXECUTE
+Phase: 15 — Audit Core Skill Integration
 Plan: Not started
-Status: Ready to execute
-Last activity: 2026-12-01 -- Phase 13 shipped as PR #10 (b82848f)
+Status: Ready to plan
+Last activity: 2026-12-02 — Phase 14 complete, transitioned to Phase 15
 
 Progress: [█████░░░░░] 50%
 
@@ -96,6 +96,12 @@ Baseline SHA: 5c7f05e6b3f06269ab211364ac181c0ec7c38476 (Phase 11 closing commit 
 | Phase 13 P01 | 12min | 3 tasks | 4 files |
 | Phase 13 P02 | 9min | 3 tasks | 4 files |
 | Phase 13 P03 | 14min | 3 tasks | 4 files |
+| Phase 14 P01 | 24min | 3 tasks | 7 files |
+| Phase 14 P02 | 14min | 3 tasks | 5 files |
+| Phase 14 P03 | 4min | 2 tasks | 6 files |
+| Phase 14 P04 | 42min | 3 tasks | 182 files |
+| Phase 14 P05 | 22min | 3 tasks | 8 files |
+| Phase 14 P06 | 7min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -160,12 +166,23 @@ v1.2 roadmap decisions (2026-11-14):
 - [Phase 13]: Full reports retain rejected findings; only confirmed and needs_validation project to the unchanged five-field scorer.
 - [Phase 13]: The reference declaration is canonical now; --require-skill-contract activates Phase 15 skill declaration enforcement.
 - [Phase 13]: SARIF guidance preserves non-failure semantics and exact severity without adding a converter.
+- [Phase 14]: 14-01: pilot requires exact model, full CLI output, and explicit consent; private pilot-selection.json preserves consent-time pins.
+- [Phase 14]: 14-01: retain the closed adjudication schema; finalization verifies the committed pre-snapshot and records its hash in the final summary.
+- [Phase 14]: 14-02: user explicitly revised pilot limits and authorized Kubernetes replacement; preserve the budget-invalid evidence and include its cost in summary v2.
+- [Phase 14]: 14-02: three valid Opus 5.5 pilot costs yield candidate cap USD 1.00 and 54-attempt ceiling USD 54.00; protocol not yet frozen.
+- [Phase 14]: 14-03: approved protocol frozen at 5cb43598857ac8f5e585316949de8e3c29ad0926; k=3, tolerance=0, 45 accepted plus nine invalid reserve, USD 1.00 cap and USD 54.00 allowance; no baseline yet.
+- [Phase 14]: 14-04: baseline complete with 45 accepted, zero invalid, USD 26.4685118; initial-key snapshot committed at 1edf8a5 before adjudication.
+- [Phase 14]: User explicitly authorized independent AI adjudication instead of two-human signoff; ledger v2 records distinct AI identities and no human review claim.
+- [Phase 14]: Three exact accepted proposals applied; fulfilment lockout race remains a disclosed frozen-key ground-truth limitation, permitting bounded reproducibility publication only.
+- [Phase 14]: 14-06: user approved final key freeze at 34ce353; deterministic baseline publication at 9020b22 preserves immutable pre-results and material ground-truth limitation.
 
 ### Pending Todos
 
 None yet.
 
 ### Blockers/Concerns
+
+- **Phase 14 ground truth:** the frozen fulfilment secure-twin key can penalize a correct lockout-race finding. Preserve this disclosure in Phase 16 comparisons; any later correction requires a versioned re-score/rerun.
 
 - **Phase 12 smoke history:** 12-09 and 12-13 were invalid with `skill:not-invoked`. Plan 12-15 verified one valid smoke run with `required_reference_read` at $0.2469426. See 12-13-SUMMARY.md and 12-15-SUMMARY.md.
 - **Carried from v1.0:** a one-off post-merge Checkpoint-2 (true github-source install) remains an open confidence check, not a gate.
@@ -200,12 +217,12 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-01T19:41:38.627Z
-Stopped at: Phase 14 context gathered
-Resume file: .planning/phases/14-baseline-measurement/14-CONTEXT.md
+Last session: 2026-12-02T21:43:35.577Z
+Stopped at: Phase 14 complete, ready to plan Phase 15
+Resume file: None
 
 ## Operator Next Steps
 
 
 - Phase 11 complete (UAT 1/1, verification passed, security 13/13 closed)
-- Plan Phase 14: freeze the baseline protocol before the first measurement run.
+- Phase 14 complete: verification 25/25, security 21/21, 535 tests passed, both code-review findings fixed. Next: /gsd-discuss-phase 15. Preserve pre-adjudication.json at 1edf8a5, final freeze 34ce353, publication 9020b22, all 45 retained baseline records, explicit AI review, and the material fulfilment ground-truth limitation.
