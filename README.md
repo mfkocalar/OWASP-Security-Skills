@@ -1,6 +1,7 @@
 # OWASP Security Skills
 
 ![Version](https://img.shields.io/badge/version-1.1.0-blue)
+[![CI](https://github.com/mfkocalar/OWASP-Security-Skills/actions/workflows/ci.yml/badge.svg)](https://github.com/mfkocalar/OWASP-Security-Skills/actions/workflows/ci.yml)
 ![License](https://img.shields.io/badge/license-MIT%20%2B%20CC%20BY--SA%204.0-green)
 
 **OWASP-grounded security reviews in Claude Code.** Find risks in code and
@@ -63,7 +64,7 @@ count a valid finding as a false positive. No improvement claim is made yet.
 
 - [Audit examples](skills/owasp-security-audit/assets/examples/) — vulnerable and secure patterns; coverage is not exhaustive.
 - [Benchmark guide](benchmark/README.md) — evaluation and reproduction.
-- [Skill structure](docs/SKILL-STRUCTURE.md) · [Contributing](CONTRIBUTING.md)
+- [Skill structure](docs/SKILL-STRUCTURE.md) · [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [Changelog](CHANGELOG.md)
 
 ## License
 
