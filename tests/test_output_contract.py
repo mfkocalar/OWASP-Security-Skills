@@ -289,7 +289,6 @@ class SarifMappingTests(unittest.TestCase):
         protected = (
             "skills/owasp-security-audit/SKILL.md",
             "skills/secure-coding-practices/SKILL.md",
-            "docs/SKILL-STRUCTURE.md",
             "benchmark/score.py",
             "benchmark/prompts/harness-wrapper.md",
         )

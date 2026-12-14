@@ -1,7 +1,7 @@
 # Skill Directory Structure
 
 **Status:** Locked convention (D-07 / SC4)
-**Scope:** This document fixes the directory/file *layout* every skill in this repo must follow. It does not cover naming style (filenames, variables, functions) — see `.planning/codebase/CONVENTIONS.md` for that.
+**Scope:** This document fixes the directory/file *layout* every skill in this repo must follow. It does not cover naming style (filenames, variables, functions).
 
 This is the single canonical structure reference. Phases 2–4 of this milestone, and any future contributor adding or restructuring a skill, file content into this layout rather than renegotiating it.
 
@@ -70,7 +70,7 @@ Each skill owns its **own** canonical example files under `assets/examples/`. Tw
 
 ## Naming
 
-Directory and file naming (kebab-case, security-focused descriptive names) is governed by `.planning/codebase/CONVENTIONS.md` — this document does not duplicate those rules. It is scoped strictly to directory/file *layout*.
+Directory and file names use kebab-case and describe the vulnerability or pattern (for example `broken-access-control.py`). This document is scoped strictly to directory/file *layout*.
 
 ## Placement Rule: skills/ Lives at Plugin Root
 
