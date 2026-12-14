@@ -36,9 +36,12 @@ __pycache__/
 # Skill-creator eval workspace (local scratch data — benchmark runs, grading outputs)
 owasp-security-audit-workspace/
 
-# GSD planning artifacts + Claude project instructions — internal, kept out of the public repo
+# Internal planning and local agent tooling — never part of the public repo
 .planning/
 .claude/
+.gsd/
+.Codex/
+AGENTS.md
 
 # Benchmark raw outputs (transcripts, manifests, run records; may embed local paths)
 benchmark/results/raw/
